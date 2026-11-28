@@ -43,6 +43,14 @@ describe("failedResponseMessage", () => {
     ).toBe("Chess.com user 'nobody' not found");
   });
 
+  it("says the call's own wording for a 422 that names no field", async () => {
+    const response = json(422, { detail: [] });
+
+    expect(
+      await failedResponseMessage(response, { failure: "Sync failed" }),
+    ).toBe("Sync failed");
+  });
+
   it("says the call's own wording when the body isn't JSON", async () => {
     const response = new Response("<h1>Bad Gateway</h1>", { status: 502 });
 

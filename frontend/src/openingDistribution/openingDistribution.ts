@@ -86,7 +86,6 @@ export function defaultOpeningDistributionFilters(): OpeningDistributionFilters 
   };
 }
 
-// The Game Filters as `/api/opening-stats` query parameters
 function filterParams(
   chessComUsername: string,
   filters: OpeningDistributionFilters,

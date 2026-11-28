@@ -26,8 +26,7 @@ export function createHttpBackend({
   lichessToken: string;
   chessComUsername: string;
 }): Backend {
-  // A failed response rejects with its `failedResponseMessage`. `body` is
-  // sent as JSON. `T` is what the API returns; nothing checks it.
+  // `T` is what the API returns; nothing checks it.
   async function request<T>(
     path: string,
     { method = "GET", body, ...wording }: RequestOptions,

@@ -40,7 +40,7 @@ export async function failedResponseMessage(
   if (response.status === 429 && callsLichess) return LICHESS_RATE_LIMITED;
   const { detail }: ApiErrorBody = await response.json().catch(() => ({}));
   if (typeof detail === "string") return detail;
-  if (!detail) return failure;
+  if (!detail?.length) return failure;
   const fields = detail
     .map(({ loc, msg }) => `${loc.at(-1)}: ${msg}`)
     .join("; ");
