@@ -42,7 +42,7 @@ build:
 	cd frontend && npm run build
 
 # Outside the main checkout, link ./node_modules to the main checkout's copy:
-# Node finds it by walking up from frontend/, and a later `npm install` in
+# Node finds it by walking up from frontend/, and a later `npm ci` in
 # frontend/ makes its own folder instead of writing through the link.
 define link-node-modules
 	@test -n "$(NODE_MODULES)" || { echo "No node_modules in frontend/ here or in the main checkout ($(MAIN_ROOT)). Run 'make install-all'." >&2; exit 1; }
@@ -86,9 +86,19 @@ format-backend:
 format-frontend:
 	cd frontend && npm run format
 
-# Install all dependencies
-install-all: install
-	cd frontend && npm install
+# Dependency audit: fails on any frontend dependency with a high or critical
+# advisory. Not --omit=dev: vite and vitest are dev dependencies, and a
+# vulnerable dev server or test runner still matters.
+audit-frontend:
+	cd frontend && npm audit --audit-level=high
+
+# Install all dependencies. npm ci installs exactly the lockfile and fails if
+# package.json and the lockfile disagree; CI runs install-frontend too.
+install-all: install install-frontend
+
+install-frontend:
+	cd frontend && npm ci
 
 .PHONY: run install test test-backend test-frontend test-scripts dev dev-sample build install-all \
-	lint lint-backend lint-frontend lint-docs format format-backend format-frontend
+	install-frontend lint lint-backend lint-frontend lint-docs format format-backend format-frontend \
+	audit-frontend
