@@ -15,14 +15,18 @@ export default function GapDetail({ gap, onDrill }: GapDetailProps) {
     <section className="rv-detail">
       {gap ? (
         <>
-          <Chessboard
-            id="gap-detail"
-            // A position key is a FEN without the move counters
-            position={`${gap.position_key} 0 1`}
-            boardOrientation={gap.color}
-            boardWidth={BOARD_WIDTH}
-            arePiecesDraggable={false}
-          />
+          {/* The board fills its container's width */}
+          <div style={{ width: BOARD_WIDTH }}>
+            <Chessboard
+              options={{
+                id: "gap-detail",
+                // A position key is a FEN without the move counters
+                position: `${gap.position_key} 0 1`,
+                boardOrientation: gap.color,
+                allowDragging: false,
+              }}
+            />
+          </div>
           <div className="rv-line big">{formatLine(gap.path)} …</div>
           <button className="rv-practice" onClick={onDrill}>
             Practice this position
