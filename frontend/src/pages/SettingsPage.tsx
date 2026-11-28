@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import type { ApiErrorBody } from "../backend/backend";
+import { failedResponseMessage } from "../apiError";
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../errorMessage";
 import "../components/recall/recall.css";
@@ -23,11 +23,11 @@ interface NotRepertoireView {
 
 async function readStudies(response: Response): Promise<OwnedStudy[]> {
   if (!response.ok) {
-    const data: ApiErrorBody = await response.json().catch(() => ({}));
     throw new Error(
-      response.status === 429
-        ? "Lichess rate limit reached. Please wait a minute and try again."
-        : data.detail || "Could not load your studies",
+      await failedResponseMessage(response, {
+        failure: "Could not load your studies",
+        callsLichess: true,
+      }),
     );
   }
   const view: NotRepertoireView = await response.json();

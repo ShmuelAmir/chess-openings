@@ -14,6 +14,12 @@ import {
   LineChart,
   Line,
 } from "recharts";
+import type {
+  OpeningCategory,
+  OpeningDistribution,
+  OpeningDistributionRow,
+  OpeningTrendMonth,
+} from "../openingDistribution/openingDistribution";
 
 const COLORS = [
   "#81b64c",
@@ -26,62 +32,23 @@ const COLORS = [
   "#95a5a6",
 ];
 
-/** One opening in the Opening Distribution, most played first. */
-export interface OpeningDistributionRow {
-  opening: string;
-  games: number;
-  wins: number;
-  draws: number;
-  losses: number;
-  /** Wins as a percentage of won, drawn and lost games, to 0.1; 0 with none */
-  win_rate: number;
-}
-
-/** How many games fall in one opening category. */
-export interface OpeningCategory {
-  category: string;
-  count: number;
-}
-
-/**
- * One month (UTC, "YYYY-MM") of the most played openings: each name in
- * `top_opening_names` is a key holding that month's game count.
- */
-export interface OpeningTrendMonth {
-  month: string;
-  [opening: string]: string | number;
-}
-
-/** The Opening Distribution, as `/api/opening-stats` returns it. */
-export interface OpeningDistribution {
-  total_games: number;
-  unique_openings: number;
-  top_openings: OpeningDistributionRow[];
-  categories: OpeningCategory[];
-  trends: OpeningTrendMonth[];
-  top_opening_names: string[];
-}
-
 // Recharts types `dataKey` as any string, so `satisfies` checks each key
 // against the series the chart reads
 type RowKey = keyof OpeningDistributionRow;
 type CategoryKey = keyof OpeningCategory;
 
-export default function OpeningCharts({
-  data,
-}: {
+export interface OpeningChartsProps {
+  /** Nothing is drawn while it is null. */
   data: OpeningDistribution | null;
-}) {
+}
+
+/** The Opening Distribution's charts, table and summary. */
+export default function OpeningCharts({ data }: OpeningChartsProps) {
   const [showAllOpenings, setShowAllOpenings] = useState(false);
 
   if (!data) return null;
 
-  const {
-    top_openings = [],
-    categories = [],
-    trends = [],
-    top_opening_names = [],
-  } = data;
+  const { top_openings, categories, trends, top_opening_names } = data;
 
   const displayedOpenings = showAllOpenings
     ? top_openings

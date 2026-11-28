@@ -2,12 +2,14 @@ import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useSync } from "../context/SyncContext";
 import { errorMessage } from "../errorMessage";
-import GameFilters, {
-  type OpeningDistributionFilters,
-} from "../components/GameFilters";
-import OpeningCharts, {
+import OpeningDistributionFilterForm from "../components/OpeningDistributionFilterForm";
+import OpeningCharts from "../components/OpeningCharts";
+import {
+  defaultOpeningDistributionFilters,
+  loadOpeningDistribution,
   type OpeningDistribution,
-} from "../components/OpeningCharts";
+  type OpeningDistributionFilters,
+} from "../openingDistribution/openingDistribution";
 
 export default function OpeningDistributionPage() {
   const { chessComUsername } = useAuth();
@@ -27,67 +29,10 @@ export default function OpeningDistributionPage() {
       setError(null);
 
       try {
-        const currentDate = new Date();
-        const nowTs = Math.floor(Date.now() / 1000);
-        const weekAgoTs = nowTs - 7 * 24 * 60 * 60;
-        const weekAgoDate = new Date(weekAgoTs * 1000);
-        const defaultFilters: OpeningDistributionFilters = filters ||
-          activeFilters || {
-            fromYear: weekAgoDate.getFullYear(),
-            fromMonth: weekAgoDate.getMonth() + 1,
-            toYear: currentDate.getFullYear(),
-            toMonth: currentDate.getMonth() + 1,
-            fromTimestamp: weekAgoTs,
-            toTimestamp: nowTs,
-            timeClasses: ["rapid"],
-            colorFilter: "both",
-            ratedOnly: true,
-          };
-
-        const params = new URLSearchParams({
-          chess_com_username: chessComUsername,
-          from_year: String(defaultFilters.fromYear),
-          from_month: String(defaultFilters.fromMonth),
-          to_year: String(defaultFilters.toYear),
-          to_month: String(defaultFilters.toMonth),
-        });
-
-        if (defaultFilters.fromTimestamp) {
-          params.append("from_ts", String(defaultFilters.fromTimestamp));
-        }
-        if (defaultFilters.toTimestamp) {
-          params.append("to_ts", String(defaultFilters.toTimestamp));
-        }
-
-        if (
-          defaultFilters.timeClasses &&
-          defaultFilters.timeClasses.length > 0
-        ) {
-          defaultFilters.timeClasses.forEach((tc) =>
-            params.append("time_classes", tc),
-          );
-        }
-        if (defaultFilters.ratedOnly) {
-          params.append("rated", "true");
-        }
-        if (
-          defaultFilters.colorFilter &&
-          defaultFilters.colorFilter !== "both"
-        ) {
-          params.append("color", defaultFilters.colorFilter);
-        }
-
-        const response = await fetch(`/api/opening-stats?${params}`, {
-          method: "POST",
-        });
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch opening statistics");
-        }
-
-        const result: OpeningDistribution = await response.json();
-        setData(result);
-        setActiveFilters(defaultFilters);
+        const shownFilters =
+          filters || activeFilters || defaultOpeningDistributionFilters();
+        setData(await loadOpeningDistribution(chessComUsername, shownFilters));
+        setActiveFilters(shownFilters);
       } catch (err) {
         setError(errorMessage(err));
       } finally {
@@ -117,11 +62,9 @@ export default function OpeningDistributionPage() {
         <div className="setup-panel opening-filters">
           <div className="section">
             <h2>Filters</h2>
-            <GameFilters
-              onAnalyze={handleApplyFilters}
+            <OpeningDistributionFilterForm
+              onApply={handleApplyFilters}
               loading={loading}
-              showUsernameField={false}
-              buttonText="Apply Filters"
             />
           </div>
         </div>

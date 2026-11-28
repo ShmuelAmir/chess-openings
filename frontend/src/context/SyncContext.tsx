@@ -22,7 +22,7 @@ type Account =
   { backend: Backend; client: SyncClient } | { backend: null; client: null };
 
 /** The account's backend adapter and its Sync state, from `useSync`. */
-export interface Sync {
+export interface SyncContextValue {
   /** The account's backend adapter; null while no account is connected */
   backend: Backend | null;
   /** The account's Sync client; null while no account is connected */
@@ -78,7 +78,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 }
 
 /** The Sync state, read from the account's Sync client. */
-export function useSync(): Sync {
+export function useSync(): SyncContextValue {
   const account = useContext(SyncContext);
   if (account === undefined) {
     throw new Error("useSync must be used within a SyncProvider");

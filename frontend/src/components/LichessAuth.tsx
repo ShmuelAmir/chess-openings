@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import type { LichessUser } from "../context/AuthContext";
+import type { LichessUser } from "../lichessUser";
 
 /** Where to send the user to sign in, as `/api/auth/lichess` returns it. */
 interface LichessAuthStart {
