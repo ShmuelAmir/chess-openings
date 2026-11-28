@@ -27,7 +27,7 @@
     "@vitejs/plugin-react": "^4.2.1",
     "prettier": "3.9.10",
     "typescript": "~7.0.2",
-    "vite": "^5.0.12",
-    "vitest": "^3.2.7"
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
   }
 }

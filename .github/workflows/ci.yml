@@ -35,8 +35,8 @@ jobs:
       - name: Install backend
         run: make install
 
-      # npm ci rather than `make install-all`'s npm install: it installs exactly
-      # the lockfile and fails if package.json and the lockfile disagree.
+      # The same npm ci that `make install-all` runs; the backend half of that
+      # target already ran above.
       - name: Install frontend
         run: npm ci --prefix frontend
 
@@ -44,3 +44,9 @@ jobs:
       # failing tests and lint errors together. Make still exits non-zero.
       - name: Test and lint
         run: make -k test lint
+
+      # Its own step so a new advisory shows apart from test and lint failures.
+      # `if: !cancelled()` runs it even when tests or lint failed.
+      - name: Audit frontend dependencies
+        if: ${{ !cancelled() }}
+        run: make audit

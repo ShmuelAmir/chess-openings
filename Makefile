@@ -86,9 +86,16 @@ format-backend:
 format-frontend:
 	cd frontend && npm run format
 
-# Install all dependencies
+# Fails on any frontend dependency with a high or critical advisory. Not
+# --omit=dev: that still fails on runtime-only advisories and would miss
+# vulnerable build and test tools (vite, vitest).
+audit:
+	cd frontend && npm audit --audit-level=high
+
+# Install all dependencies. npm ci installs exactly the lockfile, as CI does,
+# and fails if package.json and the lockfile disagree.
 install-all: install
-	cd frontend && npm install
+	cd frontend && npm ci
 
 .PHONY: run install test test-backend test-frontend test-scripts dev dev-sample build install-all \
-	lint lint-backend lint-frontend lint-docs format format-backend format-frontend
+	lint lint-backend lint-frontend lint-docs format format-backend format-frontend audit
