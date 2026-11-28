@@ -16,4 +16,4 @@ Create an issue with `gh issue create --title "<title>" --body-file <file> --lab
 
 ## When a skill says "fetch the relevant ticket"
 
-Run `gh issue view <number> --comments`. The user will normally pass the issue number or URL directly.
+Run `gh issue view <number> --json title,body,comments,labels`. (`gh issue view <number> --comments` prints nothing on recent `gh` versions when stdout isn't a terminal.) The user will normally pass the issue number or URL directly.
