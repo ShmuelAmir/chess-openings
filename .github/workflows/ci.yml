@@ -35,10 +35,8 @@ jobs:
       - name: Install backend
         run: make install
 
-      # The same npm ci that `make install-all` runs; the backend half of that
-      # target already ran above.
       - name: Install frontend
-        run: npm ci --prefix frontend
+        run: make install-frontend
 
       # `make -k` runs every target even after one fails, so a single run shows
       # failing tests and lint errors together. Make still exits non-zero.
@@ -49,4 +47,4 @@ jobs:
       # `if: !cancelled()` runs it even when tests or lint failed.
       - name: Audit frontend dependencies
         if: ${{ !cancelled() }}
-        run: make audit
+        run: make audit-frontend
