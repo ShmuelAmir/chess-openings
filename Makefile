@@ -1,10 +1,13 @@
 # Chess Opening Analyzer - Makefile
 
-# A git worktree has no venv or node_modules of its own, so the test targets
-# fall back to the main checkout's copies. The test code still comes from here.
+# A git worktree has no venv or node_modules of its own, so the test and lint
+# targets fall back to the main checkout's copies. The code they check still
+# comes from here.
 MAIN_ROOT := $(shell dirname "$$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo .git)")
 find-dep = $(firstword $(wildcard $(CURDIR)/$1 $(MAIN_ROOT)/$1))
 PYTEST := $(call find-dep,backend/venv/bin/pytest)
+RUFF := $(call find-dep,backend/venv/bin/ruff)
+NO_VENV := No Python venv in backend/ here or in the main checkout ($(MAIN_ROOT)). Run 'make install-all'.
 # Vitest leaves a cache in frontend/node_modules/.vite, so look for an installed
 # binary rather than the folder.
 VITEST := $(call find-dep,frontend/node_modules/.bin/vitest)
@@ -19,15 +22,17 @@ run:
 install:
 	cd backend && python3 -m venv venv && . venv/bin/activate && pip install -r requirements-dev.txt
 
+# TESTS narrows the test targets to some files, relative to backend/ or
+# frontend/: make test-backend TESTS=tests/test_sync.py
 test-backend:
-	@test -n "$(PYTEST)" || { echo "No Python venv in backend/ here or in the main checkout ($(MAIN_ROOT)). Run 'make install-all'." >&2; exit 1; }
-	cd backend && $(PYTEST)
+	@test -n "$(PYTEST)" || { echo "$(NO_VENV)" >&2; exit 1; }
+	cd backend && $(PYTEST) $(TESTS)
 
 # Backend, frontend and repo-script suites
 test: test-backend test-frontend test-scripts
 
 test-scripts:
-	@test -n "$(PYTEST)" || { echo "No Python venv in backend/ here or in the main checkout ($(MAIN_ROOT)). Run 'make install-all'." >&2; exit 1; }
+	@test -n "$(PYTEST)" || { echo "$(NO_VENV)" >&2; exit 1; }
 	$(PYTEST) -q scripts
 
 # Frontend commands
@@ -41,17 +46,36 @@ dev-sample:
 build:
 	cd frontend && npm run build
 
+# A PNG of the sample-mode frontend, the Recall page unless PAGE names another:
+#   make screenshot OUT=/abs/path/recall.png [PAGE=/openings]
+screenshot:
+	@test -n "$(OUT)" || { echo "Say where to save it: make screenshot OUT=path/to/shot.png [PAGE=/openings]" >&2; exit 1; }
+	$(link-node-modules)
+	scripts/screenshot.sh "$(OUT)" "$(or $(PAGE),/)"
+
 # Outside the main checkout, link ./node_modules to the main checkout's copy:
 # Node finds it by walking up from frontend/, and a later `npm install` in
 # frontend/ makes its own folder instead of writing through the link.
+# Only if that copy was installed from this checkout's lockfile, though
+# (scripts/check_node_modules.py): a branch that adds or bumps a package needs
+# its own, so one is installed in frontend/ here, which every later run uses.
+# When this checkout's own copy is stale, the message says what to run.
+CHECK_NODE_MODULES := python3 scripts/check_node_modules.py frontend/package-lock.json "$(NODE_MODULES)"
 define link-node-modules
 	@test -n "$(NODE_MODULES)" || { echo "No node_modules in frontend/ here or in the main checkout ($(MAIN_ROOT)). Run 'make install-all'." >&2; exit 1; }
-	@if [ "$(NODE_MODULES)" != "$(CURDIR)/frontend/node_modules" ] && { [ -L node_modules ] || [ ! -e node_modules ]; }; then ln -sfn "$(NODE_MODULES)" node_modules; fi
+	@if [ "$(NODE_MODULES)" = "$(CURDIR)/frontend/node_modules" ]; then \
+		$(CHECK_NODE_MODULES) || { echo "frontend/node_modules doesn't match frontend/package-lock.json. Run 'npm ci --prefix frontend'." >&2; exit 1; }; \
+	elif $(CHECK_NODE_MODULES) 2>/dev/null; then \
+		if [ -L node_modules ] || [ ! -e node_modules ]; then ln -sfn "$(NODE_MODULES)" node_modules; fi; \
+	else \
+		echo "The main checkout's node_modules doesn't match this checkout's frontend/package-lock.json, so installing one in frontend/ here." >&2; \
+		npm ci --prefix frontend --prefer-offline --no-audit --no-fund || { echo "That install failed. Run 'npm ci --prefix frontend' here." >&2; exit 1; }; \
+	fi
 endef
 
 test-frontend:
 	$(link-node-modules)
-	cd frontend && npm test
+	cd frontend && npm test -- $(TESTS)
 
 # Lint and format (ruff for the backend, Prettier and tsc for the frontend, and a check
 # that every Markdown doc named in code or docs exists).
@@ -61,7 +85,8 @@ lint:
 	@$(MAKE) -k lint-backend lint-frontend lint-docs
 
 lint-backend:
-	cd backend && venv/bin/ruff check .; s=$$?; venv/bin/ruff format --check . && exit $$s
+	@test -n "$(RUFF)" || { echo "$(NO_VENV)" >&2; exit 1; }
+	cd backend && $(RUFF) check .; s=$$?; $(RUFF) format --check . && exit $$s
 
 # Prettier, the TypeScript type check, then a check that src/ holds no JavaScript;
 # fails if any does. tsc skips .js files, so without the last check a stray one
@@ -81,7 +106,8 @@ format:
 
 # --exit-zero: errors ruff can't fix are reported but don't stop the formatter.
 format-backend:
-	cd backend && venv/bin/ruff check --fix --exit-zero . && venv/bin/ruff format .
+	@test -n "$(RUFF)" || { echo "$(NO_VENV)" >&2; exit 1; }
+	cd backend && $(RUFF) check --fix --exit-zero . && $(RUFF) format .
 
 format-frontend:
 	cd frontend && npm run format
@@ -90,5 +116,5 @@ format-frontend:
 install-all: install
 	cd frontend && npm install
 
-.PHONY: run install test test-backend test-frontend test-scripts dev dev-sample build install-all \
+.PHONY: run install test test-backend test-frontend test-scripts dev dev-sample build screenshot install-all \
 	lint lint-backend lint-frontend lint-docs format format-backend format-frontend

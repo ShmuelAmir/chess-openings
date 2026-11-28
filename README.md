@@ -72,7 +72,7 @@ cd frontend
 npm test
 ```
 
-From the repo root, `make test` runs both suites. It also works from a git worktree: when the worktree has no venv or `node_modules` of its own, it uses the main checkout's copies (linking `./node_modules` to them).
+From the repo root, `make test` runs both suites. It also works from a git worktree: when the worktree has no venv or `node_modules` of its own, it uses the main checkout's copies (linking `./node_modules` to them). If the main checkout's `node_modules` doesn't match the worktree's `frontend/package-lock.json`, it installs one in the worktree instead. `TESTS=` runs some files only, e.g. `make test-frontend TESTS=src/recall/recallView.test.ts`. More for agents in [docs/agents/environment.md](docs/agents/environment.md).
 
 ### Lint and format
 
