@@ -1,7 +1,11 @@
 import { useState, useEffect } from "react";
-import type { ComponentProps } from "react";
 import { Chessboard } from "react-chessboard";
-import type { PieceSymbol, Square } from "chess.js";
+import type {
+  PieceDataType,
+  PieceDropHandlerArgs,
+  SquareHandlerArgs,
+} from "react-chessboard";
+import type { Square } from "chess.js";
 import type { DrillAttempt, DrillTurn, RecallGap } from "../../backend/backend";
 import type { SaveState } from "../../recall/recallView";
 import {
@@ -24,11 +28,6 @@ const TARGET_STYLE = {
   background:
     "radial-gradient(circle, rgba(0, 0, 0, 0.25) 22%, transparent 24%)",
 };
-
-// A board piece such as "wQ"; react-chessboard doesn't export its type
-type BoardPiece = Parameters<
-  NonNullable<ComponentProps<typeof Chessboard>["onPieceDrop"]>
->[2];
 
 /** The book moves to play instead of the wrong move just played. */
 function bookMovesAfterWrongMove(turn: DrillTurn | null): string {
@@ -92,25 +91,37 @@ export default function DrillBoard({
     return true;
   };
 
-  const onPieceDrop = (from: Square, to: Square, piece: BoardPiece) => {
-    // A promotion arrives as the chosen piece, e.g. "wQ"
-    // The piece letter lowercased is its chess.js symbol
-    const promotion =
-      piece[1] === "P" ? undefined : (piece[1].toLowerCase() as PieceSymbol);
-    return tryMove({ from, to, promotion });
+  // A piece such as "wQ": its first letter is its color
+  const isUsersPiece = (piece: PieceDataType | null) =>
+    piece?.pieceType[0] === gap.color[0];
+
+  // A move promotes to a queen, dragged or clicked: the board has no
+  // promotion picker, and an underpromotion is never the book move
+  const onPieceDrop = ({
+    sourceSquare,
+    targetSquare,
+  }: PieceDropHandlerArgs) => {
+    const move = targetSquare
+      ? movesFrom(drill, sourceSquare as Square).find(
+          (m) => m.to === targetSquare,
+        )
+      : undefined;
+    if (move) return tryMove(move);
+    setSelected(null);
+    return false;
   };
 
-  // Click a piece, then its target square; a click promotes to a queen
+  // Click a piece, then its target square
   const targets = selected ? movesFrom(drill, selected) : [];
-  const onSquareClick = (square: Square, piece: BoardPiece | undefined) => {
+  const onSquareClick = ({ piece, square }: SquareHandlerArgs) => {
     const move = targets.find((m) => m.to === square);
     if (move) tryMove(move);
     else if (
       square !== selected &&
-      piece?.[0] === gap.color[0] &&
-      movesFrom(drill, square).length
+      isUsersPiece(piece) &&
+      movesFrom(drill, square as Square).length
     )
-      setSelected(square);
+      setSelected(square as Square);
     else setSelected(null);
   };
   const squareStyles = selected
@@ -124,19 +135,21 @@ export default function DrillBoard({
 
   return (
     <div className="rv-drill">
-      <Chessboard
-        id="gap-drill"
-        position={drillFen(drill)}
-        boardOrientation={gap.color}
-        boardWidth={boardWidth}
-        onPieceDrop={onPieceDrop}
-        onPieceDragBegin={() => setSelected(null)}
-        onSquareClick={onSquareClick}
-        customSquareStyles={squareStyles}
-        isDraggablePiece={({ piece }) =>
-          Boolean(turn) && piece[0] === gap.color[0]
-        }
-      />
+      {/* The board fills its container's width */}
+      <div style={{ width: boardWidth }}>
+        <Chessboard
+          options={{
+            id: "gap-drill",
+            position: drillFen(drill),
+            boardOrientation: gap.color,
+            onPieceDrop,
+            onPieceDrag: () => setSelected(null),
+            onSquareClick,
+            squareStyles,
+            canDragPiece: ({ piece }) => Boolean(turn) && isUsersPiece(piece),
+          }}
+        />
+      </div>
       <div className="rv-line big">{formatLine(drillLine(drill))}</div>
 
       {drill.done ? (
