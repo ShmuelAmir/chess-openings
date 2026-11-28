@@ -8,8 +8,8 @@
 # dev-sample` and other worktrees doing the same, and stops the server after.
 set -eu
 
-# Its Chromium (revision 1200) is fetched once into ~/Library/Caches/ms-playwright
-# (~/.cache/ms-playwright on Linux) and shared by every checkout.
+# Pinned so its Chromium, fetched once into ~/Library/Caches/ms-playwright
+# (~/.cache/ms-playwright on Linux), is shared by every checkout and every run.
 PLAYWRIGHT=playwright@1.57.0
 
 out=${1:?usage: scripts/screenshot.sh <out.png> [page]}
@@ -21,13 +21,14 @@ port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0));
 url=http://localhost:$port$page
 log=$(mktemp)
 
-# Job control puts the server in its own process group, so killing the group
-# stops vite as well as the npm that started it.
-set -m
-(cd frontend && exec npm run dev:sample -- --port "$port" --strictPort) >"$log" 2>&1 &
+# vite runs as the background process itself, not under npm or npx, which
+# would leave it running when the script kills them. Node finds it as the
+# frontend would: frontend/node_modules, or the ./node_modules link.
+vite=$(cd frontend && node -p 'require("path").join(require.resolve("vite/package.json"), "../bin/vite.js")')
+(cd frontend && exec node "$vite" --mode sample --port "$port" --strictPort) >"$log" 2>&1 &
 server=$!
-set +m
-trap 'kill -- -"$server" 2>/dev/null || true; rm -f "$log"' EXIT
+trap 'kill "$server" 2>/dev/null || true; rm -f "$log"' EXIT
+trap 'exit 130' INT TERM
 
 tries=0
 until curl -fs -o /dev/null "$url"; do

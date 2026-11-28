@@ -22,8 +22,9 @@ run:
 install:
 	cd backend && python3 -m venv venv && . venv/bin/activate && pip install -r requirements-dev.txt
 
-# TESTS narrows the test targets to some files, relative to backend/ or
-# frontend/: make test-backend TESTS=tests/test_sync.py
+# TESTS narrows test-backend (paths relative to backend/) or test-frontend
+# (relative to frontend/) to some files: make test-backend TESTS=tests/test_sync.py
+# Give it to one of them, not to `make test`, which passes it to both.
 test-backend:
 	@test -n "$(PYTEST)" || { echo "$(NO_VENV)" >&2; exit 1; }
 	cd backend && $(PYTEST) $(TESTS)
@@ -50,7 +51,7 @@ build:
 #   make screenshot OUT=/abs/path/recall.png [PAGE=/openings]
 screenshot:
 	@test -n "$(OUT)" || { echo "Say where to save it: make screenshot OUT=path/to/shot.png [PAGE=/openings]" >&2; exit 1; }
-	$(link-node-modules)
+	$(ensure-node-modules)
 	scripts/screenshot.sh "$(OUT)" "$(or $(PAGE),/)"
 
 # Outside the main checkout, link ./node_modules to the main checkout's copy:
@@ -61,20 +62,20 @@ screenshot:
 # its own, so one is installed in frontend/ here, which every later run uses.
 # When this checkout's own copy is stale, the message says what to run.
 CHECK_NODE_MODULES := python3 scripts/check_node_modules.py frontend/package-lock.json "$(NODE_MODULES)"
-define link-node-modules
+define ensure-node-modules
 	@test -n "$(NODE_MODULES)" || { echo "No node_modules in frontend/ here or in the main checkout ($(MAIN_ROOT)). Run 'make install-all'." >&2; exit 1; }
 	@if [ "$(NODE_MODULES)" = "$(CURDIR)/frontend/node_modules" ]; then \
 		$(CHECK_NODE_MODULES) || { echo "frontend/node_modules doesn't match frontend/package-lock.json. Run 'npm ci --prefix frontend'." >&2; exit 1; }; \
-	elif $(CHECK_NODE_MODULES) 2>/dev/null; then \
+	elif $(CHECK_NODE_MODULES); then \
 		if [ -L node_modules ] || [ ! -e node_modules ]; then ln -sfn "$(NODE_MODULES)" node_modules; fi; \
 	else \
-		echo "The main checkout's node_modules doesn't match this checkout's frontend/package-lock.json, so installing one in frontend/ here." >&2; \
+		echo "The main checkout's node_modules differs from this checkout's frontend/package-lock.json (above), so installing one in frontend/ here." >&2; \
 		npm ci --prefix frontend --prefer-offline --no-audit --no-fund || { echo "That install failed. Run 'npm ci --prefix frontend' here." >&2; exit 1; }; \
 	fi
 endef
 
 test-frontend:
-	$(link-node-modules)
+	$(ensure-node-modules)
 	cd frontend && npm test -- $(TESTS)
 
 # Lint and format (ruff for the backend, Prettier and tsc for the frontend, and a check
@@ -92,7 +93,7 @@ lint-backend:
 # fails if any does. tsc skips .js files, so without the last check a stray one
 # would pass unchecked (docs/adr/0002-frontend-typescript.md).
 lint-frontend:
-	$(link-node-modules)
+	$(ensure-node-modules)
 	cd frontend && npm run lint; s=$$?; npm run typecheck || s=1; \
 	js=$$(find src -name '*.js' -o -name '*.jsx'); \
 	if [ -n "$$js" ]; then echo "JavaScript in frontend/src; the frontend is TypeScript only:" >&2; echo "$$js" >&2; s=1; fi; \
