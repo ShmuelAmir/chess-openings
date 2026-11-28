@@ -1,9 +1,14 @@
 import { Chess, type PieceSymbol, type Square } from "chess.js";
-import type { DrillAttempt, DrillTurn, RecallGap } from "../../backend/backend";
+import type {
+  DrillAttempt,
+  DrillTurn,
+  PositionKey,
+  RecallGap,
+} from "../backend/backend";
 
 /** A drill under way; see `startDrill`. */
 export interface DrillState {
-  gapPositionKey: string;
+  gapPositionKey: PositionKey;
   /** SAN moves to the gap's position. */
   path: string[];
   /** The user's turns, by the ply they come at. */
@@ -12,7 +17,7 @@ export interface DrillState {
   /** Half-moves of the path played so far. */
   ply: number;
   /** The position key of the first wrong move. */
-  firstMiss: string | null;
+  firstMiss: PositionKey | null;
   /** The wrong move just played, while its book moves are shown. */
   wrongMove: string | null;
   /** A book move played that the line doesn't follow. */

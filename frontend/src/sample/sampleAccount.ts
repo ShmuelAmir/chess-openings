@@ -5,6 +5,7 @@ import type {
   GameFilters,
   GapGame,
   RecallGap,
+  RecallGapFields,
   RecallGapStatus,
   RecallView,
   Study,
@@ -14,7 +15,7 @@ import type {
   TrendMonth,
 } from "../backend/backend";
 import { createMemoryBackend } from "../backend/memoryBackend";
-import type { LichessUser } from "../context/AuthContext";
+import type { LichessUser } from "../lichessUser";
 
 /*
  * The sample account: made-up Studies, Recall Gaps and a year of games,
@@ -200,24 +201,20 @@ const GAPS: GapSpec[] = [
 ];
 
 /** An occurrence of a gap: a game as the recall view lists it, and whether it was rated. */
-type Occurrence = Omit<GapGame, "time_class"> & {
-  time_class: TimeClass;
-  rated: boolean;
-};
-
-/** `Omit` for each member of a union, so a Recall Gap keeps its status union. */
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
-  ? Omit<T, K>
-  : never;
+type Occurrence = GapGame & { rated: boolean };
 
 /**
  * A Recall Gap as the backend would hold it: every occurrence, and whether it
  * is Due, but nothing worked out under the Game Filters yet.
  */
-type SampleGap = DistributiveOmit<
-  RecallGap,
-  "wrong_moves" | "occurrences" | "last_seen" | "games"
-> & { allGames: Occurrence[]; due: boolean };
+type SampleGap = RecallGapStatus &
+  Omit<
+    RecallGapFields,
+    "wrong_moves" | "occurrences" | "last_seen" | "games"
+  > & {
+    allGames: Occurrence[];
+    due: boolean;
+  };
 
 /** How an analysed game left the book, and on which move if it was a miss. */
 type Outcome =

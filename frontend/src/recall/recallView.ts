@@ -33,7 +33,7 @@ export interface SingleDrill extends DrillProgress {
  * while it loads), the one being drilled (`index`), how many gaps have been
  * drilled, and why the queue failed to load, until it loads again.
  */
-export interface PracticeSession extends DrillProgress {
+export interface PracticeSessionState extends DrillProgress {
   kind: "session";
   queue: RecallGap[] | null;
   index: number;
@@ -42,15 +42,15 @@ export interface PracticeSession extends DrillProgress {
 }
 
 /** The practice in progress, as the recall view keeps it. */
-export type Practice = SingleDrill | PracticeSession;
+export type Practice = SingleDrill | PracticeSessionState;
 
 /**
  * A practice session as components see it: `gap` is the one to drill now, so
  * the queue has loaded; none while the queue loads, or once nothing is due.
  */
 export type ShownSession =
-  | (PracticeSession & { queue: RecallGap[]; gap: RecallGap })
-  | (PracticeSession & { gap: undefined });
+  | (PracticeSessionState & { queue: RecallGap[]; gap: RecallGap })
+  | (PracticeSessionState & { gap: undefined });
 
 /** The practice as components see it. */
 export type ShownPractice = SingleDrill | ShownSession;
@@ -221,7 +221,7 @@ export function createRecallView({
   }
 
   // Only called during a practice session
-  function setSession(changes: Partial<PracticeSession>) {
+  function setSession(changes: Partial<PracticeSessionState>) {
     if (state.practice?.kind === "session")
       setState({ practice: { ...state.practice, ...changes } });
   }
@@ -267,7 +267,7 @@ export function createRecallView({
   function startPractice(
     practice:
       | Omit<SingleDrill, keyof DrillProgress>
-      | Omit<PracticeSession, keyof DrillProgress>,
+      | Omit<PracticeSessionState, keyof DrillProgress>,
   ) {
     latestQueueLoad++;
     const changes: Partial<RecallViewState> = {
@@ -403,7 +403,7 @@ export function createRecallView({
   };
 }
 
-function shownSession(session: PracticeSession): ShownSession {
+function shownSession(session: PracticeSessionState): ShownSession {
   const gap = session.queue?.[session.index];
   return session.queue && gap
     ? { ...session, queue: session.queue, gap }

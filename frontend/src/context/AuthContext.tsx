@@ -5,21 +5,13 @@ import {
   useEffect,
   type ReactNode,
 } from "react";
-import type { ApiErrorBody } from "../backend/backend";
+import { failedResponseMessage } from "../apiError";
 import { errorMessage } from "../errorMessage";
+import type { LichessUser } from "../lichessUser";
 import { useSampleAccount } from "./SampleAccountContext";
 
-/**
- * The signed-in Lichess account, as `/api/lichess/me` passes on Lichess's
- * account JSON. Only the fields the app reads are listed; Lichess sends more.
- */
-export interface LichessUser {
-  id: string;
-  username: string;
-}
-
 /** Who the app is signed in as, and the ways to change that. */
-export interface Auth {
+export interface AuthContextValue {
   lichessToken: string | null;
   lichessUser: LichessUser | null;
   chessComUsername: string;
@@ -34,7 +26,7 @@ export interface Auth {
   validatingChessCom: boolean;
 }
 
-const AuthContext = createContext<Auth | null>(null);
+const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   // The sample mode is signed in as the sample account for good. Its token
@@ -101,9 +93,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         `/api/chess-com/validate/${encodeURIComponent(username)}`,
       );
       if (!response.ok) {
-        const data: ApiErrorBody = await response.json().catch(() => ({}));
         setChessComError(
-          data.detail || `Could not verify '${username}' on Chess.com`,
+          await failedResponseMessage(response, {
+            failure: `Could not verify '${username}' on Chess.com`,
+          }),
         );
         return false;
       }
@@ -127,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isConnected = Boolean(lichessToken && lichessUser && chessComUsername);
 
-  const value: Auth = {
+  const value: AuthContextValue = {
     lichessToken,
     lichessUser,
     chessComUsername,
@@ -143,7 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth(): Auth {
+export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
   if (!context) {
     throw new Error("useAuth must be used within an AuthProvider");

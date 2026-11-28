@@ -1,55 +1,25 @@
 import { useState, type FormEvent } from "react";
 import type { TimeClass } from "../backend/backend";
 import { entries } from "../entries";
+import {
+  lastWeekRange,
+  type ColorFilter,
+  type OpeningDistributionFilters,
+} from "../openingDistribution/openingDistribution";
 
-/** Which color's games the Opening Distribution shows. */
-export type ColorFilter = "white" | "black" | "both";
-
-/**
- * The Opening Distribution's Game Filters. The months bound the range;
- * the timestamps (Unix seconds), when set, narrow it to exact moments.
- */
-export interface OpeningDistributionFilters {
-  fromYear: number;
-  fromMonth: number;
-  toYear: number;
-  toMonth: number;
-  fromTimestamp: number | null;
-  toTimestamp: number | null;
-  timeClasses: TimeClass[] | null;
-  colorFilter: ColorFilter;
-  ratedOnly: boolean;
-}
-
-interface GameFiltersProps {
-  onAnalyze: (
-    filters: OpeningDistributionFilters & { username: string },
-  ) => void;
+interface OpeningDistributionFilterFormProps {
+  onApply: (filters: OpeningDistributionFilters) => void;
   loading: boolean;
-  showUsernameField?: boolean;
-  buttonText?: string;
 }
 
-const WEEK_SECONDS = 7 * 24 * 60 * 60;
-
-function getLastWeekRange() {
-  const now = Math.floor(Date.now() / 1000);
-  return {
-    fromTs: now - WEEK_SECONDS,
-    toTs: now,
-  };
-}
-
-function GameFilters({
-  onAnalyze,
+/** The Opening Distribution's Game Filters, applied with a button. */
+function OpeningDistributionFilterForm({
+  onApply,
   loading,
-  showUsernameField = true,
-  buttonText = "Analyze Games",
-}: GameFiltersProps) {
+}: OpeningDistributionFilterFormProps) {
   const currentDate = new Date();
-  const initialLastWeekRange = getLastWeekRange();
+  const initialLastWeekRange = lastWeekRange();
   const initialFromDate = new Date(initialLastWeekRange.fromTs * 1000);
-  const [username, setUsername] = useState("");
   const [fromYear, setFromYear] = useState(initialFromDate.getFullYear());
   const [fromMonth, setFromMonth] = useState(initialFromDate.getMonth() + 1);
   const [toYear, setToYear] = useState(currentDate.getFullYear());
@@ -79,22 +49,20 @@ function GameFilters({
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (showUsernameField && !username.trim()) return;
 
-    // Get selected time classes as array
-    const selectedTimeClasses = entries(timeClasses)
-      .filter(([_, selected]) => selected)
-      .map(([tc, _]) => tc);
-
-    onAnalyze({
-      username: username.trim(),
+    onApply({
       fromYear,
       fromMonth,
       toYear,
       toMonth,
       fromTimestamp,
       toTimestamp,
-      timeClasses: selectedTimeClasses.length > 0 ? selectedTimeClasses : null,
+      // All four selected is every time control: none listed
+      timeClasses: allSelected
+        ? []
+        : entries(timeClasses)
+            .filter(([_, selected]) => selected)
+            .map(([tc, _]) => tc),
       colorFilter,
       ratedOnly,
     });
@@ -152,7 +120,7 @@ function GameFilters({
   };
 
   const selectLastWeek = () => {
-    const range = getLastWeekRange();
+    const range = lastWeekRange();
     const start = new Date(range.fromTs * 1000);
     const end = new Date(range.toTs * 1000);
 
@@ -166,21 +134,6 @@ function GameFilters({
 
   return (
     <form onSubmit={handleSubmit}>
-      {showUsernameField && (
-        <div className="form-row">
-          <div className="form-group" style={{ flex: 2 }}>
-            <label>Chess.com Username</label>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Enter your Chess.com username"
-              required
-            />
-          </div>
-        </div>
-      )}
-
       <div className="date-range-section">
         <label className="section-label">Date Range</label>
 
@@ -373,16 +326,8 @@ function GameFilters({
         </label>
       </div>
 
-      <button
-        type="submit"
-        disabled={
-          loading ||
-          (showUsernameField && !username.trim()) ||
-          noneSelected ||
-          !isValidRange
-        }
-      >
-        {loading ? "Analyzing..." : buttonText}
+      <button type="submit" disabled={loading || noneSelected || !isValidRange}>
+        {loading ? "Analyzing..." : "Apply Filters"}
       </button>
       {noneSelected && (
         <p className="error-text">Please select at least one time control</p>
@@ -391,4 +336,4 @@ function GameFilters({
   );
 }
 
-export default GameFilters;
+export default OpeningDistributionFilterForm;
