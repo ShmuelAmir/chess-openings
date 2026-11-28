@@ -5,8 +5,17 @@
 // at runtime. A change to the API's shape updates these types and the API
 // contract test in the same PR (coding standard 4).
 
-/** A time control, as the Game Filters name it. */
+/** A time control, as the Game Filters name it; Chess.com has only these. */
 export type TimeClass = "bullet" | "blitz" | "rapid" | "daily";
+
+/** The side the user played, or a Study or Recall Gap is for. */
+export type Color = "white" | "black";
+
+/**
+ * A position, as the backend keys it: its FEN without the halfmove and
+ * fullmove counters, so the same position reached at any move is one key.
+ */
+export type PositionKey = string;
 
 /** The Recall view's date-range presets. */
 export type DateRange = "month" | "3months" | "year" | "all";
@@ -59,7 +68,7 @@ export interface WrongMove {
 export interface GapGame {
   url: string;
   date: number;
-  time_class: string;
+  time_class: TimeClass;
   move_played: string;
   /** The user's result; "" when unknown. */
   result: "win" | "loss" | "draw" | "";
@@ -76,7 +85,7 @@ export interface GapStudy {
 export interface DrillTurn {
   /** Half-moves played before it. */
   ply: number;
-  position_key: string;
+  position_key: PositionKey;
   book_moves: string[];
 }
 
@@ -85,10 +94,10 @@ export type RecallGapStatus = { progress: number; games_to_close: number } & (
   { status: "open"; closed_at: null } | { status: "closed"; closed_at: number }
 );
 
-/** A Recall Gap, as the Recall view and the practice queue list it. */
-export type RecallGap = RecallGapStatus & {
-  position_key: string;
-  color: "white" | "black";
+/** A Recall Gap's fields other than its status. */
+export interface RecallGapFields {
+  position_key: PositionKey;
+  color: Color;
   /** SAN moves to the position in the most recent occurrence. */
   path: string[];
   wrong_moves: WrongMove[];
@@ -99,7 +108,10 @@ export type RecallGap = RecallGapStatus & {
   /** Most recent first. */
   games: GapGame[];
   drill_turns: DrillTurn[];
-};
+}
+
+/** A Recall Gap, as the Recall view and the practice queue list it. */
+export type RecallGap = RecallGapStatus & RecallGapFields;
 
 /** One month of the Miss Rate and Miss Depth trend. */
 export interface TrendMonth {
@@ -129,7 +141,7 @@ export interface Study {
   id: string;
   name: string;
   opening_name: string;
-  color: "white" | "black";
+  color: Color;
   /** Its Recall Gaps under every Game Filter but the Study filter. */
   gaps: number;
 }
@@ -143,9 +155,9 @@ export interface RecallView {
 
 /** A finished Drill Attempt: a pass, or a fail with its first miss's position. */
 export interface DrillAttempt {
-  gap_position_key: string;
+  gap_position_key: PositionKey;
   passed: boolean;
-  first_miss_position_key: string | null;
+  first_miss_position_key: PositionKey | null;
 }
 
 /** The backend's answer to a recorded Drill Attempt. */
@@ -169,8 +181,3 @@ export interface Backend {
 
 /** The name of one of the Backend's calls. */
 export type BackendCall = keyof Backend;
-
-/** A FastAPI error body; empty when a failed response's body wasn't JSON. */
-export interface ApiErrorBody {
-  detail?: string;
-}

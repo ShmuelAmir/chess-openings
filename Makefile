@@ -55,7 +55,7 @@ screenshot:
 	scripts/screenshot.sh "$(OUT)" "$(or $(PAGE),/)"
 
 # Outside the main checkout, link ./node_modules to the main checkout's copy:
-# Node finds it by walking up from frontend/, and a later `npm install` in
+# Node finds it by walking up from frontend/, and a later `npm ci` in
 # frontend/ makes its own folder instead of writing through the link.
 # Only if that copy was installed from this checkout's lockfile, though
 # (scripts/check_node_modules.py): a branch that adds or bumps a package needs
@@ -113,9 +113,19 @@ format-backend:
 format-frontend:
 	cd frontend && npm run format
 
-# Install all dependencies
-install-all: install
-	cd frontend && npm install
+# Dependency audit: fails on any frontend dependency with a high or critical
+# advisory. Not --omit=dev: vite and vitest are dev dependencies, and a
+# vulnerable dev server or test runner still matters.
+audit-frontend:
+	cd frontend && npm audit --audit-level=high
+
+# Install all dependencies. npm ci installs exactly the lockfile and fails if
+# package.json and the lockfile disagree; CI runs install-frontend too.
+install-all: install install-frontend
+
+install-frontend:
+	cd frontend && npm ci
 
 .PHONY: run install test test-backend test-frontend test-scripts dev dev-sample build screenshot install-all \
-	lint lint-backend lint-frontend lint-docs format format-backend format-frontend
+	install-frontend lint lint-backend lint-frontend lint-docs format format-backend format-frontend \
+	audit-frontend

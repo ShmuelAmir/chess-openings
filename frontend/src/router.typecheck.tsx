@@ -4,7 +4,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { Backend, SyncState } from "./backend/backend";
 import { useAuth } from "./context/AuthContext";
-import type { LichessUser } from "./context/AuthContext";
+import type { LichessUser } from "./lichessUser";
 import { useSampleAccount } from "./context/SampleAccountContext";
 import { useSync } from "./context/SyncContext";
 import type { SampleAccount } from "./sample/sampleAccount";

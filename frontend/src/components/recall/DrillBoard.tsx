@@ -15,7 +15,7 @@ import {
   drillLine,
   movesFrom,
   type BoardMove,
-} from "./drill";
+} from "../../recall/drill";
 import { formatLine } from "./format";
 
 const OPPONENT_DELAY_MS = 400;

@@ -15,7 +15,7 @@ import {
   startDrill,
   userTurn,
   type DrillState as Drill,
-} from "../components/recall/drill";
+} from "../recall/drill";
 import type {
   DrillAttempt,
   GameFilters,

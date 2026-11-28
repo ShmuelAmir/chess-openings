@@ -1,5 +1,5 @@
+import { failedResponseMessage, type FailureWording } from "../apiError";
 import type {
-  ApiErrorBody,
   Backend,
   DrillAttempt,
   DrillAttemptRecorded,
@@ -9,11 +9,9 @@ import type {
   SyncState,
 } from "./backend";
 
-interface RequestOptions {
+interface RequestOptions extends FailureWording {
   method?: "GET" | "POST";
   body?: DrillAttempt;
-  failure: string;
-  rateLimit?: string;
 }
 
 /**
@@ -28,12 +26,10 @@ export function createHttpBackend({
   lichessToken: string;
   chessComUsername: string;
 }): Backend {
-  // The backend's reason for a failed response, else the call's own wording.
-  // `rateLimit` is what to say instead when Lichess rate-limited the call.
-  // `body` is sent as JSON. `T` is what the API returns; nothing checks it.
+  // `T` is what the API returns; nothing checks it.
   async function request<T>(
     path: string,
-    { method = "GET", body, failure, rateLimit }: RequestOptions,
+    { method = "GET", body, ...wording }: RequestOptions,
   ): Promise<T> {
     const headers: Record<string, string> = {
       Authorization: `Bearer ${lichessToken}`,
@@ -45,10 +41,7 @@ export function createHttpBackend({
       body: body && JSON.stringify(body),
     });
     if (!response.ok) {
-      const data: ApiErrorBody = await response.json().catch(() => ({}));
-      throw new Error(
-        (response.status === 429 && rateLimit) || data.detail || failure,
-      );
+      throw new Error(await failedResponseMessage(response, wording));
     }
     return response.json();
   }
@@ -75,8 +68,7 @@ export function createHttpBackend({
     loadRecallView: (filters) =>
       request<RecallView>(`/api/recall-view?${filterParams(filters)}`, {
         failure: "Could not load Recall Gaps",
-        rateLimit:
-          "Lichess rate limit reached. Please wait a minute and try again.",
+        callsLichess: true,
       }),
     loadPracticeQueue: async (filters) =>
       (

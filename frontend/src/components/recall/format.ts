@@ -25,9 +25,7 @@ export function formatAgo(ts: number): string {
  * What a Sync changed, leaving out zero counts:
  * "+4 games · 1 new gap · 1 closed · 1 reopened", or null if nothing did.
  */
-export function formatSyncChanges(
-  result: SyncResult | null | undefined,
-): string | null {
+export function formatSyncChanges(result: SyncResult | null): string | null {
   if (!result) return null;
   const plural = (n: number, word: string) =>
     `${n} ${word}${n === 1 ? "" : "s"}`;

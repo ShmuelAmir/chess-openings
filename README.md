@@ -34,7 +34,7 @@ pip install -r requirements.txt
 
 ```bash
 cd frontend
-npm install
+npm ci
 ```
 
 3. **Start the backend:**
