@@ -17,7 +17,7 @@ function OpeningDistributionFilterForm({
   onApply,
   loading,
 }: OpeningDistributionFilterFormProps) {
-  const currentDate = new Date();
+  const [currentDate] = useState(() => new Date());
   const initialLastWeekRange = lastWeekRange();
   const initialFromDate = new Date(initialLastWeekRange.fromTs * 1000);
   const [fromYear, setFromYear] = useState(initialFromDate.getFullYear());

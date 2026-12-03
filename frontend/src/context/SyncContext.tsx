@@ -2,11 +2,10 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
-  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { useDisposable } from "../useDisposable";
 import { useAuth } from "./AuthContext";
 import { useSampleAccount } from "./SampleAccountContext";
 import type { Backend, SyncResult, SyncState } from "../backend/backend";
@@ -57,23 +56,19 @@ const NO_ACCOUNT: Account = { backend: null, client: null };
 export function SyncProvider({ children }: { children: ReactNode }) {
   const { lichessToken, chessComUsername } = useAuth();
   const sampleAccount = useSampleAccount();
-  const [account, setAccount] = useState<Account>(NO_ACCOUNT);
-
-  useEffect(() => {
-    if (!lichessToken || !chessComUsername) return;
+  const account = useDisposable(() => {
+    if (!lichessToken || !chessComUsername) return null;
     const backend =
       sampleAccount?.backend ??
       createHttpBackend({ lichessToken, chessComUsername });
     const client = createSyncClient(backend);
-    setAccount({ backend, client });
-    return () => {
-      client.dispose();
-      setAccount(NO_ACCOUNT);
-    };
+    return { backend, client, dispose: client.dispose };
   }, [lichessToken, chessComUsername, sampleAccount]);
 
   return (
-    <SyncContext.Provider value={account}>{children}</SyncContext.Provider>
+    <SyncContext.Provider value={account ?? NO_ACCOUNT}>
+      {children}
+    </SyncContext.Provider>
   );
 }
 

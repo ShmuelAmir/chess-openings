@@ -208,7 +208,7 @@ export function createRecallView({
     saveFilters(filters);
     // The load publishes the new filters with its own snapshot
     state = { ...state, filters };
-    load();
+    void load();
   }
 
   // Only called during practice: the drill on the board moves on
@@ -287,14 +287,14 @@ export function createRecallView({
     setState({ practice: null, syncResult: syncClient.getSnapshot().result });
     if (loadOwed) {
       loadOwed = false;
-      load();
+      void load();
     }
   }
 
   const stopListening = [
     syncClient.onChanged(() => {
       if (state.practice) loadOwed = true;
-      else load();
+      else void load();
     }),
     syncClient.subscribe(() => {
       const { result } = syncClient.getSnapshot();
@@ -303,7 +303,7 @@ export function createRecallView({
     }),
   ];
 
-  load();
+  void load();
 
   return {
     getSnapshot: () => snapshot,
@@ -353,7 +353,7 @@ export function createRecallView({
         drilled: 0,
         error: null,
       });
-      loadQueue();
+      void loadQueue();
     },
     nextDrill() {
       const { practice } = state;
@@ -364,7 +364,7 @@ export function createRecallView({
         setSession({ drilled, index: practice.index + 1, ...newDrill() });
       } else {
         setSession({ drilled });
-        loadQueue();
+        void loadQueue();
       }
     },
     retryQueue() {
@@ -374,16 +374,16 @@ export function createRecallView({
         !state.practice.error
       )
         return;
-      loadQueue();
+      void loadQueue();
     },
     finishDrill(finished) {
       if (disposed || !snapshot.practice?.gap || attempt) return;
       attempt = finished;
-      saveAttempt();
+      void saveAttempt();
     },
     retrySave() {
       if (disposed || state.practice?.saveState !== "failed") return;
-      saveAttempt();
+      void saveAttempt();
     },
     drillAgain() {
       if (disposed || state.practice?.kind !== "drill") return;

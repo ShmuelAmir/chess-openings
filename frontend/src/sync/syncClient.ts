@@ -116,8 +116,9 @@ export function createSyncClient(backend: Backend): SyncClient {
 
   const poll = () => request(backend.readSyncState);
 
-  // On open: Sync if the older source's last Sync is stale
-  (async () => {
+  // On open: Sync if the older source's last Sync is stale. Not awaited:
+  // request() surfaces its own failures.
+  void (async () => {
     const status = await request(backend.readSyncState);
     if (status && !status.running && isStale(status.last_synced_at)) {
       await request(backend.startSync);

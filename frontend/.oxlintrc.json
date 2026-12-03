@@ -42,15 +42,7 @@
     "typescript/consistent-type-imports": "error",
     "typescript/consistent-type-definitions": ["error", "type"],
     "react/rules-of-hooks": "error",
-    "react/exhaustive-deps": "error",
-    // Off: correctness rules oxlint turns on by default that #102 didn't ask
-    // for, each with hits on main. The stores start async work and handle
-    // its errors themselves, so the floating promises are deliberate; the
-    // React Compiler rules ask for components to be restructured. Each is a
-    // decision of its own, not a side effect of adding the linter.
-    "typescript/no-floating-promises": "off",
-    "react/set-state-in-effect": "off",
-    "react/purity": "off"
+    "react/exhaustive-deps": ["error", { "additionalHooks": "^useDisposable$" }]
   },
   "overrides": [
     {

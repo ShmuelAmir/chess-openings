@@ -24,9 +24,9 @@ export const links = (
 
 export function useNavigation() {
   const navigate = useNavigate();
-  navigate({ to: "/openings" });
+  void navigate({ to: "/openings" });
   // @ts-expect-error not a route of the app
-  navigate({ to: "/nowhere" });
+  void navigate({ to: "/nowhere" });
 }
 
 // Each context hands back its value's type, no cast needed
@@ -36,7 +36,7 @@ export function useContexts() {
   const connected: boolean = isConnected;
   const saved: Promise<boolean> = handleChessComSave("someone");
   // @ts-expect-error the username is a string
-  handleChessComSave(42);
+  void handleChessComSave(42);
 
   const { backend, syncStatus, cachedGames } = useSync();
   const maybeBackend: Backend | null = backend;

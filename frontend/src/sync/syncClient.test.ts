@@ -374,7 +374,7 @@ describe("Sync client", () => {
         .on("startSync")
         .delay(500)
         .answer(syncState({ running: true }));
-      client.startSync();
+      void client.startSync();
 
       expect(client.getSnapshot().error).toBeNull();
     });

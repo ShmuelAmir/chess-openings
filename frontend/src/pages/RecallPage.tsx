@@ -1,5 +1,6 @@
-import { useState, useLayoutEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { useSync } from "../context/SyncContext";
+import { useDisposable } from "../useDisposable";
 import { createRecallView } from "../recall/recallView";
 import type { RecallViewStore } from "../recall/recallView";
 import FilterRail from "../components/recall/FilterRail";
@@ -16,19 +17,12 @@ const BOARD_WIDTH = 306;
 /** Keeps one recall view while the page is open, for the account's Sync client. */
 export default function RecallPage() {
   const { backend, syncClient } = useSync();
-  const [recallView, setRecallView] = useState<RecallViewStore | null>(null);
-
-  // Before the first paint, so the page never shows empty
-  useLayoutEffect(() => {
+  const recallView = useDisposable(
     // The backend and the Sync client are both set or both null
-    if (!backend || !syncClient) return;
-    const created = createRecallView({ backend, syncClient });
-    setRecallView(created);
-    return () => {
-      created.dispose();
-      setRecallView(null);
-    };
-  }, [backend, syncClient]);
+    () =>
+      backend && syncClient ? createRecallView({ backend, syncClient }) : null,
+    [backend, syncClient],
+  );
 
   return recallView && <Recall recallView={recallView} />;
 }
