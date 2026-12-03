@@ -1,11 +1,12 @@
 import {
+  BACKEND_CALLS,
+  LICHESS_BACKEND_CALLS,
   TokenRefused,
   type Backend,
   type LichessBackend,
   type LichessUser,
   type SignIn,
 } from "../backend/backend";
-import { BACKEND_CALLS, LICHESS_BACKEND_CALLS } from "../backend/memoryAdapter";
 import { errorMessage } from "../errorMessage";
 import { createSyncClient, type SyncClient } from "../sync/syncClient";
 import type { KeyValueStorage } from "./storage";
@@ -139,14 +140,33 @@ export function createUser(deps: UserDeps): User {
     if (state.status === "linked") state.syncClient.dispose();
   }
 
-  function signOutWith(reason: string | null) {
+  function signOutWith(reason: string | null, signingIn = false) {
     endSession();
     storage.removeItem(TOKEN_KEY);
-    setState({ status: "signedOut", reason, signingIn: false });
+    setState({ status: "signedOut", reason, signingIn });
   }
 
-  function signedOutWith(reason: string) {
-    setState({ status: "signedOut", reason, signingIn: false });
+  /**
+   * Signs out of any token held, to sign in afresh. The check is false once
+   * anything has changed the token since, such as a sign-out.
+   */
+  function beginSignIn(): () => boolean {
+    signOutWith(null, true);
+    const id = sessionCount;
+    return () => id === sessionCount;
+  }
+
+  function signedInState(
+    lichessUser: LichessUser,
+    lichessBackend: LichessBackend,
+  ): UserState {
+    return {
+      status: "signedIn",
+      lichessUser,
+      lichessBackend,
+      linking: false,
+      linkError: null,
+    };
   }
 
   function linkedState(
@@ -197,13 +217,7 @@ export function createUser(deps: UserDeps): User {
           setState(
             chessComUsername
               ? linkedState(own, lichessUser, lichessBackend, chessComUsername)
-              : {
-                  status: "signedIn",
-                  lichessUser,
-                  lichessBackend,
-                  linking: false,
-                  linkError: null,
-                },
+              : signedInState(lichessUser, lichessBackend),
           );
         },
         (err: unknown) => {
@@ -221,11 +235,16 @@ export function createUser(deps: UserDeps): User {
     holdToken(lichessToken);
   }
 
-  async function exchange(code: string, returnedState: string) {
+  async function exchange(
+    code: string,
+    returnedState: string,
+    stillSigningIn: () => boolean,
+  ) {
     try {
-      storeToken(await signIn.exchange(code, returnedState));
+      const lichessToken = await signIn.exchange(code, returnedState);
+      if (stillSigningIn()) storeToken(lichessToken);
     } catch (err) {
-      signedOutWith(errorMessage(err));
+      if (stillSigningIn()) signOutWith(errorMessage(err));
     }
   }
 
@@ -242,9 +261,10 @@ export function createUser(deps: UserDeps): User {
     },
 
     async startSignIn() {
-      setState({ status: "signedOut", reason: null, signingIn: true });
+      const stillSigningIn = beginSignIn();
       try {
         const started = await signIn.start();
+        if (!stillSigningIn()) return;
         if (started.kind === "signedIn") {
           storeToken(started.lichessToken);
           return;
@@ -253,7 +273,7 @@ export function createUser(deps: UserDeps): User {
         sessionStorage.setItem(OAUTH_STATE_KEY, started.state);
         await signIn.redirect(started.authUrl);
       } catch (err) {
-        signedOutWith(errorMessage(err));
+        if (stillSigningIn()) signOutWith(errorMessage(err));
       }
     },
 
@@ -263,14 +283,15 @@ export function createUser(deps: UserDeps): User {
       const returnedState = params.get("state");
       if (code === null || returnedState === null) return false;
 
+      // A callback replaces any token held, whether or not it succeeds
+      const stillSigningIn = beginSignIn();
       const expectedState = sessionStorage.getItem(OAUTH_STATE_KEY);
       sessionStorage.removeItem(OAUTH_STATE_KEY);
       if (returnedState !== expectedState) {
-        signedOutWith(STATE_MISMATCH);
+        signOutWith(STATE_MISMATCH);
         return true;
       }
-      setState({ status: "signedOut", reason: null, signingIn: true });
-      void exchange(code, returnedState);
+      void exchange(code, returnedState, stillSigningIn);
       return true;
     },
 
@@ -300,13 +321,7 @@ export function createUser(deps: UserDeps): User {
       if (state.status !== "linked") return;
       state.syncClient.dispose();
       storage.removeItem(CHESS_COM_KEY);
-      setState({
-        status: "signedIn",
-        lichessUser: state.lichessUser,
-        lichessBackend: state.lichessBackend,
-        linking: false,
-        linkError: null,
-      });
+      setState(signedInState(state.lichessUser, state.lichessBackend));
     },
   };
 }

@@ -1,10 +1,10 @@
-import type {
-  Backend,
-  BackendCall,
-  LichessBackend,
-  LichessBackendCall,
-  SignIn,
-  SignInCall,
+import {
+  BACKEND_CALLS,
+  LICHESS_BACKEND_CALLS,
+  SIGN_IN_CALLS,
+  type Backend,
+  type LichessBackend,
+  type SignIn,
 } from "./backend";
 
 /** A seam: calls that each take arguments and answer with a promise. */
@@ -44,29 +44,6 @@ export type MemoryAdapter<T extends Calls> = {
 export type MemoryBackend = MemoryAdapter<Backend>;
 export type MemoryLichessBackend = MemoryAdapter<LichessBackend>;
 export type MemorySignIn = MemoryAdapter<SignIn>;
-
-/** Every call of each seam: `backend.typecheck.ts` fails if one is missing. */
-export const BACKEND_CALLS = [
-  "readSyncState",
-  "startSync",
-  "loadRecallView",
-  "loadPracticeQueue",
-  "recordDrillAttempt",
-  "loadOpeningDistribution",
-] as const satisfies readonly BackendCall[];
-
-export const LICHESS_BACKEND_CALLS = [
-  "me",
-  "notRepertoire",
-  "setNotRepertoire",
-  "validateChessCom",
-] as const satisfies readonly LichessBackendCall[];
-
-export const SIGN_IN_CALLS = [
-  "start",
-  "exchange",
-  "redirect",
-] as const satisfies readonly SignInCall[];
 
 /**
  * A memory adapter of the seam `T`, for tests and the sample mode: one call
@@ -137,7 +114,7 @@ export function createMemoryAdapter<T extends Calls>(
   };
 
   // An object of one call per name is `T` when the names are all of T's,
-  // which BACKEND_CALLS and LICHESS_BACKEND_CALLS are checked to be
+  // which the call lists in backend.ts are checked to be
   const seam = Object.fromEntries(
     callNames.map((name) => [name, call(name)]),
   ) as unknown as T;

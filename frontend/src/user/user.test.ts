@@ -347,6 +347,41 @@ describe("the User", () => {
       expect(storage.entries()).toEqual({});
     });
 
+    it("takes over from a stored token, whose answer then is ignored", async () => {
+      storage = createMemoryStorage({ lichess_token: "old" });
+      sessionStorage = createMemoryStorage({ lichess_oauth_state: "st" });
+      lichess.on("me").delay(500).answer(ALICE);
+      open();
+
+      user.completeSignIn("?code=c&state=forged");
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect(state()).toMatchObject({
+        status: "signedOut",
+        reason:
+          "That Lichess sign-in wasn't started here. Connect with Lichess again.",
+      });
+      expect(storage.entries()).toEqual({});
+    });
+
+    it("stays signed out when the User signs out during the exchange", async () => {
+      sessionStorage = createMemoryStorage({ lichess_oauth_state: "st" });
+      signIn.on("exchange").delay(500).answer("tok");
+      open();
+
+      user.completeSignIn("?code=c&state=st");
+      user.signOut();
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect(state()).toEqual({
+        status: "signedOut",
+        reason: null,
+        signingIn: false,
+      });
+      expect(storage.entries()).toEqual({});
+      expect(lichess.count("me")).toBe(0);
+    });
+
     it("has nothing to complete without a callback in the URL", async () => {
       storage = createMemoryStorage({ lichess_token: "tok" });
       lichess.on("me").answer(ALICE);

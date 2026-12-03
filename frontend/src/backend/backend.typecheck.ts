@@ -13,16 +13,18 @@ import type {
   RecallView,
   SyncState,
 } from "./backend";
-import { TokenRefused } from "./backend";
+import {
+  TokenRefused,
+  type BACKEND_CALLS,
+  type LICHESS_BACKEND_CALLS,
+  type SIGN_IN_CALLS,
+} from "./backend";
 import {
   createHttpBackend,
   createHttpLichessBackend,
   createHttpSignIn,
 } from "./httpBackend";
 import {
-  type BACKEND_CALLS,
-  type LICHESS_BACKEND_CALLS,
-  type SIGN_IN_CALLS,
   createMemoryBackend,
   createMemoryLichessBackend,
   createMemorySignIn,

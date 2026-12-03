@@ -298,6 +298,29 @@ export type SignIn = {
 
 export type SignInCall = keyof SignIn;
 
+/** Every call of each seam: `backend.typecheck.ts` fails if one is missing. */
+export const BACKEND_CALLS = [
+  "readSyncState",
+  "startSync",
+  "loadRecallView",
+  "loadPracticeQueue",
+  "recordDrillAttempt",
+  "loadOpeningDistribution",
+] as const satisfies readonly BackendCall[];
+
+export const LICHESS_BACKEND_CALLS = [
+  "me",
+  "notRepertoire",
+  "setNotRepertoire",
+  "validateChessCom",
+] as const satisfies readonly LichessBackendCall[];
+
+export const SIGN_IN_CALLS = [
+  "start",
+  "exchange",
+  "redirect",
+] as const satisfies readonly SignInCall[];
+
 /** Lichess refused the token: it has expired or been revoked. */
 export class TokenRefused extends Error {
   override name = "TokenRefused";

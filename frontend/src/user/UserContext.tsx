@@ -4,11 +4,10 @@ import {
   useContext,
   useSyncExternalStore,
 } from "react";
-import type { Backend, SyncResult, SyncState } from "../backend/backend";
-import type { SyncClient } from "../sync/syncClient";
+import type { Backend } from "../backend/backend";
+import type { SyncClient, SyncSnapshot } from "../sync/syncClient";
 import type { User, UserState } from "./user";
 
-/** The one User of the app, which `main.tsx` builds. */
 export const UserContext = createContext<User | null>(null);
 
 export type LinkedUser = Extract<UserState, { status: "linked" }>;
@@ -16,15 +15,14 @@ export type LinkedUser = Extract<UserState, { status: "linked" }>;
 export type LinkedSync = {
   backend: Backend;
   syncClient: SyncClient;
-  syncStatus: SyncState | null;
-  syncing: boolean;
-  syncError: string | null;
-  syncResult: SyncResult | null;
+  syncStatus: SyncSnapshot["status"];
+  syncing: SyncSnapshot["syncing"];
+  syncError: SyncSnapshot["error"];
+  syncResult: SyncSnapshot["result"];
   startSync: () => void;
   cachedGames: number | null;
 };
 
-/** The User, and their state as it is now. */
 export function useUser(): { user: User; state: UserState } {
   const user = useContext(UserContext);
   if (!user) throw new Error("useUser must be used within a UserContext");
@@ -41,7 +39,6 @@ export function useLinked(): LinkedUser {
   return state;
 }
 
-/** The linked User's Sync, as it is now. */
 export function useSync(): LinkedSync {
   const { backend, syncClient } = useLinked();
   const snapshot = useSyncExternalStore(
