@@ -21,7 +21,6 @@ function LayoutContent() {
 
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
-  // Close profile menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       // A click's target is always the element clicked
@@ -34,8 +33,8 @@ function LayoutContent() {
     return () => document.removeEventListener("click", handleClickOutside);
   }, [showProfileMenu]);
 
-  // Welcome screen when not fully connected. Connected means signed in, so
-  // `lichessUser` is set too; checking it tells the type checker as much
+  // Connected means signed in, so `lichessUser` is set too; checking it tells
+  // the type checker as much
   if (!isConnected || !lichessUser) {
     return (
       <div className="app">

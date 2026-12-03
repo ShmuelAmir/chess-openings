@@ -12,7 +12,6 @@ import { hasStrings } from "../json";
 import type { LichessUser } from "../lichessUser";
 import { useSampleAccount } from "./SampleAccountContext";
 
-/** Who the app is signed in as, and the ways to change that. */
 export type AuthContextValue = {
   lichessToken: string | null;
   lichessUser: LichessUser | null;
@@ -56,7 +55,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLichessUser(null);
   }, [sampleAccount]);
 
-  // Fetch Lichess user info when token is available
   useEffect(() => {
     if (!lichessToken || sampleAccount) return;
     const fetchLichessUser = async () => {
@@ -71,7 +69,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           setLichessUser({ id: user.id, username: user.username });
         } else {
-          // Token invalid, clear it
           handleLogout();
         }
       } catch (err) {

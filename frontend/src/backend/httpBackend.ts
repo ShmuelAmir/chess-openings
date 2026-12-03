@@ -15,11 +15,6 @@ type RequestOptions = {
   body?: DrillAttempt;
 } & FailureWording;
 
-/**
- * The HTTP backend adapter: the backend's calls for one account, each
- * resolving with the response body or rejecting with an Error whose message
- * is fit to show the user.
- */
 export function createHttpBackend({
   lichessToken,
   chessComUsername,
@@ -49,7 +44,6 @@ export function createHttpBackend({
 
   const syncPath = `/api/sync?${new URLSearchParams({ chess_com_username: chessComUsername })}`;
 
-  // The Game Filters as query parameters
   function filterParams(filters: GameFilters) {
     const params = new URLSearchParams({
       chess_com_username: chessComUsername,

@@ -1,49 +1,38 @@
-"""
-Drill scheduler - pure, no I/O. Decides which Recall Gaps are due for a
-Drill Attempt, from their Drill Attempts and latest real-game occurrence.
-See Drill Attempt in GLOSSARY.md.
-"""
+"""Decides which Recall Gaps are Due. Pure, no I/O."""
 
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping, Sequence
 
 from drill_attempts import DrillAttempt
+from games import UnixTime
 from recall_gaps import RecallGap
 
 DAY = 24 * 60 * 60
-# How long successive passes hold a gap back; it stays at the last
-INTERVAL_DAYS = (1, 3, 7)
+INTERVAL_DAYS = (1, 3, 7)  # it stays at the last
 
 
 @dataclass(frozen=True)
 class Schedule:
-    # position keys due now, in the given order
-    due: list[str] = field(default_factory=list)
-    next_due: dict[str, int] = field(default_factory=dict)  # each gap's next due time
+    due: list[str] = field(default_factory=list)  # position keys, in the given order
+    next_due: dict[str, UnixTime] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
 class QueuedGap:
     gap: RecallGap
-    due_at: int
+    due_at: UnixTime
 
 
 def practice_queue(
     gaps: Sequence[RecallGap],
-    last_occurrences: Mapping[str, int],
+    last_occurrences: Mapping[str, UnixTime],
     attempts: Iterable[DrillAttempt],
-    now: int,
+    now: UnixTime,
 ) -> list[QueuedGap]:
     """
-    A practice session's queue: the due Open gaps among `gaps`, in their
-    (ranking) order. Closed gaps are left out; they are drilled on demand.
-
-    Args:
-        gaps: The Recall Gaps the Game Filters show, ranked
-        last_occurrences: Each gap's latest occurrence time by position key,
-            over every game whatever the Game Filters
-        attempts: Every Drill Attempt (of any gap)
-        now: Unix timestamp
+    A Practice session's queue, in the order of `gaps` (those the Game Filters
+    show, ranked). `last_occurrences` is by position key over every game, and
+    `attempts` covers every gap.
     """
     open_gaps = [gap for gap in gaps if gap.status == "open"]
     result = schedule(
@@ -60,19 +49,11 @@ def practice_queue(
 
 
 def schedule(
-    last_occurrences: Mapping[str, int],
+    last_occurrences: Mapping[str, UnixTime],
     attempts: Iterable[DrillAttempt],
-    now: int,
+    now: UnixTime,
 ) -> Schedule:
-    """
-    When each gap is next due, and which are due at `now`.
-
-    Args:
-        last_occurrences: Each gap's latest occurrence time by position key;
-            its order is the order of `due`
-        attempts: Every Drill Attempt (of any gap)
-        now: Unix timestamp
-    """
+    """`last_occurrences`'s order is the order of `due`."""
     by_gap: dict[str, list[DrillAttempt]] = {}
     for attempt in sorted(attempts, key=lambda a: a.at):
         by_gap.setdefault(attempt.gap_position_key, []).append(attempt)
@@ -87,12 +68,8 @@ def schedule(
     )
 
 
-def _next_due(attempts: list[DrillAttempt], last_occurrence: int) -> int:
-    """
-    When a gap is next due, from its Drill Attempts (oldest first). Only the
-    attempts since its latest occurrence count: a newer occurrence makes it
-    due at once and starts the interval again, as a fail does.
-    """
+def _next_due(attempts: list[DrillAttempt], last_occurrence: UnixTime) -> UnixTime:
+    """`attempts` oldest first. Only those since the latest occurrence count."""
     attempts = [a for a in attempts if a.at >= last_occurrence]
     if not attempts:
         return last_occurrence
@@ -102,7 +79,6 @@ def _next_due(attempts: list[DrillAttempt], last_occurrence: int) -> int:
             break
         passes += 1
     if passes == 0:
-        # A fail resets the interval: due again at once
         return attempts[-1].at
     interval = INTERVAL_DAYS[min(passes, len(INTERVAL_DAYS)) - 1]
     return attempts[-1].at + interval * DAY

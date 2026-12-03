@@ -4,7 +4,6 @@ import { formatLine, formatDate, formatStatus } from "./format";
 
 const BOARD_WIDTH = 306;
 
-/** The sticky detail pane of the selected Recall Gap. */
 type GapDetailProps = {
   gap: RecallGap | undefined;
   onDrill: () => void;

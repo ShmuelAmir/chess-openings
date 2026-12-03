@@ -29,7 +29,6 @@ const TARGET_STYLE = {
     "radial-gradient(circle, rgba(0, 0, 0, 0.25) 22%, transparent 24%)",
 };
 
-/** The book moves to play instead of the wrong move just played. */
 function bookMovesAfterWrongMove(turn: DrillTurn | null): string {
   // A wrong move waits at the user's turn, so there is always one here
   if (!turn) throw new Error("A wrong move was shown off the user's turn");
@@ -43,19 +42,13 @@ type DrillBoardProps = {
   onFinished: (attempt: DrillAttempt) => void;
   onRetrySave: () => void;
   onClose: () => void;
-  /** In a practice session: move on once the attempt is saved. */
+  /** In a practice session, once the attempt is saved. */
   onNext?: () => void;
-  /** In a single drill: drill the gap again. */
+  /** In a single drill. */
   onAgain?: () => void;
 };
 
-/**
- * A Drill Attempt of one Recall Gap on an in-app board, oriented to the
- * user's color. Reports the Drill Attempt with `onFinished` when the drill is
- * done; `saveState` is how its save is going ("saving", "saved" or "failed").
- * In a practice session, `onNext` moves on once the attempt is saved; a
- * single drill can be drilled again with `onAgain`.
- */
+/** Oriented to the user's color. */
 export default function DrillBoard({
   gap,
   boardWidth,
@@ -72,7 +65,6 @@ export default function DrillBoard({
 
   const turn = userTurn(drill);
 
-  // The app plays the opponent's moves
   useEffect(() => {
     if (turn || drill.done) return;
     const timer = setTimeout(() => setDrill(playOpponent), OPPONENT_DELAY_MS);
@@ -112,7 +104,6 @@ export default function DrillBoard({
     return false;
   };
 
-  // Click a piece, then its target square
   const targets = selected ? movesFrom(drill, selected) : [];
   const onSquareClick = ({ piece, square }: SquareHandlerArgs) => {
     const move = targets.find((m) => m.to === square);

@@ -42,7 +42,6 @@ export type OpeningChartsProps = {
   data: OpeningDistribution | null;
 };
 
-/** The Opening Distribution's charts, table and summary. */
 export default function OpeningCharts({ data }: OpeningChartsProps) {
   const [showAllOpenings, setShowAllOpenings] = useState(false);
 
@@ -56,7 +55,6 @@ export default function OpeningCharts({ data }: OpeningChartsProps) {
 
   return (
     <div className="opening-charts">
-      {/* 1. Most Played Openings Bar Chart */}
       <div className="chart-card">
         <h3>Most Played Openings</h3>
         <div className="chart-actions">
@@ -110,7 +108,6 @@ export default function OpeningCharts({ data }: OpeningChartsProps) {
         </ResponsiveContainer>
       </div>
 
-      {/* 2. Opening Categories Pie Chart */}
       <div className="chart-card">
         <h3>Opening Categories</h3>
         <ResponsiveContainer width="100%" height={300}>
@@ -146,7 +143,6 @@ export default function OpeningCharts({ data }: OpeningChartsProps) {
         </ResponsiveContainer>
       </div>
 
-      {/* 3. Win Rate by Opening */}
       <div className="chart-card">
         <h3>Performance by Opening</h3>
         <ResponsiveContainer
@@ -202,7 +198,6 @@ export default function OpeningCharts({ data }: OpeningChartsProps) {
         </ResponsiveContainer>
       </div>
 
-      {/* 4. Opening Trends Over Time */}
       {trends.length > 0 && (
         <div className="chart-card">
           <h3>Opening Trends (Top 5)</h3>
@@ -241,7 +236,6 @@ export default function OpeningCharts({ data }: OpeningChartsProps) {
         </div>
       )}
 
-      {/* 5. Win Rate Summary Table */}
       <div className="chart-card">
         <h3>Opening Statistics</h3>
         <div className="stats-table-wrapper">
@@ -280,7 +274,6 @@ export default function OpeningCharts({ data }: OpeningChartsProps) {
         </div>
       </div>
 
-      {/* 6. Diversity Index */}
       <div className="chart-card stats-summary">
         <h3>Summary Statistics</h3>
         <div className="summary-grid">

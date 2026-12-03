@@ -3,9 +3,8 @@ import { createContext, useContext } from "react";
 import type { SampleAccount } from "../sample/sampleAccount";
 
 /**
- * The sample account in the sample mode (`npm run dev:sample`), else null.
- * When set, the app is signed in as it and talks to its in-memory backend:
- * no Lichess sign-in, no Chess.com username, no backend server.
+ * Set only in the sample mode (`npm run dev:sample`), where the app is signed
+ * in as it and talks to its in-memory backend.
  */
 export const SampleAccountContext = createContext<SampleAccount | null>(null);
 

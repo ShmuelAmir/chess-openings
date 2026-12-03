@@ -1,9 +1,4 @@
-"""
-RepertoireWalker - Traverses repertoire trees to find positions and deviations.
-
-This module encapsulates the logic for walking through a repertoire tree
-(matching moves, tracking position state, detecting when moves leave the book).
-"""
+"""Walks a game down the Repertoire tree to its Deviation."""
 
 from enum import Enum
 from typing import NamedTuple, Optional
@@ -14,8 +9,6 @@ from repertoire import Repertoire, RepertoireNode, position_key
 
 
 class WalkerPosition(NamedTuple):
-    """Current position state while walking the repertoire tree."""
-
     node: RepertoireNode
     board: chess.Board
     move_number: int
@@ -23,8 +16,6 @@ class WalkerPosition(NamedTuple):
 
 
 class PositionInfo(NamedTuple):
-    """Information about a repertoire position."""
-
     opening_name: Optional[str]
     study_name: Optional[str]
     study_id: Optional[str]
@@ -34,16 +25,12 @@ class PositionInfo(NamedTuple):
 
 
 class DeviationType(str, Enum):
-    """Why a game left the book. See Deviation in GLOSSARY.md."""
-
     PLAYER_ERROR = "player_error"
     OPPONENT_LEFT_BOOK = "opponent_left_book"
     BOOK_COMPLETED = "book_completed"
 
 
 class Deviation(NamedTuple):
-    """The first move of a game that was not in the repertoire (or the end of book)."""
-
     type: DeviationType
     position_key: str
     move_played: Optional[str]  # None when the book was completed
@@ -59,13 +46,11 @@ class InBookMove(NamedTuple):
 
     position_key: str
     move: str
-    book_moves: list[str]  # every repertoire move at the position
+    book_moves: list[str]
     ply: int  # half-moves played before it
 
 
 class WalkRecord(NamedTuple):
-    """The outcome of walking one game through the repertoire."""
-
     analysed: bool
     deviation: Optional[Deviation]
     reached_in_book: list[InBookMove]
@@ -76,13 +61,10 @@ def not_analysed() -> WalkRecord:
 
 
 class RepertoireWalker:
-    """Walks through repertoire trees to analyze game moves against the book."""
-
     def __init__(self, repertoire: Repertoire):
         self.repertoire = repertoire
 
     def get_tree_for_color(self, color: chess.Color) -> RepertoireNode:
-        """Get the repertoire tree for a specific color."""
         return self.repertoire.get_tree(color)
 
     def walk_to_move(
@@ -91,17 +73,7 @@ class RepertoireWalker:
         move_san: str,
         board: chess.Board,
     ) -> Optional[WalkerPosition]:
-        """
-        Walk from current node to the next position via a move.
-
-        Args:
-            node: Current repertoire node
-            move_san: Move in algebraic notation
-            board: Current chess board position
-
-        Returns:
-            WalkerPosition if move is in repertoire, None if move leaves the book
-        """
+        """None when the move leaves the book."""
         if move_san not in node.children:
             return None
 
@@ -127,15 +99,6 @@ class RepertoireWalker:
         )
 
     def get_position_info(self, node: RepertoireNode) -> PositionInfo:
-        """
-        Get metadata about a repertoire position.
-
-        Args:
-            node: Repertoire node to analyze
-
-        Returns:
-            PositionInfo with opening, study, and available moves
-        """
         available_moves = list(node.children.keys())
         variation_count = len(available_moves)
 
@@ -154,8 +117,6 @@ class RepertoireWalker:
         moves: list[str],
     ) -> WalkRecord:
         """
-        Walk a game's moves down the repertoire tree for the user's color.
-
         A game is analysed when its first move is in the tree and the user
         did not leave the book on move 1 ("not this opening"). Walking is
         path-based: a transposition into a book position by another move

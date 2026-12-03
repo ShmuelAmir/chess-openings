@@ -1,8 +1,4 @@
-"""
-The app's Users, each identified by their Lichess token: their Lichess
-account, their analysis pipeline and their Sync, kept between requests. See
-User in GLOSSARY.md.
-"""
+"""The app's Users, each identified by their Lichess token, kept between requests."""
 
 import asyncio
 import hashlib
@@ -20,19 +16,18 @@ from sync import ChessComSync, RepertoireSyncLog, Sync
 
 
 def token_key(token: str) -> str:
-    """The key a Lichess token is known by, so the token itself is never kept as one."""
+    """So the token itself is never kept as a key."""
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-# Short-lived cache of a token's studies, so repeated page loads / duplicate
-# frontend requests don't each hit the Lichess API (which rate-limits hard).
-STUDIES_CACHE_TTL = 60  # seconds
+# So repeated page loads and duplicate frontend requests don't each hit the
+# Lichess API, which rate-limits hard.
+STUDIES_CACHE_TTL_SECONDS = 60
 _studies_cache: dict[str, tuple[float, list[dict]]] = {}
 _studies_locks: dict[str, asyncio.Lock] = {}
 
 
 async def _list_studies_into_cache(token: str) -> list[dict]:
-    """List the token owner's studies from Lichess, into the cache."""
     async with LichessClient(token=token) as client:
         account = await client.get_account()
         studies = await client.get_user_studies(account["username"])
@@ -42,38 +37,24 @@ async def _list_studies_into_cache(token: str) -> list[dict]:
 
 
 async def fetch_studies_cached(token: str) -> list[dict]:
-    """
-    Return the token owner's studies, using a short-lived cache.
-
-    Concurrent callers for the same token share a single upstream request.
-    """
+    """Concurrent callers for the same token share a single upstream request."""
     key = token_key(token)
 
     async with _studies_locks.setdefault(key, asyncio.Lock()):
         cached = _studies_cache.get(key)
-        if cached and time.monotonic() - cached[0] < STUDIES_CACHE_TTL:
+        if cached and time.monotonic() - cached[0] < STUDIES_CACHE_TTL_SECONDS:
             return cached[1]
 
         return await _list_studies_into_cache(token)
 
 
 async def fetch_studies_afresh(token: str) -> list[dict]:
-    """
-    Return the token owner's studies as Lichess lists them now, so new ones
-    join the Repertoire being built; the cache then holds this listing.
-    """
+    """So new studies join the Repertoire being built; the cache then holds this listing."""
     async with _studies_locks.setdefault(token_key(token), asyncio.Lock()):
         return await _list_studies_into_cache(token)
 
 
 class User:
-    """
-    One User: their Lichess account, whose "not repertoire" exclusion list and
-    Drill Attempts they keep; the pipeline holding their cached Repertoire and
-    last analysis; and their one Sync, of whichever Chess.com account each
-    request names.
-    """
-
     def __init__(
         self,
         key: str,
@@ -84,16 +65,10 @@ class User:
         drill_attempts: DrillAttemptStore,
     ):
         """
-        Args:
-            key: The User's token key
-            account: The User's Lichess account (lowercase), under which their
-                exclusions, Drill Attempts and Lichess Sync are kept, so a new
-                token for the same account finds them
-            pipeline: The User's analysis pipeline, reading `exclusions` and
-                `drill_attempts`; its clock is the Sync's too
-            games_sync: Syncs a Chess.com account's games into the game cache
-            exclusions: The account's "not repertoire" exclusion list
-            drill_attempts: The account's Drill Attempts
+        `key` is the token key. `account` is the Lichess account (lowercase)
+        that exclusions, Drill Attempts and the Lichess Sync are kept under,
+        so a new token for the same account finds them. `pipeline` reads
+        `exclusions` and `drill_attempts`, and its clock is the Sync's too.
         """
         self.key = key
         self.account = account
@@ -104,7 +79,7 @@ class User:
 
     @cached_property
     def sync(self) -> Sync:
-        """The User's one Sync, made on first use (its log opens the database)."""
+        """Made on first use, because its log opens the database."""
         return Sync(
             self.pipeline,
             self.games_sync,
@@ -114,15 +89,12 @@ class User:
 
 
 _users: dict[str, User] = {}
-# Each token key's Lichess account, asked of Lichess once
+# Asked of Lichess once per token key
 _accounts: dict[str, str] = {}
 
 
 async def account_for(token: str) -> str:
-    """
-    The Lichess account (lowercase) the token belongs to. Lichess refusing the
-    token raises its HTTPStatusError.
-    """
+    """Lowercase. Lichess refusing the token raises its HTTPStatusError."""
     key = token_key(token)
     if key not in _accounts:
         async with LichessClient(token=token) as client:
@@ -132,10 +104,7 @@ async def account_for(token: str) -> str:
 
 
 async def user_for(token: str) -> User:
-    """
-    The User this Lichess token belongs to, made on their first request, when
-    Lichess is asked whose token it is.
-    """
+    """Made on the User's first request, when Lichess is asked whose token it is."""
     key = token_key(token)
     if key not in _users:
         account = await account_for(token)
@@ -167,8 +136,8 @@ def _new_user(token: str, account: str) -> User:
 
 def invalidate_analyses():
     """
-    Drop every User's last analysis, after a Chess.com account's cached games
-    changed without a Sync (whose User is unknown).
+    For when a Chess.com account's cached games changed without a Sync, so
+    whose User it is isn't known.
     """
     for user in _users.values():
         user.pipeline.invalidate_games()

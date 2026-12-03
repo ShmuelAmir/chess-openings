@@ -1,6 +1,4 @@
-"""
-Concrete implementations of RepertoireSource and GameSource.
-"""
+"""The RepertoireSource and GameSource the app runs on."""
 
 import logging
 from typing import Awaitable, Callable, Optional
@@ -18,11 +16,6 @@ logger = logging.getLogger(__name__)
 
 
 class LichessRepertoireSource(RepertoireSource):
-    """
-    Builds the user's Repertoire from every study they own on Lichess, except
-    those marked "not repertoire".
-    """
-
     def __init__(
         self,
         lichess_token: str,
@@ -30,26 +23,15 @@ class LichessRepertoireSource(RepertoireSource):
         excluded_studies: Callable[[], set[str]],
     ):
         """
-        Args:
-            lichess_token: The user's Lichess token
-            list_studies: Lists the user's owned studies (id, name) from
-                Lichess afresh; called on every rebuild, so new studies join
-                the Repertoire
-            excluded_studies: The ids of the studies marked "not repertoire";
-                read on every rebuild
+        Both callables run on every rebuild: `list_studies` lists the owned
+        studies (id, name) afresh, so new ones join the Repertoire, and
+        `excluded_studies` gives the ids marked "not repertoire".
         """
         self.lichess_token = lichess_token
         self.list_studies = list_studies
         self.excluded_studies = excluded_studies
 
     async def fetch_repertoire(self) -> Repertoire:
-        """
-        Fetch every owned study not marked "not repertoire" from Lichess and
-        build the repertoire trees.
-
-        Returns:
-            Repertoire object with white/black trees
-        """
         builder = RepertoireBuilder()
         excluded = self.excluded_studies()
         studies = [s for s in await self.list_studies() if s["id"] not in excluded]
@@ -80,30 +62,21 @@ class LichessRepertoireSource(RepertoireSource):
 
 
 class CacheGameSource(GameSource):
-    """Reads the user's games from the local cache."""
-
     def __init__(self, game_cache: Optional[GameCache] = None):
         self.game_cache = game_cache or GameCache()
 
-    async def games(self, username: str) -> list[Game]:
-        """
-        Every cached game of the user's, newest first.
-
-        Args:
-            username: Chess.com username
-        """
+    async def games(self, chess_com_username: str) -> list[Game]:
+        """Newest first."""
         games = [
-            _game(row, username) for row in self.game_cache.get_cached_games(username)
+            _game(row, chess_com_username)
+            for row in self.game_cache.get_cached_games(chess_com_username)
         ]
-        logger.debug(f"Found {len(games)} cached games for {username}")
+        logger.debug(f"Found {len(games)} cached games for {chess_com_username}")
         return games
 
 
 def _game(row: dict, username: str) -> Game:
-    """
-    A cached game as the user's Game: the one place their color and result
-    are worked out from the players' names and White's result code.
-    """
+    """The one place the user's color and result are worked out from the players' names."""
     user_is_white = (row.get("white") or "").lower() == username.lower()
     return Game(
         url=row["url"],

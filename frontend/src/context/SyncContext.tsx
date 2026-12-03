@@ -16,21 +16,17 @@ import {
   type SyncSnapshot,
 } from "../sync/syncClient";
 
-/** The account's backend adapter and Sync client; both null with no account. */
 type Account =
   { backend: Backend; client: SyncClient } | { backend: null; client: null };
 
-/** The account's backend adapter and its Sync state, from `useSync`. */
+/** The nulls, and a startSync that does nothing, mean no account is connected. */
 export type SyncContextValue = {
-  /** The account's backend adapter; null while no account is connected */
   backend: Backend | null;
-  /** The account's Sync client; null while no account is connected */
   syncClient: SyncClient | null;
   syncStatus: SyncState | null;
   syncing: boolean;
   syncError: string | null;
   syncResult: SyncResult | null;
-  /** Start a Sync now; does nothing while no account is connected */
   startSync: () => void;
   cachedGames: number | null;
 };
@@ -38,7 +34,6 @@ export type SyncContextValue = {
 // undefined, not null, outside a SyncProvider: null is "no account" here
 const SyncContext = createContext<Account | undefined>(undefined);
 
-// What there is to show while no account is connected
 const NO_SYNC: SyncSnapshot = {
   status: null,
   syncing: false,
@@ -46,13 +41,9 @@ const NO_SYNC: SyncSnapshot = {
   result: null,
 };
 
-// What the provider holds while no account is connected
 const NO_ACCOUNT: Account = { backend: null, client: null };
 
-/**
- * Keeps one backend adapter and one Sync client per account: new ones when
- * the account changes. The sample mode's adapter is the sample account's.
- */
+/** New ones when the account changes. */
 export function SyncProvider({ children }: { children: ReactNode }) {
   const { lichessToken, chessComUsername } = useAuth();
   const sampleAccount = useSampleAccount();
@@ -73,7 +64,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** The Sync state, read from the account's Sync client. */
 export function useSync(): SyncContextValue {
   const account = useContext(SyncContext);
   if (account === undefined) {

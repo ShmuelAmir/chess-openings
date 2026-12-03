@@ -10,71 +10,55 @@ import type { SyncClient } from "../sync/syncClient";
 import { errorMessage } from "../errorMessage";
 import { loadFilters, saveFilters } from "./storedFilters";
 
-/** Where the Drill Attempt of a finished drill is in being saved. */
+/** The Drill Attempt's save; null until the drill is finished. */
 export type SaveState = null | "saving" | "saved" | "failed";
 
-/**
- * The drill on the board. `drillNumber` tells it from the drill before;
- * `saveState` is null until the drill is finished.
- */
 export type DrillProgress = {
+  /** Tells the drill on the board from the one before. */
   drillNumber: number;
   saveState: SaveState;
 };
 
-/** A single drill of a Recall Gap, as the gap was when the drill started. */
+/** The gap as it was when the drill started. */
 export type SingleDrill = {
   kind: "drill";
   gap: RecallGap;
 } & DrillProgress;
 
-/**
- * A practice session: the due Recall Gaps in ranking order (`queue`, null
- * while it loads), the one being drilled (`index`), how many gaps have been
- * drilled, and why the queue failed to load, until it loads again.
- */
 export type PracticeSessionState = {
   kind: "session";
+  /** null while it loads. */
   queue: RecallGap[] | null;
   index: number;
   drilled: number;
+  /** Why the queue failed to load, until it loads again. */
   error: string | null;
 } & DrillProgress;
 
-/** The practice in progress, as the recall view keeps it. */
 export type Practice = SingleDrill | PracticeSessionState;
 
-/**
- * A practice session as components see it: `gap` is the one to drill now, so
- * the queue has loaded; none while the queue loads, or once nothing is due.
- */
+/** No `gap` while the queue loads, or once nothing is Due. */
 export type ShownSession =
   | (PracticeSessionState & { queue: RecallGap[]; gap: RecallGap })
   | (PracticeSessionState & { gap: undefined });
 
-/** The practice as components see it. */
 export type ShownPractice = SingleDrill | ShownSession;
 
 type RecallViewState = {
   filters: GameFilters;
-  /** The recall view as the backend reports it: studies, gaps and totals. */
   view: RecallView | null;
   loading: boolean;
   /** Why the last load failed, until the next one starts. */
   error: string | null;
   selectedKey: string | null;
   showClosed: boolean;
-  /** Whether the Progress panel shows in place of the selected gap; never during practice. */
+  /** In place of the selected gap; never during practice. */
   progressOpen: boolean;
   practice: Practice | null;
-  /**
-   * The last Sync's result, for the "what changed" line: held during
-   * practice with the analysis it describes.
-   */
+  /** For the "what changed" line: held during practice with the analysis it describes. */
   syncResult: SyncResult | null;
 };
 
-/** What the recall page renders from: the state, and what follows from it. */
 export type RecallViewSnapshot = {
   practice: ShownPractice | null;
   shownGaps: RecallGap[];
@@ -83,63 +67,46 @@ export type RecallViewSnapshot = {
   selected: RecallGap | undefined;
 } & Omit<RecallViewState, "selectedKey" | "practice">;
 
-/** The recall view store; see `createRecallView`. */
 export type RecallViewStore = {
   getSnapshot: () => RecallViewSnapshot;
-  /** Hear of each new snapshot; returns the unsubscribe. */
+  /** Returns the unsubscribe. */
   subscribe: (listener: () => void) => () => void;
-  /**
-   * Change the Game Filters: remembered in the browser, and the view
-   * reloads. Ignored during practice, when the Game Filters stay as they are.
-   */
+  /** Remembered in the browser. Ignored during practice. */
   setFilters: (filters: GameFilters) => void;
-  /** Select the Recall Gap with this position key; ends a drill of another gap. */
+  /** Ends a drill of another gap. */
   selectGap: (positionKey: string) => void;
-  /** Open the Progress panel in place of the selected gap; not during practice. */
+  /** Not during practice. */
   openProgress: () => void;
   closeProgress: () => void;
   toggleClosed: () => void;
   startDrill: () => void;
-  /**
-   * Start a practice session: the due Open Recall Gaps among those the
-   * Game Filters show, one drill after another.
-   */
   startSession: () => void;
   /**
-   * Move the practice session on to its next Recall Gap, once the Drill
-   * Attempt is saved. A queue that has run out is fetched again, so gaps
-   * failed on the way come back; until it arrives there is no drill to
-   * move on from.
+   * Only once the Drill Attempt is saved. A queue that has run out is fetched
+   * again, so gaps failed on the way come back; until it arrives there is no
+   * drill to move on from.
    */
   nextDrill: () => void;
-  /** Load the practice session's queue again after it failed to load. */
+  /** After the queue failed to load. */
   retryQueue: () => void;
   /**
-   * The drill on the board is finished: record its Drill Attempt, once
-   * however often it is reported. Without a Recall Gap on the board there
-   * is nothing to record.
+   * Records the Drill Attempt once however often it is reported, and only
+   * with a Recall Gap on the board.
    */
   finishDrill: (finished: DrillAttempt) => void;
-  /** Save the Drill Attempt again after its save failed. */
+  /** After the save failed. */
   retrySave: () => void;
-  /** Start a new drill of the single drill's Recall Gap. */
+  /** A new drill of the single drill's gap. */
   drillAgain: () => void;
-  /** End the practice, and apply what a Sync changed meanwhile. */
+  /** Applies what a Sync changed meanwhile. */
   endPractice: () => void;
   dispose: () => void;
 };
 
 /**
- * The recall view, for as long as the recall page is open: the ranked Recall
- * Gaps and totals under the Game Filters, which gap is selected, and the
- * practice in progress.
- *
- * `backend` is the backend adapter and `syncClient` the account's Sync
- * client; a Sync that changed something reloads the view. A Sync never
- * interrupts practice: its change, and its "what changed" line, are held
- * until practice ends. Read with `getSnapshot()`, and `subscribe(listener)`
- * to hear of each new snapshot. `dispose()` when the page closes; a disposed
- * recall view does nothing more.
+ * The recall view, for as long as the recall page is open. A Sync that
+ * changed something reloads it, held until practice ends. A disposed recall
+ * view does nothing more.
  */
 export function createRecallView({
   backend,
@@ -165,9 +132,8 @@ export function createRecallView({
   let latestLoad = 0;
   // A load dropped or kept back during practice, to run when practice ends
   let loadOwed = false;
-  // How many drills have started, to tell one drill from the next
-  let drills = 0;
-  // The Drill Attempt of the drill on the board, once it is finished
+  let drillsStarted = 0;
+  // The drill on the board's, once it is finished
   let attempt: DrillAttempt | null = null;
   // Only the latest queue load may update the practice session
   let latestQueueLoad = 0;
@@ -223,10 +189,9 @@ export function createRecallView({
       setState({ practice: { ...state.practice, ...changes } });
   }
 
-  // A drill that has yet to be played, and to record its Drill Attempt
   function newDrill(): DrillProgress {
     attempt = null;
-    return { drillNumber: ++drills, saveState: null };
+    return { drillNumber: ++drillsStarted, saveState: null };
   }
 
   async function saveAttempt() {
@@ -245,9 +210,7 @@ export function createRecallView({
     }
   }
 
-  // The practice session's queue, under the Game Filters, which stay as they
-  // are during practice; its first Recall Gap is the next drill. The session
-  // has no queue meanwhile, so no gap to drill until the new one arrives
+  // The session has no queue meanwhile, so no gap to drill until it arrives
   async function loadQueue() {
     const request = ++latestQueueLoad;
     setSession({ queue: null, index: 0, error: null });
@@ -259,8 +222,7 @@ export function createRecallView({
     }
   }
 
-  // Practice begins: the view stays as it is until practice ends, so a load
-  // under way is dropped
+  // The view stays as it is until practice ends, so a load under way is dropped
   function startPractice(
     practice:
       | Omit<SingleDrill, keyof DrillProgress>

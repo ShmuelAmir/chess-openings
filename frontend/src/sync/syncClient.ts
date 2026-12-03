@@ -1,46 +1,42 @@
-import type { Backend, SyncResult, SyncState } from "../backend/backend";
+import type {
+  Backend,
+  SyncResult,
+  SyncState,
+  UnixTime,
+} from "../backend/backend";
 import { errorMessage } from "../errorMessage";
 
-// Sync on open when the older source's last Sync is older than this
 const SYNC_STALE_SECONDS = 10 * 60;
 const SYNC_POLL_MS = 1000;
 
-function isStale(lastSyncedAt: number | null): boolean {
+function isStale(lastSyncedAt: UnixTime | null): boolean {
   return !lastSyncedAt || Date.now() / 1000 - lastSyncedAt > SYNC_STALE_SECONDS;
 }
 
-/** What the Sync client reports: the Sync state and what follows from it. */
 export type SyncSnapshot = {
-  /** The Sync state, as the backend reports it; null until it first arrives. */
+  /** null until it first arrives. */
   status: SyncState | null;
   syncing: boolean;
   /** Why the last request failed, until the next Sync state arrives. */
   error: string | null;
-  /** The result of the last Sync that finished since the app opened. */
+  /** Of the last Sync that finished since the app opened. */
   result: SyncResult | null;
 };
 
-/** The Sync client for one account; see `createSyncClient`. */
 export type SyncClient = {
   getSnapshot: () => SyncSnapshot;
-  /** Hear of each new snapshot; returns the unsubscribe. */
+  /** Returns the unsubscribe. */
   subscribe: (listener: () => void) => () => void;
-  /** Hear of each finished Sync that changed the games or the Repertoire. */
+  /** Each finished Sync that changed the games or the Repertoire. */
   onChanged: (listener: () => void) => () => void;
-  /** Start a Sync now (the Sync button, or Retry). */
   startSync: () => Promise<void>;
   dispose: () => void;
 };
 
 /**
- * The Sync client for one account, for as long as the app is open: it Syncs
- * on open when the last Sync is stale, polls a running Sync, and notices
- * each Sync that finishes.
- *
- * `backend` is the backend adapter. Read with `getSnapshot()`, and
- * `subscribe(listener)` to hear of each new snapshot. `onChanged(listener)`
- * announces a finished Sync that changed the games or the Repertoire.
- * `dispose()` when the account changes; a disposed client does nothing more.
+ * For as long as the app is open: Syncs on open when the last Sync is older
+ * than SYNC_STALE_SECONDS, and polls a running one. Disposed when the account
+ * changes; a disposed client does nothing more.
  */
 export function createSyncClient(backend: Backend): SyncClient {
   let snapshot: SyncSnapshot = {
@@ -77,7 +73,6 @@ export function createSyncClient(backend: Backend): SyncClient {
     }
     setSnapshot(changes);
     schedulePoll(status.running);
-    // Announce only a Sync that changed something
     const result = status.result;
     if (
       finished &&
@@ -89,7 +84,6 @@ export function createSyncClient(backend: Backend): SyncClient {
   }
 
   function schedulePoll(running: boolean) {
-    // Poll the Sync's progress while it runs
     if (running && pollTimer === null) {
       pollTimer = setInterval(poll, SYNC_POLL_MS);
     } else if (!running && pollTimer !== null) {
@@ -98,8 +92,7 @@ export function createSyncClient(backend: Backend): SyncClient {
     }
   }
 
-  // Ask the backend for the Sync state and apply it, or surface the failure.
-  // Resolves with the state, or null if it failed or the client was disposed.
+  // Resolves with null if it failed or the client was disposed
   async function request(
     call: () => Promise<SyncState>,
   ): Promise<SyncState | null> {
@@ -116,8 +109,7 @@ export function createSyncClient(backend: Backend): SyncClient {
 
   const poll = () => request(backend.readSyncState);
 
-  // On open: Sync if the older source's last Sync is stale. Not awaited:
-  // request() surfaces its own failures.
+  // Not awaited: request() surfaces its own failures
   void (async () => {
     const status = await request(backend.readSyncState);
     if (status && !status.running && isStale(status.last_synced_at)) {

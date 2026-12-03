@@ -12,7 +12,6 @@ type OpeningDistributionFilterFormProps = {
   loading: boolean;
 };
 
-/** The Opening Distribution's Game Filters, applied with a button. */
 function OpeningDistributionFilterForm({
   onApply,
   loading,
@@ -57,7 +56,6 @@ function OpeningDistributionFilterForm({
       toMonth,
       fromTimestamp,
       toTimestamp,
-      // All four selected is every time control: none listed
       timeClasses: allSelected
         ? []
         : entries(timeClasses)
@@ -71,7 +69,6 @@ function OpeningDistributionFilterForm({
   const allSelected = Object.values(timeClasses).every((v) => v);
   const noneSelected = Object.values(timeClasses).every((v) => !v);
 
-  // Validate date range
   const fromDate = new Date(fromYear, fromMonth - 1);
   const toDate = new Date(toYear, toMonth - 1);
   const isValidRange = fromDate <= toDate;
@@ -96,7 +93,6 @@ function OpeningDistributionFilterForm({
     years.push(y);
   }
 
-  // Quick select helpers
   const selectLastNMonths = (n: number) => {
     const end = new Date();
     const start = new Date();

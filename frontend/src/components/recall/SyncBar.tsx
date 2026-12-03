@@ -9,7 +9,6 @@ const SOURCE_NAMES: Record<SourceKey, string> = {
   lichess: "Lichess",
 };
 
-/** The Sync state above the list: last synced, the Sync button, failed sources. */
 type SyncBarProps = {
   status: SyncState | null;
   syncing: boolean;

@@ -14,7 +14,6 @@ import "../components/recall/recall.css";
 
 const BOARD_WIDTH = 306;
 
-/** Keeps one recall view while the page is open, for the account's Sync client. */
 export default function RecallPage() {
   const { backend, syncClient } = useSync();
   const recallView = useDisposable(
