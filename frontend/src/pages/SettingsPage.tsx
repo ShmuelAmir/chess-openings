@@ -1,14 +1,12 @@
 import { useState, useEffect } from "react";
 import type { LichessBackend, OwnedStudy } from "../backend/backend";
-import { useAuth } from "../context/AuthContext";
+import { useLinked } from "../user/UserContext";
 import { errorMessage } from "../errorMessage";
 import "../components/recall/recall.css";
 
 /** Remounted for each Lichess user, so one user's Studies never show for another. */
 export default function SettingsPage() {
-  const { lichessBackend, lichessUser } = useAuth();
-  // The layout shows pages only once connected
-  if (!lichessBackend || !lichessUser) return null;
+  const { lichessBackend, lichessUser } = useLinked();
   return (
     <NotRepertoireSettings
       key={lichessUser.id}

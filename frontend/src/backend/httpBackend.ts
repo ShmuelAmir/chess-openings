@@ -1,7 +1,7 @@
-// The HTTP adapters of both seams. Every request the app makes to its backend
-// server goes through `requester` here, which sends the Lichess token and the
-// JSON body, and turns a failed response into an Error fit to show the user.
-// The OAuth calls in `LichessAuth` are the one exception for now.
+// The HTTP adapters of the backend seams. Every request the app makes to its
+// backend server goes through `requester` here, which sends the Lichess token
+// and the JSON body, and turns a failed response into an Error fit to show the
+// user.
 import { failedResponseMessage, type FailureWording } from "../apiError";
 import { backendJson, hasStrings } from "../json";
 import {
@@ -10,12 +10,14 @@ import {
   type ChessComAccount,
   type DrillAttemptRecorded,
   type GameFilters,
+  type LichessAuthStart,
   type LichessBackend,
   type NotRepertoireView,
   type OpeningDistribution,
   type OpeningDistributionFilters,
   type RecallGap,
   type RecallView,
+  type SignIn,
   type SyncState,
 } from "./backend";
 
@@ -27,8 +29,8 @@ type RequestOptions = {
 
 /**
  * `request<T>(path, options)`: `T` is what the API returns; nothing checks
- * it. Without a token no Authorization header is sent, which only the
- * Chess.com username check accepts.
+ * it. Without a token, for the sign-in's calls, no Authorization header is
+ * sent.
  */
 function requester(lichessToken: string | null) {
   return async function request<T>(
@@ -53,11 +55,10 @@ function requester(lichessToken: string | null) {
   };
 }
 
-/** `lichessToken` is null before sign-in, when only `validateChessCom` answers. */
 export function createHttpLichessBackend({
   lichessToken,
 }: {
-  lichessToken: string | null;
+  lichessToken: string;
 }): LichessBackend {
   const request = requester(lichessToken);
   const studies = {
@@ -94,6 +95,38 @@ export function createHttpLichessBackend({
         `/api/chess-com/validate/${encodeURIComponent(username)}`,
         { failure: `Could not verify '${username}' on Chess.com` },
       ),
+  };
+}
+
+export function createHttpSignIn(): SignIn {
+  const request = requester(null);
+  return {
+    start: async () => {
+      const { auth_url, state } = await request<LichessAuthStart>(
+        "/api/auth/lichess",
+        { failure: "Could not start the Lichess sign-in" },
+      );
+      return { kind: "redirect", authUrl: auth_url, state };
+    },
+    exchange: async (code, state) => {
+      // Lichess's own token JSON, passed on by the server: not the API contract
+      const token = await request<unknown>(
+        `/api/auth/callback?${new URLSearchParams({ code, state })}`,
+        {
+          method: "POST",
+          failure: "Could not finish the Lichess sign-in",
+          callsLichess: true,
+        },
+      );
+      if (!hasStrings(token, "access_token")) {
+        throw new Error("No Lichess token in the sign-in's answer");
+      }
+      return token.access_token;
+    },
+    redirect: (url) => {
+      window.location.assign(url);
+      return Promise.resolve();
+    },
   };
 }
 

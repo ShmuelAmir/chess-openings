@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TokenRefused, type OpeningDistributionFilters } from "./backend";
-import { createHttpBackend, createHttpLichessBackend } from "./httpBackend";
+import {
+  createHttpBackend,
+  createHttpLichessBackend,
+  createHttpSignIn,
+} from "./httpBackend";
 
 /** The requests the adapters made, and the answer each got. */
 let requests: Request[];
@@ -98,17 +102,6 @@ describe("the HTTP LichessBackend", () => {
     );
   });
 
-  it("checks a Chess.com username before sign-in, without a token", async () => {
-    answer = json(200, { username: "someone", valid: true });
-    const signedOut = createHttpLichessBackend({ lichessToken: null });
-
-    expect(await signedOut.validateChessCom("someone")).toEqual({
-      username: "someone",
-      valid: true,
-    });
-    expect(lastRequest().headers.get("Authorization")).toBeNull();
-  });
-
   it("reads only the id and username of the Lichess account", async () => {
     answer = json(200, { id: "me", username: "Me", perfs: {} });
 
@@ -170,6 +163,61 @@ describe("the HTTP Backend", () => {
 
     await expect(backend.loadOpeningDistribution(filters)).rejects.toThrow(
       "Failed to fetch opening statistics: from_month: Input should be a valid integer",
+    );
+  });
+});
+
+describe("the HTTP sign-in", () => {
+  const signIn = createHttpSignIn();
+
+  it("starts at the server, which names the Lichess page and the state", async () => {
+    answer = json(200, {
+      auth_url: "https://lichess.org/oauth?x=1",
+      state: "st",
+    });
+
+    expect(await signIn.start()).toEqual({
+      kind: "redirect",
+      authUrl: "https://lichess.org/oauth?x=1",
+      state: "st",
+    });
+    expect(new URL(lastRequest().url).pathname).toBe("/api/auth/lichess");
+    expect(lastRequest().headers.get("Authorization")).toBeNull();
+  });
+
+  it("says why a sign-in could not start", async () => {
+    answer = () => new Response("", { status: 503 });
+
+    await expect(signIn.start()).rejects.toThrow(
+      "Could not start the Lichess sign-in",
+    );
+  });
+
+  it("exchanges the callback's code and state, encoded, for the token", async () => {
+    answer = json(200, { access_token: "tok", token_type: "Bearer" });
+
+    expect(await signIn.exchange("a+b/c=", "s&t")).toBe("tok");
+    const request = lastRequest();
+    expect(request.method).toBe("POST");
+    const url = new URL(request.url);
+    expect(url.pathname).toBe("/api/auth/callback");
+    expect(url.searchParams.get("code")).toBe("a+b/c=");
+    expect(url.searchParams.get("state")).toBe("s&t");
+  });
+
+  it("rejects with the server's reason when the exchange fails", async () => {
+    answer = json(400, { detail: "Invalid state parameter" });
+
+    await expect(signIn.exchange("c", "s")).rejects.toThrow(
+      "Invalid state parameter",
+    );
+  });
+
+  it("rejects an exchange answered without a token", async () => {
+    answer = json(200, { error: "invalid_grant" });
+
+    await expect(signIn.exchange("c", "s")).rejects.toThrow(
+      "No Lichess token in the sign-in's answer",
     );
   });
 });

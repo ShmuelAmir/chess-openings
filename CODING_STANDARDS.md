@@ -17,5 +17,5 @@ oxlint (`frontend/.oxlintrc.json`) and `tsc` enforce the mechanical rules: no `a
 8. **Annotate at seams, infer inside.** Exported functions, `Backend` and props get written types; locals don't. Seam types are the contract a reader and a refactor rely on, and annotated locals only repeat what the compiler knows.
 9. **Derive types instead of restating them.** Use `ComponentProps<typeof X>`, `RecallGap["status"]` or `Awaited<ReturnType<…>>`. A restated type drifts from its source without an error.
 10. **A component is a plain function taking its `XProps`, not a `React.FC`.** Children are `React.ReactNode`. `FC` adds nothing but a second way to write the same thing.
-11. **Context is `createContext<T | null>(null)` with a hook that throws outside its provider**, as `useAuth` does. A made-up default value hides a missing provider until something reads it.
+11. **Context is `createContext<T | null>(null)` with a hook that throws outside its provider**, as `useUser` does. A made-up default value hides a missing provider until something reads it.
 12. **Derived values are computed, not stored in `useState`.** A second copy of state has to be kept in sync by hand, and it eventually isn't.

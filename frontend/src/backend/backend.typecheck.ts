@@ -1,4 +1,4 @@
-// Type-only checks of the frontend's two backend seams, run by `tsc`
+// Type-only checks of the frontend's backend seams, run by `tsc`
 // (`make lint`), never by Vitest. Each `@ts-expect-error` line must stay a
 // type error: if one starts compiling, the seam has stopped catching that
 // mistake.
@@ -8,16 +8,24 @@ import type {
   LichessBackend,
   LichessBackendCall,
   OwnedStudy,
+  SignIn,
+  SignInCall,
   RecallView,
   SyncState,
 } from "./backend";
 import { TokenRefused } from "./backend";
-import { createHttpBackend, createHttpLichessBackend } from "./httpBackend";
+import {
+  createHttpBackend,
+  createHttpLichessBackend,
+  createHttpSignIn,
+} from "./httpBackend";
 import {
   type BACKEND_CALLS,
   type LICHESS_BACKEND_CALLS,
+  type SIGN_IN_CALLS,
   createMemoryBackend,
   createMemoryLichessBackend,
+  createMemorySignIn,
 } from "./memoryAdapter";
 
 declare const syncState: SyncState;
@@ -34,12 +42,16 @@ const httpLichess: LichessBackend = createHttpLichessBackend({
   lichessToken: "token",
 });
 const memoryLichess: LichessBackend = createMemoryLichessBackend();
+const httpSignIn: SignIn = createHttpSignIn();
+const memorySignIn: SignIn = createMemorySignIn();
 
 // Each memory adapter is given every call of its seam
 declare const someBackendCall: BackendCall;
 declare const someLichessCall: LichessBackendCall;
 const listed: (typeof BACKEND_CALLS)[number] = someBackendCall;
 const listedLichess: (typeof LICHESS_BACKEND_CALLS)[number] = someLichessCall;
+declare const someSignInCall: SignInCall;
+const listedSignIn: (typeof SIGN_IN_CALLS)[number] = someSignInCall;
 
 const backend = createMemoryBackend();
 const lichess = createMemoryLichessBackend();
@@ -103,8 +115,11 @@ export {
   memory,
   httpLichess,
   memoryLichess,
+  httpSignIn,
+  memorySignIn,
   listed,
   listedLichess,
+  listedSignIn,
   passed,
   none,
   usernames,

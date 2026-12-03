@@ -276,6 +276,28 @@ export type LichessBackend = {
 
 export type LichessBackendCall = keyof LichessBackend;
 
+/**
+ * How a sign-in goes on: in the browser at Lichess's page, which comes back
+ * with a code and the `state`, or signed in at once (the sample account).
+ */
+export type SignInStart =
+  | { kind: "redirect"; authUrl: string; state: string }
+  | { kind: "signedIn"; lichessToken: string };
+
+/**
+ * The Lichess sign-in (OAuth). Each call rejects with an Error whose message
+ * is fit to show the user.
+ */
+export type SignIn = {
+  start: () => Promise<SignInStart>;
+  /** The callback's `code` and `state` for a Lichess token. */
+  exchange: (code: string, state: string) => Promise<string>;
+  /** Sends the browser to `url`, leaving the app. */
+  redirect: (url: string) => Promise<void>;
+};
+
+export type SignInCall = keyof SignIn;
+
 /** Lichess refused the token: it has expired or been revoked. */
 export class TokenRefused extends Error {
   override name = "TokenRefused";

@@ -59,3 +59,8 @@ Withdraws "API types outside `Backend` live next to the fetch that reads them" (
 - **Every API type lives in `backend/backend.ts`.** `OwnedStudy`, the Opening Distribution's filters and JSON, `LichessUser` and the OAuth JSON join the rest; `lichessUser.ts` is gone. `apiError.ts` stays as the HTTP adapters' helper.
 - **No page sees the token.** `AuthProvider` builds both adapters (the sample account's in the sample mode) and hands them out in place of it.
 - The OAuth calls in `LichessAuth` still use `fetch` until the User module moves them behind a seam.
+
+## Amendment (2026-12-03): the User module (issue #131)
+
+- **A third seam, `SignIn`** (`start`, `exchange`, `redirect`, in `backend/backend.ts`), takes the OAuth calls out of `LichessAuth`. Its HTTP adapter (`createHttpSignIn`) goes through the same request function, so no `fetch` is left outside `httpBackend.ts`.
+- **The User builds the adapters.** `createUser` (`user/user.ts`) replaces `AuthProvider`, `SyncProvider` and `SampleAccountContext`: it makes both seams' adapters from the stored token, so no page sees it, and `main.tsx` hands it the sample account's adapters in the sample mode. Its state is one union (`signedOut`, `checking`, `signedIn`, `linked`), so a `Backend` and a sync client exist only once linked.

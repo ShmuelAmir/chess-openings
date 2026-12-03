@@ -3,6 +3,8 @@ import type {
   BackendCall,
   LichessBackend,
   LichessBackendCall,
+  SignIn,
+  SignInCall,
 } from "./backend";
 
 /** A seam: calls that each take arguments and answer with a promise. */
@@ -41,6 +43,7 @@ export type MemoryAdapter<T extends Calls> = {
 
 export type MemoryBackend = MemoryAdapter<Backend>;
 export type MemoryLichessBackend = MemoryAdapter<LichessBackend>;
+export type MemorySignIn = MemoryAdapter<SignIn>;
 
 /** Every call of each seam: `backend.typecheck.ts` fails if one is missing. */
 export const BACKEND_CALLS = [
@@ -58,6 +61,12 @@ export const LICHESS_BACKEND_CALLS = [
   "setNotRepertoire",
   "validateChessCom",
 ] as const satisfies readonly LichessBackendCall[];
+
+export const SIGN_IN_CALLS = [
+  "start",
+  "exchange",
+  "redirect",
+] as const satisfies readonly SignInCall[];
 
 /**
  * A memory adapter of the seam `T`, for tests and the sample mode: one call
@@ -140,3 +149,6 @@ export const createMemoryBackend = (): MemoryBackend =>
 
 export const createMemoryLichessBackend = (): MemoryLichessBackend =>
   createMemoryAdapter<LichessBackend>(LICHESS_BACKEND_CALLS);
+
+export const createMemorySignIn = (): MemorySignIn =>
+  createMemoryAdapter<SignIn>(SIGN_IN_CALLS);
