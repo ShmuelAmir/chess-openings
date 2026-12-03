@@ -75,7 +75,6 @@ function gap(
     : { ...fields, status, closed_at: NOW.getTime() / 1000 };
 }
 
-/** A study of the Repertoire as the backend reports it. */
 function study(id: string): Study {
   return { id, name: id, opening_name: id, color: "white", gaps: 1 };
 }
@@ -92,7 +91,6 @@ const TOTALS: RecallTotals = {
   closed_in_range: 1,
 };
 
-/** A recall view as the backend reports it. */
 function recallView({
   gaps = [],
   studies = [study("italian")],
@@ -113,8 +111,7 @@ const BULLET: GameFilters = {
   studies: [],
 };
 const UNCHANGED = syncResult();
-// Where the browser remembers the Game Filters
-const STORAGE_KEY = "recall-view.game-filters";
+const FILTERS_STORAGE_KEY = "recall-view.game-filters";
 
 /** Let the backend's answers that are already due reach the recall view. */
 const settle = () => vi.advanceTimersByTimeAsync(0);
@@ -139,7 +136,6 @@ describe("recall view", () => {
     vi.useRealTimers();
   });
 
-  /** The position keys of the shown Recall Gaps, in order. */
   const shownKeys = () =>
     view.getSnapshot().shownGaps.map((gap) => gap.position_key);
 
@@ -341,7 +337,7 @@ describe("recall view", () => {
     });
 
     it("fall back to the defaults when what is remembered is not readable", async () => {
-      stubStorage({ [STORAGE_KEY]: "{not json" });
+      stubStorage({ [FILTERS_STORAGE_KEY]: "{not json" });
 
       await open();
 
@@ -350,7 +346,7 @@ describe("recall view", () => {
 
     it("fall back to the default for each invalid filter, keeping the valid ones", async () => {
       stubStorage({
-        [STORAGE_KEY]: JSON.stringify({
+        [FILTERS_STORAGE_KEY]: JSON.stringify({
           timeClasses: ["bullet", "hyperbullet"],
           dateRange: "decade",
           ratedOnly: false,
@@ -408,7 +404,7 @@ describe("recall view", () => {
       ]);
       expect(backend.count("loadRecallView")).toBe(3);
       expect(view.getSnapshot().loading).toBe(false);
-      const stored = remembered.get(STORAGE_KEY);
+      const stored = remembered.get(FILTERS_STORAGE_KEY);
       if (stored === undefined) throw new Error("No Game Filters remembered");
       expect(JSON.parse(stored)).toMatchObject({ studies: ["italian"] });
     });
@@ -483,7 +479,6 @@ describe("recall view", () => {
     });
   });
 
-  /** Run a Sync to its end, with the given result. */
   async function finishSync(result: SyncResult) {
     // The Sync state has arrived: every test answers readSyncState
     const { status } = syncClient.getSnapshot();
@@ -825,7 +820,6 @@ describe("recall view", () => {
   describe("a practice session", () => {
     const YEAR: GameFilters = { ...DEFAULTS, dateRange: "year" };
 
-    /** The practice session in progress. */
     function session() {
       const { practice } = view.getSnapshot();
       if (practice?.kind !== "session") throw new Error("No practice session");

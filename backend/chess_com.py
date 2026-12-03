@@ -1,6 +1,4 @@
-"""
-Chess.com API Client
-"""
+"""Chess.com public API client."""
 
 import io
 from typing import Optional
@@ -12,22 +10,15 @@ from opening_normalizer import OpeningNormalizer
 
 
 class ChessComAccountNotFoundError(Exception):
-    """Chess.com has no account with this username."""
-
     def __init__(self, username: str):
         super().__init__(f"No Chess.com account named '{username}'")
 
 
 class ChessComClient:
-    """Client for Chess.com Public API."""
-
     BASE_URL = "https://api.chess.com/pub"
 
     def __init__(self, transport: Optional[httpx.AsyncBaseTransport] = None):
-        """
-        Args:
-            transport: Carries the requests, in place of the network (tests)
-        """
+        """`transport` stands in for the network in tests."""
         self._transport = transport
         self._client: Optional[httpx.AsyncClient] = None
 
@@ -48,12 +39,7 @@ class ChessComClient:
             await self._client.aclose()
 
     async def get_archives(self, username: str) -> list[str]:
-        """
-        Get list of available monthly game archives.
-
-        Raises:
-            ChessComAccountNotFoundError: Chess.com has no such account
-        """
+        """The monthly archives' URLs. Raises ChessComAccountNotFoundError."""
         response = await self._client.get(f"/player/{username}/games/archives")
         # Chess.com answers unknown accounts with 404 or 410 Gone.
         if response.status_code in (404, 410):
@@ -67,18 +53,7 @@ class ChessComClient:
         year: int,
         month: int,
     ) -> list[dict]:
-        """
-        Fetch ALL games for a specific month without any filters.
-        Used for caching - returns raw game data.
-
-        Args:
-            username: Chess.com username
-            year: Year (e.g., 2026)
-            month: Month (1-12)
-
-        Returns:
-            List of game dicts with all fields
-        """
+        """Unfiltered, as the game cache stores them."""
         month_str = str(month).zfill(2)
         response = await self._client.get(
             f"/player/{username}/games/{year}/{month_str}"
@@ -98,7 +73,7 @@ class ChessComClient:
             games.append(
                 {
                     "url": game.get("url", ""),
-                    "date": game.get("end_time"),  # Unix timestamp
+                    "date": game.get("end_time"),
                     "time_class": game.get("time_class", ""),
                     "time_control": game.get("time_control", ""),
                     "rated": game.get("rated", False),
@@ -118,7 +93,7 @@ class ChessComClient:
         return games
 
     def _parse_pgn(self, pgn_str: str) -> dict:
-        """Parse PGN string to extract moves and headers."""
+        """An unreadable PGN gives no moves and no headers."""
         if not pgn_str:
             return {"moves": [], "headers": {}}
 

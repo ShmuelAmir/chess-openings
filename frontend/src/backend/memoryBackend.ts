@@ -16,7 +16,7 @@ type CallState<K extends BackendCall> = {
 /** How one call answers, from now until it is scripted again. */
 export type CallScript<K extends BackendCall> = {
   answer(value: Result<K>): CallScript<K>;
-  /** Answer with what `respond` returns for the call's arguments; a throw fails the call. */
+  /** A throw fails the call. */
   reply(
     respond: (...args: Args<K>) => Result<K> | Promise<Result<K>>,
   ): CallScript<K>;
@@ -24,7 +24,6 @@ export type CallScript<K extends BackendCall> = {
   delay(ms: number): CallScript<K>;
 };
 
-/** A Backend whose calls are scripted, counted and recorded. */
 export type MemoryBackend = {
   on<K extends BackendCall>(name: K): CallScript<K>;
   count(name: BackendCall): number;
@@ -42,18 +41,8 @@ const callState = <K extends BackendCall>(name: K): CallState<K> => ({
 });
 
 /**
- * The in-memory backend adapter, for tests and the sample mode. Each call is
- * scripted through `on(name)`: answer it, reply from its arguments, fail it,
- * or delay it. `count(name)` says how often
- * it was called, and `calls(name)` with what arguments each time.
- *
- *   backend.on("readSyncState").answer(state);
- *   backend.on("startSync").fail("Sync failed");
- *   backend.on("readSyncState").delay(500).answer(state);
- *   backend.on("loadRecallView").reply((filters) => viewFor(filters));
- *
- * A script stays in force until the call is scripted again. A call answers
- * with the script in force when it was made.
+ * For tests and the sample mode. A call answers with the script in force when
+ * it was made, and an unscripted call fails.
  */
 export function createMemoryBackend(): MemoryBackend {
   const state: { [K in BackendCall]: CallState<K> } = {
@@ -84,7 +73,6 @@ export function createMemoryBackend(): MemoryBackend {
     recordDrillAttempt: call("recordDrillAttempt"),
 
     on<K extends BackendCall>(name: K): CallScript<K> {
-      // A fresh script: the earlier answer and delay no longer apply
       const script: Script<K> = unscripted(name);
       state[name].script = script;
       const handle: CallScript<K> = {

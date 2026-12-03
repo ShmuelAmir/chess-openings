@@ -5,6 +5,7 @@ target-version = "py311"
 extend-exclude = ["venv"]
 
 [lint]
-# Pyflakes, the pycodestyle errors that don't fight the formatter, and import
-# sorting. Listed explicitly because ruff's default set grows between releases.
-select = ["E4", "E7", "E9", "F", "I"]
+# Pyflakes, the pycodestyle errors that don't fight the formatter, import
+# sorting, and no commented-out code or TODO/FIXME markers (an issue holds those).
+# Listed explicitly because ruff's default set grows between releases.
+select = ["E4", "E7", "E9", "F", "I", "ERA001", "FIX", "TD"]

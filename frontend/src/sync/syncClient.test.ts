@@ -52,8 +52,7 @@ const UNCHANGED = syncResult();
 /** Let the backend's answers that are already due reach the client. */
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
-/** One poll interval. */
-const second = () => vi.advanceTimersByTimeAsync(1000);
+const onePollInterval = () => vi.advanceTimersByTimeAsync(1000);
 
 describe("Sync client", () => {
   let backend: MemoryBackend;
@@ -141,7 +140,7 @@ describe("Sync client", () => {
       backend
         .on("readSyncState")
         .answer(syncState({ running: true, progress: "Month 2 of 3" }));
-      await second();
+      await onePollInterval();
       expect(backend.count("readSyncState")).toBe(2);
       expect(client.getSnapshot().status).toMatchObject({
         progress: "Month 2 of 3",
@@ -150,7 +149,7 @@ describe("Sync client", () => {
       backend
         .on("readSyncState")
         .answer(syncState({ running: false, runs: 1, result: UNCHANGED }));
-      await second();
+      await onePollInterval();
       expect(backend.count("readSyncState")).toBe(3);
       expect(client.getSnapshot().syncing).toBe(false);
 
@@ -177,7 +176,7 @@ describe("Sync client", () => {
       backend
         .on("readSyncState")
         .answer(syncState({ running: false, runs: 1, result: UNCHANGED }));
-      await second();
+      await onePollInterval();
 
       expect(seen).toEqual([true, false]);
     });
@@ -212,7 +211,7 @@ describe("Sync client", () => {
       backend
         .on("readSyncState")
         .answer(syncState({ runs: 4, result: CHANGED }));
-      await second();
+      await onePollInterval();
 
       expect(client.getSnapshot().result).toEqual(CHANGED);
     });
@@ -227,7 +226,7 @@ describe("Sync client", () => {
       backend
         .on("readSyncState")
         .answer(syncState({ runs: 1, result: CHANGED }));
-      await second();
+      await onePollInterval();
       expect(changes).toHaveBeenCalledTimes(1);
 
       // The same finished Sync, read again while starting the next one
@@ -248,7 +247,7 @@ describe("Sync client", () => {
       backend
         .on("readSyncState")
         .answer(syncState({ runs: 1, result: CHANGED }));
-      await second();
+      await onePollInterval();
 
       backend
         .on("startSync")
@@ -256,7 +255,7 @@ describe("Sync client", () => {
       await client.startSync();
       const later = syncResult({ repertoire_changed: true });
       backend.on("readSyncState").answer(syncState({ runs: 2, result: later }));
-      await second();
+      await onePollInterval();
 
       expect(changes).toHaveBeenCalledTimes(2);
       expect(client.getSnapshot().result).toEqual(later);
@@ -271,7 +270,7 @@ describe("Sync client", () => {
       client.onChanged(changes);
       await settle();
       backend.on("readSyncState").answer(syncState({ runs: 1, result }));
-      await second();
+      await onePollInterval();
       return changes;
     }
 
@@ -304,7 +303,7 @@ describe("Sync client", () => {
       await settle();
       const result = syncResult({ games_changed: true });
       backend.on("readSyncState").answer(syncState({ runs: 1, result }));
-      await second();
+      await onePollInterval();
 
       expect(resultWhenAnnounced).toEqual(result);
     });
@@ -322,7 +321,7 @@ describe("Sync client", () => {
           result: syncResult({ games_changed: true }),
         }),
       );
-      await second();
+      await onePollInterval();
 
       expect(changes).not.toHaveBeenCalled();
     });
@@ -384,14 +383,14 @@ describe("Sync client", () => {
       await open();
 
       backend.on("readSyncState").fail("Sync failed");
-      await second();
+      await onePollInterval();
       expect(client.getSnapshot().error).toBe("Sync failed");
       expect(client.getSnapshot().syncing).toBe(true);
 
       backend
         .on("readSyncState")
         .answer(syncState({ running: true, progress: "Month 2 of 3" }));
-      await second();
+      await onePollInterval();
       expect(client.getSnapshot().error).toBeNull();
       expect(client.getSnapshot().status).toMatchObject({
         progress: "Month 2 of 3",
@@ -403,7 +402,7 @@ describe("Sync client", () => {
     it("stops polling", async () => {
       backend.on("readSyncState").answer(syncState({ running: true }));
       await open();
-      await second();
+      await onePollInterval();
       expect(backend.count("readSyncState")).toBe(2);
 
       client.dispose();

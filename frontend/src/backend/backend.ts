@@ -1,26 +1,25 @@
-// The frontend backend seam: the calls the recall view store and the sync
-// client make, and the domain types they take and return. Both adapters
-// (httpBackend, memoryBackend) implement `Backend`. The types describe the
-// API's JSON as it is today, field names included; nothing checks a response
-// at runtime. A change to the API's shape updates these types and the API
+// The frontend backend seam: the `Backend` both adapters implement, and the
+// API's JSON as it is today, field names included. Nothing checks a response
+// at runtime, so a change to the API's shape updates these types and the API
 // contract test in the same PR (coding standard 4).
 
-/** A time control, as the Game Filters name it; Chess.com has only these. */
+/** Chess.com has only these. */
 export type TimeClass = "bullet" | "blitz" | "rapid" | "daily";
 
-/** The side the user played, or a Study or Recall Gap is for. */
 export type Color = "white" | "black";
 
+/** Seconds since the epoch. */
+export type UnixTime = number;
+
 /**
- * A position, as the backend keys it: its FEN without the halfmove and
- * fullmove counters, so the same position reached at any move is one key.
+ * The FEN without the halfmove and fullmove counters, so the same position
+ * reached at any move is one key.
  */
 export type PositionKey = string;
 
-/** The Recall view's date-range presets. */
 export type DateRange = "month" | "3months" | "year" | "all";
 
-/** The Recall view's Game Filters. `studies` empty means all Studies. */
+/** The Recall view's Game Filters. */
 export type GameFilters = {
   timeClasses: TimeClass[];
   dateRange: DateRange;
@@ -28,14 +27,12 @@ export type GameFilters = {
   studies: string[];
 };
 
-/** One source of a Sync (Chess.com or Lichess), as its last Sync left it. */
 export type SyncSourceStatus = {
   status: "never" | "ok" | "failed";
   error: string | null;
-  last_success_at: number | null;
+  last_success_at: UnixTime | null;
 };
 
-/** What the account's last Sync changed. */
 export type SyncResult = {
   games_changed: boolean;
   repertoire_changed: boolean;
@@ -45,43 +42,39 @@ export type SyncResult = {
   reopened_gaps: number;
 };
 
-/** The account's Sync, as GET and POST /api/sync report it. */
 export type SyncState = {
   running: boolean;
   progress: string | null;
   sources: { chess_com: SyncSourceStatus; lichess: SyncSourceStatus };
   /** The older source's last success; null if either never synced. */
-  last_synced_at: number | null;
+  last_synced_at: UnixTime | null;
   runs: number;
   cached_games: number;
   /** null until a Sync has run for the account in this server process. */
   result: SyncResult | null;
 };
 
-/** A wrong move played at a Recall Gap, and how often. */
 export type WrongMove = {
   san: string;
   count: number;
 };
 
-/** A game with an occurrence of a Recall Gap. */
 export type GapGame = {
   url: string;
-  date: number;
+  date: UnixTime;
   time_class: TimeClass;
   move_played: string;
-  /** The user's result; "" when unknown. */
+  /** The user's; "" when unknown. */
   result: "win" | "loss" | "draw" | "";
 };
 
-/** A Study containing a Recall Gap's position, linked at that position. */
 export type GapStudy = {
   id: string;
   name: string;
+  /** Opens the Study at the gap's position. */
   url: string;
 };
 
-/** One of the user's turns on the way to a Recall Gap, as a drill plays it. */
 export type DrillTurn = {
   /** Half-moves played before it. */
   ply: number;
@@ -89,12 +82,11 @@ export type DrillTurn = {
   book_moves: string[];
 };
 
-/** A Recall Gap's status: Open with its progress toward closing, or Closed and when. */
 export type RecallGapStatus = { progress: number; games_to_close: number } & (
-  { status: "open"; closed_at: null } | { status: "closed"; closed_at: number }
+  | { status: "open"; closed_at: null }
+  | { status: "closed"; closed_at: UnixTime }
 );
 
-/** A Recall Gap's fields other than its status. */
 export type RecallGapFields = {
   position_key: PositionKey;
   color: Color;
@@ -104,27 +96,24 @@ export type RecallGapFields = {
   book_moves: string[];
   studies: GapStudy[];
   occurrences: number;
-  last_seen: number;
+  last_seen: UnixTime;
   /** Most recent first. */
   games: GapGame[];
   drill_turns: DrillTurn[];
 };
 
-/** A Recall Gap, as the Recall view and the practice queue list it. */
 export type RecallGap = RecallGapStatus & RecallGapFields;
 
-/** One month of the Miss Rate and Miss Depth trend. */
 export type TrendMonth = {
   /** "YYYY-MM", in UTC. */
   month: string;
   games: number;
   miss_rate: number | null;
-  /** Misses by Miss Depth: the 2nd move first, the last counting every later move too. */
+  /** The 2nd move first, the last counting every later move too. */
   miss_depths: number[];
   median_miss_depth: number | null;
 };
 
-/** The Recall view's totals under the Game Filters. */
 export type RecallTotals = {
   analysed: number;
   opponent_left_book: number;
@@ -136,48 +125,42 @@ export type RecallTotals = {
   closed_in_range: number;
 };
 
-/** A Study of the Repertoire, as the Study filter lists it. */
 export type Study = {
   id: string;
   name: string;
   opening_name: string;
   color: Color;
-  /** Its Recall Gaps under every Game Filter but the Study filter. */
+  /** Under every Game Filter but the Study filter. */
   gaps: number;
 };
 
-/** The Recall view, as GET /api/recall-view reports it. */
 export type RecallView = {
   studies: Study[];
   gaps: RecallGap[];
   totals: RecallTotals;
 };
 
-/** A finished Drill Attempt: a pass, or a fail with its first miss's position. */
 export type DrillAttempt = {
   gap_position_key: PositionKey;
   passed: boolean;
   first_miss_position_key: PositionKey | null;
 };
 
-/** The backend's answer to a recorded Drill Attempt. */
 export type DrillAttemptRecorded = {
   recorded: true;
 };
 
 /**
- * The backend calls for one account. Each resolves with the call's result or
- * rejects with an Error whose message is fit to show the user.
+ * The backend calls for one account. Each rejects with an Error whose message
+ * is fit to show the user.
  */
 export type Backend = {
   readSyncState: () => Promise<SyncState>;
-  /** Start a Sync; resolves with the Sync state. */
   startSync: () => Promise<SyncState>;
   loadRecallView: (filters: GameFilters) => Promise<RecallView>;
-  /** The due Open Recall Gaps the Game Filters show, in ranking order. */
+  /** A Practice session's queue. */
   loadPracticeQueue: (filters: GameFilters) => Promise<RecallGap[]>;
   recordDrillAttempt: (attempt: DrillAttempt) => Promise<DrillAttemptRecorded>;
 };
 
-/** The name of one of the Backend's calls. */
 export type BackendCall = keyof Backend;

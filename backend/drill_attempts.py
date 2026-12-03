@@ -1,30 +1,24 @@
-"""
-Drill Attempt store - every practice run of a Recall Gap by a Lichess
-account, stored in SQLite next to the game cache. See Drill Attempt in GLOSSARY.md.
-"""
+"""One Lichess account's Drill Attempts, in SQLite next to the game cache."""
 
 import sqlite3
 from pathlib import Path
 from typing import NamedTuple, Optional
 
+from games import UnixTime
+
 
 class DrillAttempt(NamedTuple):
     gap_position_key: str
-    at: int  # Unix timestamp
+    at: UnixTime
     passed: bool
-    # where a failed attempt's first wrong move was played
-    first_miss_position_key: Optional[str]
+    first_miss_position_key: Optional[str]  # None for a pass
 
 
 class DrillAttemptStore:
-    """One Lichess account's persisted Drill Attempts."""
-
     def __init__(self, account: str, db_path: Optional[str] = None):
         """
-        Args:
-            account: The Lichess account the Drill Attempts belong to. The
-                first account to open the store adopts those stored before
-                Drill Attempts had accounts.
+        The first account to open the store adopts the Drill Attempts stored
+        before they had accounts.
         """
         if db_path is None:
             db_path = Path(__file__).parent / "chess_games.db"
@@ -57,9 +51,9 @@ class DrillAttemptStore:
         gap_position_key: str,
         passed: bool,
         first_miss_position_key: Optional[str],
-        at: int,
+        at: UnixTime,
     ):
-        """Record one of the account's Drill Attempts: a pass, or a fail with its first miss."""
+        """Raises ValueError for a fail without its first miss, or a pass with one."""
         if passed != (first_miss_position_key is None):
             raise ValueError(
                 "A failed Drill Attempt needs its first miss, and a pass has none"
@@ -79,7 +73,7 @@ class DrillAttemptStore:
             conn.commit()
 
     def attempts(self) -> list[DrillAttempt]:
-        """Every one of the account's Drill Attempts, oldest first."""
+        """Oldest first."""
         with sqlite3.connect(self.db_path) as conn:
             rows = conn.execute(
                 "SELECT gap_position_key, at, passed, first_miss_position_key"

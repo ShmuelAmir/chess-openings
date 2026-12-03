@@ -1,8 +1,7 @@
-"""
-Lichess API Client
-"""
+"""Lichess API client."""
 
 import asyncio
+import json
 from typing import Optional
 
 import httpx
@@ -11,15 +10,14 @@ from opening_normalizer import OpeningNormalizer
 
 
 class LichessRateLimitError(Exception):
-    """Raised when Lichess rate-limits us (HTTP 429)."""
-
-    def __init__(self, retry_after: int = 60):
-        self.retry_after = retry_after
-        super().__init__(f"Lichess rate limit reached. Retry in {retry_after} seconds.")
+    def __init__(self, retry_after_seconds: int = 60):
+        self.retry_after = retry_after_seconds
+        super().__init__(
+            f"Lichess rate limit reached. Retry in {retry_after_seconds} seconds."
+        )
 
 
 def _retry_after_seconds(response: httpx.Response, default: int = 60) -> int:
-    """Parse the Retry-After header, falling back to a sane default."""
     raw = response.headers.get("Retry-After")
     if raw is None:
         return default
@@ -30,13 +28,11 @@ def _retry_after_seconds(response: httpx.Response, default: int = 60) -> int:
 
 
 class LichessClient:
-    """Client for Lichess API with OAuth support."""
-
     BASE_URL = "https://lichess.org"
 
     # Lichess asks clients to back off for a while on 429. We only wait
     # inline for short backoffs; anything longer is surfaced to the caller.
-    MAX_INLINE_RETRY_WAIT = 5
+    MAX_INLINE_RETRY_WAIT_SECONDS = 5
 
     def __init__(self, token: Optional[str] = None):
         self.token = token
@@ -64,7 +60,6 @@ class LichessClient:
         redirect_uri: str,
         client_id: str,
     ) -> dict:
-        """Exchange authorization code for access token."""
         response = await self._client.post(
             "/api/token",
             data={
@@ -79,11 +74,11 @@ class LichessClient:
         return response.json()
 
     async def _get(self, url: str, **kwargs) -> httpx.Response:
-        """GET with a single short retry when Lichess rate-limits us."""
+        """Retries once after a short rate limit."""
         response = await self._client.get(url, **kwargs)
         if response.status_code == 429:
             wait = _retry_after_seconds(response)
-            if wait > self.MAX_INLINE_RETRY_WAIT:
+            if wait > self.MAX_INLINE_RETRY_WAIT_SECONDS:
                 raise LichessRateLimitError(wait)
             await asyncio.sleep(wait)
             response = await self._client.get(url, **kwargs)
@@ -92,15 +87,11 @@ class LichessClient:
         return response
 
     async def get_account(self) -> dict:
-        """Get current user's account info."""
         response = await self._get("/api/account")
         response.raise_for_status()
         return response.json()
 
     async def get_user_studies(self, username: str) -> list[dict]:
-        """Get list of studies for a user (returns ndjson)."""
-        import json
-
         studies = []
         async with self._client.stream(
             "GET",
@@ -117,7 +108,7 @@ class LichessClient:
         return studies
 
     async def get_study_pgn(self, study_id: str) -> str:
-        """Get PGN content of a study, with each chapter's Orientation header."""
+        """With each chapter's Orientation header."""
         response = await self._get(
             f"/api/study/{study_id}.pgn",
             params={"orientation": "true"},
@@ -138,26 +129,7 @@ class LichessClient:
         study_id: str,
         study_name: str,
     ) -> tuple[str, str]:
-        """
-        Fetch study PGN and return with normalized opening name.
-
-        Deepens the client by handling opening name normalization internally
-        instead of delegating to callers.
-
-        Args:
-            study_id: Lichess study ID
-            study_name: Study name (e.g., "Sicilian Defense" or "Vienna: Accepted")
-
-        Returns:
-            Tuple of (pgn_content, normalized_opening_name)
-
-        Example:
-            pgn, opening_name = await client.get_study_pgn_with_normalized_name(
-                study_id="ABC12345",
-                study_name="Sicilian Defense: Najdorf"
-            )
-            # Returns: (pgn_string, "Najdorf")
-        """
+        """Returns (PGN, Opening Name)."""
         pgn = await self.get_study_pgn(study_id)
         normalized_opening = OpeningNormalizer.normalize(study_name)
         return pgn, normalized_opening

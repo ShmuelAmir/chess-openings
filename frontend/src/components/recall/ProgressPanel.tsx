@@ -2,8 +2,7 @@ import type { CSSProperties } from "react";
 import type { TrendMonth } from "../../backend/backend";
 import { formatMissRate, missRateRuns } from "./format";
 
-// The Miss Depth rows, as the backend counts them: the user's 2nd move first,
-// the last also holding every later move
+// As the backend counts TrendMonth.miss_depths
 const DEPTH_LABELS = [
   "2nd",
   "3rd",
@@ -38,11 +37,6 @@ function monthName(month: string): string {
   });
 }
 
-/**
- * The Progress panel: the monthly Miss Rate and Miss Depth over the last 12
- * months, under every Game Filter but the date range. See Miss Depth in
- * GLOSSARY.md.
- */
 type ProgressPanelProps = {
   trend: TrendMonth[];
   studyNames: string[];

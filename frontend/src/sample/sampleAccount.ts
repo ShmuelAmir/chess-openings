@@ -4,6 +4,7 @@ import type {
   DateRange,
   GameFilters,
   GapGame,
+  PositionKey,
   RecallGap,
   RecallGapFields,
   RecallGapStatus,
@@ -13,6 +14,7 @@ import type {
   SyncState,
   TimeClass,
   TrendMonth,
+  UnixTime,
 } from "../backend/backend";
 import { createMemoryBackend } from "../backend/memoryBackend";
 import type { LichessUser } from "../lichessUser";
@@ -30,7 +32,6 @@ import type { LichessUser } from "../lichessUser";
  * `import type` is dropped from the build.
  */
 
-/** The sample account: who it is signed in as, and the backend answering for it. */
 export type SampleAccount = {
   lichessUser: LichessUser;
   chessComUsername: string;
@@ -252,18 +253,15 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-/** A position's key: the FEN without its move counters, as the backend keys positions. */
-const positionKey = (chess: Chess) =>
+const positionKey = (chess: Chess): PositionKey =>
   chess.fen().split(" ").slice(0, 4).join(" ");
 
-/** A date's UTC month, as "YYYY-MM". */
+/** "YYYY-MM", in UTC. */
 const isoMonth = (date: Date) => date.toISOString().slice(0, 7);
 
-/** The UTC month of a Unix timestamp. */
-const monthOf = (timestamp: number) => isoMonth(new Date(timestamp * 1000));
+const monthOf = (timestamp: UnixTime) => isoMonth(new Date(timestamp * 1000));
 
-/** The month `back` months before the UTC month of `now`. */
-function monthBefore(now: number, back: number) {
+function monthBefore(now: UnixTime, back: number) {
   const date = new Date(now * 1000);
   return isoMonth(
     new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - back, 1)),
@@ -457,10 +455,6 @@ function shownGap(
 const byRanking = (a: RecallGap, b: RecallGap) =>
   b.occurrences - a.occurrences || b.last_seen - a.last_seen;
 
-/**
- * The sample account: a Lichess user and Chess.com username to show, and the
- * in-memory backend answering for them.
- */
 export function createSampleAccount(): SampleAccount {
   const now = Math.floor(Date.now() / 1000);
   const gaps = buildGaps(now);

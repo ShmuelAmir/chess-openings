@@ -261,8 +261,6 @@ def test_the_opening_distribution_is_of_the_cached_games_under_the_filters(
 
 
 class NoSuchAccount:
-    """Chess.com has no such account."""
-
     async def __aenter__(self):
         return self
 

@@ -58,7 +58,6 @@ describe("sample account", () => {
     return view.getSnapshot();
   }
 
-  /** The practice session in progress. */
   function session() {
     const { practice } = view.getSnapshot();
     if (practice?.kind !== "session") throw new Error("No practice session");
@@ -153,7 +152,6 @@ function loaded(snapshot: RecallViewSnapshot): RecallView {
   return snapshot.view;
 }
 
-/** The board move of a SAN move in the drill's current position. */
 function moveOf(drill: Drill, san: string) {
   const { from, to, promotion } = new Chess(drillFen(drill)).move(san);
   return { from, to, promotion };

@@ -5,19 +5,16 @@ import { errorMessage } from "../errorMessage";
 import { backendJson } from "../json";
 import "../components/recall/recall.css";
 
-/**
- * A Lichess Study the user owns, and whether they marked it "not repertoire".
- * `opening_name` is the name with its opening normalized, as the Recall view
- * shows it.
- */
 type OwnedStudy = {
   id: string;
   name: string;
+  /** As the Recall view shows it. */
   opening_name: string;
+  /** Marked "not repertoire". */
   excluded: boolean;
 };
 
-/** What `/api/not-repertoire` returns, to a GET and a PUT alike. */
+/** To a GET and a PUT alike. */
 type NotRepertoireView = {
   studies: OwnedStudy[];
 };
@@ -34,11 +31,6 @@ async function readStudies(response: Response): Promise<OwnedStudy[]> {
   return (await backendJson<NotRepertoireView>(response)).studies;
 }
 
-/**
- * Settings: every owned study, with a switch to mark it "not repertoire".
- * Excluded studies leave the Repertoire, and so the Recall Gaps, the totals
- * and the Study filter.
- */
 export default function SettingsPage() {
   const { lichessToken } = useAuth();
 

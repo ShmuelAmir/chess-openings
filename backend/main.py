@@ -1,6 +1,4 @@
-"""
-Chess Opening Deviation Analyzer - FastAPI Backend
-"""
+"""The HTTP API."""
 
 import base64
 import hashlib
@@ -29,7 +27,7 @@ from users import User, fetch_studies_cached, invalidate_analyses, user_for
 
 app = FastAPI(title="Chess Opening Analyzer")
 
-# CORS for local development
+# For local development, where the frontend is served from another port
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://localhost:3000"],
@@ -38,17 +36,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configuration
 LICHESS_CLIENT_ID = os.getenv("LICHESS_CLIENT_ID", "chess-opening-analyzer")
 REDIRECT_URI = os.getenv("REDIRECT_URI", "http://localhost:5173/callback")
 
-# In-memory PKCE store (for demo; in production use Redis or similar)
+# PKCE code verifiers by OAuth state. In memory, so a restart or a second
+# worker loses the sign-ins in flight.
 pkce_store: dict[str, str] = {}
 
 
 @app.exception_handler(LichessRateLimitError)
 async def lichess_rate_limit_handler(request: Request, exc: LichessRateLimitError):
-    """Surface Lichess rate limiting as a 429 instead of a 500."""
     return JSONResponse(
         status_code=429,
         content={"detail": str(exc)},
@@ -71,8 +68,8 @@ async def upstream_error_handler(request: Request, exc: httpx.HTTPStatusError):
     )
 
 
-def generate_pkce():
-    """Generate PKCE code verifier and challenge."""
+def generate_pkce() -> tuple[str, str]:
+    """Returns (code verifier, code challenge)."""
     code_verifier = secrets.token_urlsafe(64)
     code_challenge = (
         base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode()).digest())
@@ -84,7 +81,7 @@ def generate_pkce():
 
 @app.get("/api/auth/lichess")
 async def lichess_auth():
-    """Start Lichess OAuth flow - returns URL for frontend to redirect to."""
+    """Returns the URL the frontend redirects to, to start the Lichess OAuth flow."""
     code_verifier, code_challenge = generate_pkce()
     state = secrets.token_urlsafe(32)
 
@@ -106,7 +103,6 @@ async def lichess_auth():
 
 @app.post("/api/auth/callback")
 async def lichess_callback(code: str = Query(...), state: str = Query(...)):
-    """Exchange authorization code for access token."""
     code_verifier = pkce_store.pop(state, None)
     if not code_verifier:
         raise HTTPException(status_code=400, detail="Invalid state parameter")
@@ -124,7 +120,6 @@ async def lichess_callback(code: str = Query(...), state: str = Query(...)):
 
 @app.get("/api/lichess/me")
 async def get_lichess_user(authorization: str = Header(...)):
-    """Get current Lichess user info."""
     token = authorization.replace("Bearer ", "")
     async with LichessClient(token=token) as client:
         return await client.get_account()
@@ -142,19 +137,16 @@ def invalid_token_is_401():
 
 
 async def user_or_401(token: str) -> User:
-    """The token's User; a token Lichess refuses is the user's error (401)."""
     with invalid_token_is_401():
         return await user_for(token)
 
 
 async def owned_studies_or_401(token: str) -> list[dict]:
-    """The token owner's studies; an invalid token is the user's error (401)."""
     with invalid_token_is_401():
         return await fetch_studies_cached(token)
 
 
 def not_repertoire_view(user: User, owned_studies: list[dict]) -> dict:
-    """Every owned study, and whether the User marked it "not repertoire"."""
     excluded = user.exclusions.excluded_studies()
     return {
         "studies": sorted(
@@ -174,7 +166,7 @@ def not_repertoire_view(user: User, owned_studies: list[dict]) -> dict:
 
 @app.get("/api/not-repertoire")
 async def get_not_repertoire(authorization: str = Header(...)):
-    """The "not repertoire" exclusion list, over every study the user owns."""
+    """Every study the user owns, each marked whether it is "not repertoire"."""
     token = authorization.replace("Bearer ", "")
     user = await user_or_401(token)
     return not_repertoire_view(user, await owned_studies_or_401(token))
@@ -189,10 +181,7 @@ async def update_not_repertoire(
     update: NotRepertoireUpdate,
     authorization: str = Header(...),
 ):
-    """
-    Replace the "not repertoire" exclusion list. The Repertoire is rebuilt
-    without the excluded studies on the next request.
-    """
+    """The Repertoire is rebuilt without the excluded studies on the next request."""
     token = authorization.replace("Bearer ", "")
     user = await user_or_401(token)
     owned_studies = await owned_studies_or_401(token)
@@ -207,7 +196,6 @@ async def update_not_repertoire(
 
 @app.get("/api/chess-com/validate/{username}")
 async def validate_chess_com_username(username: str):
-    """Check that a Chess.com account exists before we store it."""
     async with ChessComClient() as client:
         try:
             await client.get_archives(username)
@@ -226,7 +214,6 @@ def recall_filters(
     studies: list[str] | None,
     now: int,
 ) -> RecallFilters:
-    """The recall view's Game Filters from its query parameters."""
     try:
         return RecallFilters.for_date_range(
             date_range,
@@ -248,10 +235,6 @@ async def recall_view(
     studies: list[str] = Query(None),
     authorization: str = Header(...),
 ):
-    """
-    The recall view under the Game Filters: the Repertoire's studies, the
-    ranked Recall Gaps and the totals of the user's cached games.
-    """
     token = authorization.replace("Bearer ", "")
     now = int(time.time())
     filters = recall_filters(time_classes, date_range, rated_only, studies, now)
@@ -270,10 +253,6 @@ async def practice_session(
     studies: list[str] = Query(None),
     authorization: str = Header(...),
 ):
-    """
-    The practice-session queue: the due Open Recall Gaps among those the
-    Game Filters show, in ranking order, each as the recall view shows it.
-    """
     token = authorization.replace("Bearer ", "")
     now = int(time.time())
     filters = recall_filters(time_classes, date_range, rated_only, studies, now)
@@ -297,10 +276,6 @@ class DrillAttemptIn(BaseModel):
 async def record_drill_attempt(
     attempt: DrillAttemptIn, authorization: str = Header(...)
 ):
-    """
-    Record one of the user's finished Drill Attempts: a pass, or a fail with
-    the position of its first miss. Drill Attempts never change Recall Gaps.
-    """
     user = await user_or_401(authorization.replace("Bearer ", ""))
     try:
         user.drill_attempts.record(
@@ -327,7 +302,6 @@ async def opening_stats(
     rated: bool = Query(None),
     color: str = Query(None),  # "white", "black", or None for both
 ):
-    """The Opening Distribution of the user's cached Chess.com games."""
     games = await CacheGameSource(get_game_cache()).games(chess_com_username)
     return opening_distribution(
         games,
@@ -343,15 +317,11 @@ async def opening_stats(
     )
 
 
-# ================== Game Cache Endpoints ==================
-
-
 @app.get("/api/sync")
 async def get_sync(
     chess_com_username: str = Query(...),
     authorization: str = Header(...),
 ):
-    """The Sync's state: progress, each source's status and the last result."""
     token = authorization.replace("Bearer ", "")
     return (await user_or_401(token)).sync.status(chess_com_username)
 
@@ -361,11 +331,7 @@ async def start_sync(
     chess_com_username: str = Query(...),
     authorization: str = Header(...),
 ):
-    """
-    Start a Sync of both sources and return its state; poll GET /api/sync
-    for progress. While the user's Sync runs for another account, this
-    account's runs after it.
-    """
+    """Returns at once; poll GET /api/sync for progress."""
     token = authorization.replace("Bearer ", "")
     sync = (await user_or_401(token)).sync
     sync.start(chess_com_username)
@@ -374,14 +340,13 @@ async def start_sync(
 
 @app.delete("/api/chess-com/cache/{username}")
 async def clear_cache(username: str):
-    """Clear cached games for a user."""
     cache = get_game_cache()
     cache.clear_user_cache(username)
     invalidate_analyses()
     return {"message": f"Cache cleared for {username}"}
 
 
-# Serve frontend static files in production
+# The built frontend, in production
 if os.path.exists("static"):
     app.mount("/", StaticFiles(directory="static", html=True), name="static")
 

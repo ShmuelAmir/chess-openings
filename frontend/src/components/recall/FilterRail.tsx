@@ -11,11 +11,7 @@ const COLORS: { id: Study["color"]; label: string }[] = [
   { id: "black", label: "Black" },
 ];
 
-/**
- * The Game Filters of the recall view, as a sticky rail. The Study filter
- * stands in for a Color filter: color follows from the selected studies.
- * `disabled` during practice, when the Game Filters cannot be changed.
- */
+/** The Recall view's Game Filters, so no Color filter: the Study filter decides the color. */
 type FilterRailProps = {
   filters: GameFilters;
   studies: Study[];
@@ -46,7 +42,6 @@ export default function FilterRail({
     set({ studies: allOn ? others : [...others, ...ids] });
   };
 
-  // No study selected means all of them
   const noStudySelected = filters.studies.length === 0;
 
   const toggleTimeClass = (tc: TimeClass) =>
@@ -56,8 +51,7 @@ export default function FilterRail({
         : [...filters.timeClasses, tc],
     });
 
-  // No time control selected means all of them
-  const noneSelected = filters.timeClasses.length === 0;
+  const noTimeClassSelected = filters.timeClasses.length === 0;
 
   return (
     <aside className="rv-rail">
@@ -72,7 +66,7 @@ export default function FilterRail({
                 className={
                   filters.timeClasses.includes(tc)
                     ? "on"
-                    : noneSelected
+                    : noTimeClassSelected
                       ? "implicit"
                       : ""
                 }
