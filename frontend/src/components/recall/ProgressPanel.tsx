@@ -43,11 +43,11 @@ function monthName(month: string): string {
  * months, under every Game Filter but the date range. See Miss Depth in
  * GLOSSARY.md.
  */
-interface ProgressPanelProps {
+type ProgressPanelProps = {
   trend: TrendMonth[];
   studyNames: string[];
   onClose: () => void;
-}
+};
 
 export default function ProgressPanel({
   trend,
@@ -177,13 +177,13 @@ function MissDepthGrid({ trend }: { trend: TrendMonth[] }) {
   );
 }
 
-interface DepthRowProps {
+type DepthRowProps = {
   label: string;
   row: number;
   trend: TrendMonth[];
   totals: number[];
   max: number;
-}
+};
 
 function DepthRow({ label, row, trend, totals, max }: DepthRowProps) {
   return (

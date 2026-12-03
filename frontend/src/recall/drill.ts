@@ -7,7 +7,7 @@ import type {
 } from "../backend/backend";
 
 /** A drill under way; see `startDrill`. */
-export interface DrillState {
+export type DrillState = {
   gapPositionKey: PositionKey;
   /** SAN moves to the gap's position. */
   path: string[];
@@ -25,14 +25,14 @@ export interface DrillState {
   /** The book move played at the gap, which ends the drill. */
   finalMove: string | null;
   done: boolean;
-}
+};
 
 /** A move made on the board, from one square to another. */
-export interface BoardMove {
+export type BoardMove = {
   from: Square;
   to: Square;
   promotion?: PieceSymbol;
-}
+};
 
 /**
  * A Drill Attempt of one Recall Gap, as pure state. The drill replays the

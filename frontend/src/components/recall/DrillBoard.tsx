@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import { Chessboard } from "react-chessboard";
 import type {
   PieceDataType,
@@ -36,7 +36,7 @@ function bookMovesAfterWrongMove(turn: DrillTurn | null): string {
   return turn.book_moves.join(", ");
 }
 
-interface DrillBoardProps {
+type DrillBoardProps = {
   gap: RecallGap;
   boardWidth: number;
   saveState: SaveState;
@@ -47,7 +47,7 @@ interface DrillBoardProps {
   onNext?: () => void;
   /** In a single drill: drill the gap again. */
   onAgain?: () => void;
-}
+};
 
 /**
  * A Drill Attempt of one Recall Gap on an in-app board, oriented to the
@@ -79,9 +79,10 @@ export default function DrillBoard({
     return () => clearTimeout(timer);
   }, [drill, turn]);
 
+  // Reported again if `onFinished` changes; the store records an attempt once
   useEffect(() => {
     if (drill.done) onFinished(drillAttempt(drill));
-  }, [drill.done]);
+  }, [drill, onFinished]);
 
   const tryMove = (move: BoardMove) => {
     setSelected(null);
@@ -124,12 +125,11 @@ export default function DrillBoard({
       setSelected(square as Square);
     else setSelected(null);
   };
-  const squareStyles = selected
-    ? Object.fromEntries([
-        [selected, SELECTED_STYLE],
-        ...targets.map((m) => [m.to, TARGET_STYLE]),
-      ])
-    : {};
+  const squareStyles: Record<string, CSSProperties> = {};
+  if (selected) {
+    squareStyles[selected] = SELECTED_STYLE;
+    for (const { to } of targets) squareStyles[to] = TARGET_STYLE;
+  }
 
   const passed = drillPassed(drill);
 

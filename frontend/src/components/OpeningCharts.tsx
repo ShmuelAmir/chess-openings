@@ -37,10 +37,10 @@ const COLORS = [
 type RowKey = keyof OpeningDistributionRow;
 type CategoryKey = keyof OpeningCategory;
 
-export interface OpeningChartsProps {
+export type OpeningChartsProps = {
   /** Nothing is drawn while it is null. */
   data: OpeningDistribution | null;
-}
+};
 
 /** The Opening Distribution's charts, table and summary. */
 export default function OpeningCharts({ data }: OpeningChartsProps) {
@@ -140,7 +140,7 @@ export default function OpeningCharts({ data }: OpeningChartsProps) {
                 backgroundColor: "#2a2a2a",
                 border: "1px solid #444",
               }}
-              formatter={(value, name) => [`${value} games`, name]}
+              formatter={(value, name) => [`${String(value)} games`, name]}
             />
           </PieChart>
         </ResponsiveContainer>
@@ -173,7 +173,8 @@ export default function OpeningCharts({ data }: OpeningChartsProps) {
                 border: "1px solid #444",
               }}
               formatter={(value, name) => {
-                if (name === "win_rate") return [`${value}%`, "Win Rate"];
+                if (name === "win_rate")
+                  return [`${String(value)}%`, "Win Rate"];
                 const label = String(name);
                 return [value, label.charAt(0).toUpperCase() + label.slice(1)];
               }}

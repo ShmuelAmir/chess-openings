@@ -78,7 +78,7 @@ test-frontend:
 	$(ensure-node-modules)
 	cd frontend && npm test -- $(TESTS)
 
-# Lint and format (ruff for the backend, Prettier and tsc for the frontend, and a check
+# Lint and format (ruff for the backend, Prettier, oxlint and tsc for the frontend, and a check
 # that every Markdown doc named in code or docs exists).
 # `lint` only checks; `format` rewrites files. Both report every half and every
 # check before failing, so one problem doesn't hide another.
@@ -89,12 +89,13 @@ lint-backend:
 	@test -n "$(RUFF)" || { echo "$(NO_VENV)" >&2; exit 1; }
 	cd backend && $(RUFF) check .; s=$$?; $(RUFF) format --check . && exit $$s
 
-# Prettier, the TypeScript type check, then a check that src/ holds no JavaScript;
-# fails if any does. tsc skips .js files, so without the last check a stray one
-# would pass unchecked (docs/adr/0002-frontend-typescript.md).
+# Prettier, oxlint (frontend/.oxlintrc.json), the TypeScript type check, then a
+# check that src/ holds no JavaScript; fails if any does. tsc skips .js files, so
+# without the last check a stray one would pass unchecked
+# (docs/adr/0002-frontend-typescript.md).
 lint-frontend:
 	$(ensure-node-modules)
-	cd frontend && npm run lint; s=$$?; npm run typecheck || s=1; \
+	cd frontend && npm run lint; s=$$?; npm run lint:code || s=1; npm run typecheck || s=1; \
 	js=$$(find src -name '*.js' -o -name '*.jsx'); \
 	if [ -n "$$js" ]; then echo "JavaScript in frontend/src; the frontend is TypeScript only:" >&2; echo "$$js" >&2; s=1; fi; \
 	exit $$s

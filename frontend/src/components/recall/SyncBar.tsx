@@ -10,12 +10,12 @@ const SOURCE_NAMES: Record<SourceKey, string> = {
 };
 
 /** The Sync state above the list: last synced, the Sync button, failed sources. */
-interface SyncBarProps {
+type SyncBarProps = {
   status: SyncState | null;
   syncing: boolean;
   error: string | null;
   onSync: () => void;
-}
+};
 
 export default function SyncBar({
   status,

@@ -17,29 +17,29 @@ export type SaveState = null | "saving" | "saved" | "failed";
  * The drill on the board. `drillNumber` tells it from the drill before;
  * `saveState` is null until the drill is finished.
  */
-export interface DrillProgress {
+export type DrillProgress = {
   drillNumber: number;
   saveState: SaveState;
-}
+};
 
 /** A single drill of a Recall Gap, as the gap was when the drill started. */
-export interface SingleDrill extends DrillProgress {
+export type SingleDrill = {
   kind: "drill";
   gap: RecallGap;
-}
+} & DrillProgress;
 
 /**
  * A practice session: the due Recall Gaps in ranking order (`queue`, null
  * while it loads), the one being drilled (`index`), how many gaps have been
  * drilled, and why the queue failed to load, until it loads again.
  */
-export interface PracticeSessionState extends DrillProgress {
+export type PracticeSessionState = {
   kind: "session";
   queue: RecallGap[] | null;
   index: number;
   drilled: number;
   error: string | null;
-}
+} & DrillProgress;
 
 /** The practice in progress, as the recall view keeps it. */
 export type Practice = SingleDrill | PracticeSessionState;
@@ -55,7 +55,7 @@ export type ShownSession =
 /** The practice as components see it. */
 export type ShownPractice = SingleDrill | ShownSession;
 
-interface RecallViewState {
+type RecallViewState = {
   filters: GameFilters;
   /** The recall view as the backend reports it: studies, gaps and totals. */
   view: RecallView | null;
@@ -72,65 +72,62 @@ interface RecallViewState {
    * practice with the analysis it describes.
    */
   syncResult: SyncResult | null;
-}
+};
 
 /** What the recall page renders from: the state, and what follows from it. */
-export interface RecallViewSnapshot extends Omit<
-  RecallViewState,
-  "selectedKey" | "practice"
-> {
+export type RecallViewSnapshot = {
   practice: ShownPractice | null;
   shownGaps: RecallGap[];
   closedCount: number;
   /** The selected gap if it is still shown, else the first. */
   selected: RecallGap | undefined;
-}
+} & Omit<RecallViewState, "selectedKey" | "practice">;
 
 /** The recall view store; see `createRecallView`. */
-export interface RecallViewStore {
-  getSnapshot(): RecallViewSnapshot;
+export type RecallViewStore = {
+  getSnapshot: () => RecallViewSnapshot;
   /** Hear of each new snapshot; returns the unsubscribe. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
   /**
    * Change the Game Filters: remembered in the browser, and the view
    * reloads. Ignored during practice, when the Game Filters stay as they are.
    */
-  setFilters(filters: GameFilters): void;
+  setFilters: (filters: GameFilters) => void;
   /** Select the Recall Gap with this position key; ends a drill of another gap. */
-  selectGap(positionKey: string): void;
+  selectGap: (positionKey: string) => void;
   /** Open the Progress panel in place of the selected gap; not during practice. */
-  openProgress(): void;
-  closeProgress(): void;
-  toggleClosed(): void;
-  startDrill(): void;
+  openProgress: () => void;
+  closeProgress: () => void;
+  toggleClosed: () => void;
+  startDrill: () => void;
   /**
    * Start a practice session: the due Open Recall Gaps among those the
    * Game Filters show, one drill after another.
    */
-  startSession(): void;
+  startSession: () => void;
   /**
    * Move the practice session on to its next Recall Gap, once the Drill
    * Attempt is saved. A queue that has run out is fetched again, so gaps
    * failed on the way come back; until it arrives there is no drill to
    * move on from.
    */
-  nextDrill(): void;
+  nextDrill: () => void;
   /** Load the practice session's queue again after it failed to load. */
-  retryQueue(): void;
+  retryQueue: () => void;
   /**
    * The drill on the board is finished: record its Drill Attempt, once
    * however often it is reported. Without a Recall Gap on the board there
    * is nothing to record.
    */
-  finishDrill(finished: DrillAttempt): void;
+  finishDrill: (finished: DrillAttempt) => void;
   /** Save the Drill Attempt again after its save failed. */
-  retrySave(): void;
+  retrySave: () => void;
   /** Start a new drill of the single drill's Recall Gap. */
-  drillAgain(): void;
+  drillAgain: () => void;
   /** End the practice, and apply what a Sync changed meanwhile. */
-  endPractice(): void;
-  dispose(): void;
-}
+  endPractice: () => void;
+  dispose: () => void;
+};
 
 /**
  * The recall view, for as long as the recall page is open: the ranked Recall

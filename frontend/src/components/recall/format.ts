@@ -49,18 +49,19 @@ export function formatMissRate(rate: number | null): string {
  */
 export function missRateRuns<P extends { y: number | null }>(
   points: readonly P[],
-): P[][] {
-  const runs: P[][] = [];
-  let run: P[] = [];
+): [P, ...P[]][] {
+  const runs: [P, ...P[]][] = [];
+  let run: [P, ...P[]] | null = null;
   for (const p of points) {
     if (p.y === null) {
-      if (run.length) runs.push(run);
-      run = [];
-    } else {
+      run = null;
+    } else if (run) {
       run.push(p);
+    } else {
+      run = [p];
+      runs.push(run);
     }
   }
-  if (run.length) runs.push(run);
   return runs;
 }
 

@@ -9,14 +9,14 @@ const BOARD_WIDTH = 306;
  * ranking order, until nothing is due or the user stops. `session` is the
  * recall view's practice session.
  */
-interface PracticeSessionProps {
+type PracticeSessionProps = {
   session: ShownSession;
   onFinished: (attempt: DrillAttempt) => void;
   onRetrySave: () => void;
   onNext: () => void;
   onRetryQueue: () => void;
   onEnd: () => void;
-}
+};
 
 export default function PracticeSession({
   session,

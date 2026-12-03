@@ -22,7 +22,7 @@ type Account =
   { backend: Backend; client: SyncClient } | { backend: null; client: null };
 
 /** The account's backend adapter and its Sync state, from `useSync`. */
-export interface SyncContextValue {
+export type SyncContextValue = {
   /** The account's backend adapter; null while no account is connected */
   backend: Backend | null;
   /** The account's Sync client; null while no account is connected */
@@ -34,7 +34,7 @@ export interface SyncContextValue {
   /** Start a Sync now; does nothing while no account is connected */
   startSync: () => void;
   cachedGames: number | null;
-}
+};
 
 // undefined, not null, outside a SyncProvider: null is "no account" here
 const SyncContext = createContext<Account | undefined>(undefined);

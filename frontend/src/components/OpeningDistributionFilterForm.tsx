@@ -7,10 +7,10 @@ import {
   type OpeningDistributionFilters,
 } from "../openingDistribution/openingDistribution";
 
-interface OpeningDistributionFilterFormProps {
+type OpeningDistributionFilterFormProps = {
   onApply: (filters: OpeningDistributionFilters) => void;
   loading: boolean;
-}
+};
 
 /** The Opening Distribution's Game Filters, applied with a button. */
 function OpeningDistributionFilterForm({
@@ -97,15 +97,6 @@ function OpeningDistributionFilterForm({
   }
 
   // Quick select helpers
-  const selectFullYear = (year: number) => {
-    setFromYear(year);
-    setFromMonth(1);
-    setToYear(year);
-    setToMonth(12);
-    setFromTimestamp(null);
-    setToTimestamp(null);
-  };
-
   const selectLastNMonths = (n: number) => {
     const end = new Date();
     const start = new Date();

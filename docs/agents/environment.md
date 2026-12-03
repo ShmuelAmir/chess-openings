@@ -16,7 +16,7 @@ A fresh git worktree has no `backend/venv` or `frontend/node_modules`. The Makef
 | Everything CI runs     | `make -k test lint`                                              |
 | One frontend test file | `make test-frontend TESTS=src/recall/recallView.test.ts`         |
 | One backend test file  | `make test-backend TESTS=tests/test_sync.py`                     |
-| Frontend type check    | `make lint-frontend` (Prettier, `tsc`, and no `.js` under `src/`) |
+| Frontend lint and types | `make lint-frontend` (Prettier, oxlint, `tsc`, and no `.js` under `src/`) |
 | Repo scripts' tests    | `make test-scripts`                                              |
 | Format                 | `make format` (rewrites files)                                   |
 

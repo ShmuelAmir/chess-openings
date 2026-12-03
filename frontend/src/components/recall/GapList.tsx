@@ -12,7 +12,7 @@ import type {
 } from "../../backend/backend";
 import Sparkline from "./Sparkline";
 
-interface GapListProps {
+type GapListProps = {
   gaps: RecallGap[];
   closedCount: number;
   showClosed: boolean;
@@ -27,7 +27,7 @@ interface GapListProps {
   onPractice: () => void;
   /** Opens the Progress panel; null while it can't be opened. */
   onOpenProgress: (() => void) | null;
-}
+};
 
 /** The ranked Recall Gaps, with the list header and totals strip. */
 export default function GapList({

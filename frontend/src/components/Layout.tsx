@@ -7,7 +7,6 @@ import LichessAuth from "./LichessAuth";
 function LayoutContent() {
   const location = useLocation();
   const {
-    lichessToken,
     lichessUser,
     chessComUsername,
     isConnected,
@@ -180,7 +179,7 @@ function LayoutContent() {
             }}
           >
             <span className="avatar">
-              {lichessUser.username[0].toUpperCase()}
+              {lichessUser.username.charAt(0).toUpperCase()}
             </span>
           </button>
 
