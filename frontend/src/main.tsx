@@ -2,8 +2,13 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { RouterProvider } from "@tanstack/react-router";
 import { router } from "./router";
-import { SampleAccountContext } from "./context/SampleAccountContext";
-import type { SampleAccount } from "./sample/sampleAccount";
+import {
+  createHttpBackend,
+  createHttpLichessBackend,
+  createHttpSignIn,
+} from "./backend/httpBackend";
+import { createUser, type UserDeps } from "./user/user";
+import { UserContext } from "./user/UserContext";
 import { errorMessage } from "./errorMessage";
 import "./index.css";
 
@@ -11,12 +16,17 @@ const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("index.html has no #root element");
 const root = ReactDOM.createRoot(rootElement);
 
-function render(sampleAccount: SampleAccount | null) {
+function start(deps: UserDeps) {
+  const user = createUser(deps);
+  // Once, at startup: the Lichess callback lands here with its code
+  if (user.completeSignIn(window.location.search)) {
+    void router.navigate({ to: "/", search: {}, replace: true });
+  }
   root.render(
     <React.StrictMode>
-      <SampleAccountContext.Provider value={sampleAccount}>
+      <UserContext.Provider value={user}>
         <RouterProvider router={router} />
-      </SampleAccountContext.Provider>
+      </UserContext.Provider>
     </React.StrictMode>,
   );
 }
@@ -25,7 +35,7 @@ function render(sampleAccount: SampleAccount | null) {
 // this import, so the sample data never reaches the production bundle
 if (import.meta.env.MODE === "sample") {
   import("./sample/sampleAccount")
-    .then(({ createSampleAccount }) => render(createSampleAccount()))
+    .then(({ createSampleAccount }) => start(createSampleAccount().userDeps))
     // Otherwise a chunk that fails to load leaves a blank page
     .catch((err: unknown) => {
       console.error(err);
@@ -36,5 +46,12 @@ if (import.meta.env.MODE === "sample") {
       );
     });
 } else {
-  render(null);
+  start({
+    storage: localStorage,
+    sessionStorage,
+    signIn: createHttpSignIn(),
+    lichessBackend: (lichessToken) =>
+      createHttpLichessBackend({ lichessToken }),
+    backend: createHttpBackend,
+  });
 }

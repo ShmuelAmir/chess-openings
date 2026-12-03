@@ -1,6 +1,6 @@
-// Type-only checks of the router and contexts, run by `tsc` (`make lint`),
+// Type-only checks of the router and the User's hooks, run by `tsc` (`make lint`),
 // never by Vitest. Each `@ts-expect-error` line must stay a type error: if one
-// starts compiling, the router or a context has stopped catching that mistake.
+// starts compiling, the router or a hook has stopped catching that mistake.
 import { Link, useNavigate } from "@tanstack/react-router";
 import type {
   Backend,
@@ -8,10 +8,14 @@ import type {
   LichessUser,
   SyncState,
 } from "./backend/backend";
-import { useAuth, type AuthContextValue } from "./context/AuthContext";
-import { useSampleAccount } from "./context/SampleAccountContext";
-import { useSync } from "./context/SyncContext";
 import type { SampleAccount } from "./sample/sampleAccount";
+import { createUser, type User, type UserState } from "./user/user";
+import {
+  useLinked,
+  useSync,
+  useUser,
+  type LinkedUser,
+} from "./user/UserContext";
 
 // Links reach only the routes the router registers
 export const links = (
@@ -33,49 +37,45 @@ export function useNavigation() {
   void navigate({ to: "/nowhere" });
 }
 
-// No page sees the Lichess token: the auth context hands out its adapters
-// @ts-expect-error not a field of the auth context
-export type RemovedTokenField = AuthContextValue["lichessToken"];
+// No page sees the Lichess token: the User hands out its adapters
+// @ts-expect-error not a field of the linked User
+export type RemovedTokenField = LinkedUser["lichessToken"];
+// @ts-expect-error not a field of any of the User's states
+export type NoTokenAnywhere = UserState["lichessToken"];
 
-// Each context hands back its value's type, no cast needed
-export function useContexts() {
-  const { lichessUser, lichessBackend, isConnected, handleChessComSave } =
-    useAuth();
-  const user: LichessUser | null = lichessUser;
-  const maybeLichess: LichessBackend | null = lichessBackend;
-  // @ts-expect-error the LichessBackend is missing until signed in
-  const sureLichess: LichessBackend = lichessBackend;
-  const connected: boolean = isConnected;
-  const saved: Promise<boolean> = handleChessComSave("someone");
+// The Backend exists only once linked
+// @ts-expect-error not a field of every state
+export type UnsureBackend = UserState["backend"];
+
+// Each hook hands back its value's type, no cast needed
+export function useHooks() {
+  const { user, state } = useUser();
+  const linkedBackend: Backend | null =
+    state.status === "linked" ? state.backend : null;
+  const linking: Promise<void> = user.linkChessCom("someone");
   // @ts-expect-error the username is a string
-  void handleChessComSave(42);
+  void user.linkChessCom(42);
+
+  const { lichessUser, lichessBackend } = useLinked();
+  const sureUser: LichessUser = lichessUser;
+  const sureLichess: LichessBackend = lichessBackend;
 
   const { backend, syncStatus, cachedGames } = useSync();
-  const maybeBackend: Backend | null = backend;
+  const sureBackend: Backend = backend;
   const status: SyncState | null = syncStatus;
   const games: number | null = cachedGames;
-  // @ts-expect-error the backend may be missing while no account is connected
-  const sureBackend: Backend = backend;
-
-  const sample: SampleAccount | null = useSampleAccount();
-  // @ts-expect-error there's no sample account outside the sample mode
-  const sureSample: SampleAccount = useSampleAccount();
 
   return [
-    user,
-    maybeLichess,
+    linkedBackend,
+    linking,
+    sureUser,
     sureLichess,
-    connected,
-    saved,
-    maybeBackend,
+    sureBackend,
     status,
     games,
-    sureBackend,
-    sample,
-    sureSample,
   ];
 }
 
-// The sample account is signed in as a Lichess user like any other
-export const sampleUser = (account: SampleAccount): LichessUser =>
-  account.lichessUser;
+// The sample account builds its User like any other
+export const sampleUser = (account: SampleAccount): User =>
+  createUser(account.userDeps);

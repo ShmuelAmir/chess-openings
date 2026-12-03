@@ -28,7 +28,8 @@ CI (`.github/workflows/ci.yml`) runs `make -k test lint` on Python 3.11 and Node
 
 ## Where things live
 
-- **Frontend domain types and the API contract:** `frontend/src/backend/backend.ts` (the `Backend` and `LichessBackend` seams and every API type they take and return). Their adapters, `httpBackend.ts` (both HTTP ones) and `memoryAdapter.ts` (the generic memory one), sit beside it. A change to an API response updates these types and the backend's contract test in the same PR (`CODING_STANDARDS.md`).
+- **Frontend domain types and the API contract:** `frontend/src/backend/backend.ts` (the `Backend`, `LichessBackend` and `SignIn` seams and every API type they take and return). Their adapters, `httpBackend.ts` (both HTTP ones) and `memoryAdapter.ts` (the generic memory one), sit beside it. A change to an API response updates these types and the backend's contract test in the same PR (`CODING_STANDARDS.md`).
 - **Frontend tests:** `src/**/*.test.ts`, run in Node with no DOM. Behaviour is tested at the `Backend` and `LichessBackend` seams over the memory adapters, and the HTTP adapters over a stubbed `fetch`, not through components (`docs/architecture.md`, "Frontend backend seam").
+- **Who is signed in:** `frontend/src/user/user.ts` (the User module, tested in `user.test.ts`); React reads it through `user/UserContext.tsx`.
 - **Sample data:** `frontend/src/sample/sampleAccount.ts`.
 - **Backend layers and data flows:** `docs/architecture.md`.

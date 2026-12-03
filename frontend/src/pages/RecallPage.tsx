@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { useSync } from "../context/SyncContext";
+import { useSync } from "../user/UserContext";
 import { useDisposable } from "../useDisposable";
 import { createRecallView } from "../recall/recallView";
 import type { RecallViewStore } from "../recall/recallView";
@@ -17,9 +17,7 @@ const BOARD_WIDTH = 306;
 export default function RecallPage() {
   const { backend, syncClient } = useSync();
   const recallView = useDisposable(
-    // The backend and the Sync client are both set or both null
-    () =>
-      backend && syncClient ? createRecallView({ backend, syncClient }) : null,
+    () => createRecallView({ backend, syncClient }),
     [backend, syncClient],
   );
 

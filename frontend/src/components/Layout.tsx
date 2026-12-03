@@ -1,22 +1,153 @@
 import { useState, useEffect } from "react";
 import { Outlet, Link, useLocation } from "@tanstack/react-router";
-import { AuthProvider, useAuth } from "../context/AuthContext";
-import { SyncProvider, useSync } from "../context/SyncContext";
+import { useSync, useUser, type LinkedUser } from "../user/UserContext";
+import type { User, UserState } from "../user/user";
 import LichessAuth from "./LichessAuth";
 
-function LayoutContent() {
+const TAGLINE = (
+  <p style={{ textAlign: "center", marginBottom: "2rem", color: "#aaa" }}>
+    Compare your Chess.com games against your Chessly repertoire (via Lichess
+    Studies)
+  </p>
+);
+
+export default function Layout() {
+  const { user, state } = useUser();
+  switch (state.status) {
+    case "checking":
+      return (
+        <div className="app">
+          <h1>♟️ Chess Opening Analyzer</h1>
+          <div className="welcome-screen">
+            <div className="welcome-card">
+              <p className="loading">Checking your account…</p>
+              {state.error && (
+                <>
+                  <div className="error">{state.error}</div>
+                  <button onClick={state.retry}>Retry</button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    case "signedOut":
+    case "signedIn":
+      return <Welcome user={user} state={state} />;
+    case "linked":
+      return <LinkedLayout user={user} linked={state} />;
+  }
+}
+
+type WelcomeProps = {
+  user: User;
+  state: Extract<UserState, { status: "signedOut" | "signedIn" }>;
+};
+
+function Welcome({ user, state }: WelcomeProps) {
+  return (
+    <div className="app">
+      <h1>♟️ Chess Opening Analyzer</h1>
+      {TAGLINE}
+
+      <div className="welcome-screen">
+        <div className="welcome-card">
+          <h2>Connect Your Accounts</h2>
+          <p className="welcome-subtitle">
+            To get started, connect both your Lichess and Chess.com accounts
+          </p>
+
+          <div className="connection-cards">
+            <div
+              className={`connection-card ${state.status === "signedIn" ? "connected" : ""}`}
+            >
+              <div className="connection-icon">
+                <img
+                  src="https://lichess1.org/assets/logo/lichess-white.svg"
+                  alt="Lichess"
+                />
+              </div>
+              <div className="connection-info">
+                <h3>Lichess</h3>
+                <p>For your opening repertoire studies</p>
+                {state.status === "signedIn" ? (
+                  <div className="connected-user">
+                    <span className="checkmark">✓</span>
+                    <span>
+                      Connected as <strong>{state.lichessUser.username}</strong>
+                    </span>
+                    <button className="text-btn" onClick={user.signOut}>
+                      Disconnect
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <LichessAuth
+                      connecting={state.signingIn}
+                      onConnect={() => void user.startSignIn()}
+                    />
+                    {state.reason && (
+                      <div className="error">{state.reason}</div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="connection-card">
+              <div className="connection-icon chess-com">
+                <span>♟</span>
+              </div>
+              <div className="connection-info">
+                <h3>Chess.com</h3>
+                <p>For your game history</p>
+                {state.status === "signedIn" ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      // The form holds one input, named "username"
+                      const field = e.currentTarget.elements.namedItem(
+                        "username",
+                      ) as HTMLInputElement;
+                      const input = field.value.trim();
+                      if (input) void user.linkChessCom(input);
+                    }}
+                  >
+                    <div className="chess-com-input">
+                      <input
+                        type="text"
+                        name="username"
+                        aria-label="Chess.com username"
+                        placeholder="Enter Chess.com username"
+                      />
+                      <button type="submit" disabled={state.linking}>
+                        {state.linking ? "Checking..." : "Save"}
+                      </button>
+                    </div>
+                    {state.linkError && (
+                      <div className="error">{state.linkError}</div>
+                    )}
+                  </form>
+                ) : (
+                  <p className="rv-muted">Connect Lichess first</p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type LinkedLayoutProps = {
+  user: User;
+  linked: LinkedUser;
+};
+
+function LinkedLayout({ user, linked }: LinkedLayoutProps) {
   const location = useLocation();
-  const {
-    lichessUser,
-    chessComUsername,
-    isConnected,
-    handleLogin,
-    handleLogout,
-    handleChessComSave,
-    handleChessComClear,
-    chessComError,
-    validatingChessCom,
-  } = useAuth();
+  const { lichessUser, chessComUsername } = linked;
   const { syncStatus, syncing, syncError, startSync } = useSync();
 
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -32,116 +163,6 @@ function LayoutContent() {
     document.addEventListener("click", handleClickOutside);
     return () => document.removeEventListener("click", handleClickOutside);
   }, [showProfileMenu]);
-
-  // Connected means signed in, so `lichessUser` is set too; checking it tells
-  // the type checker as much
-  if (!isConnected || !lichessUser) {
-    return (
-      <div className="app">
-        <h1>♟️ Chess Opening Analyzer</h1>
-        <p style={{ textAlign: "center", marginBottom: "2rem", color: "#aaa" }}>
-          Compare your Chess.com games against your Chessly repertoire (via
-          Lichess Studies)
-        </p>
-
-        <div className="welcome-screen">
-          <div className="welcome-card">
-            <h2>Connect Your Accounts</h2>
-            <p className="welcome-subtitle">
-              To get started, connect both your Lichess and Chess.com accounts
-            </p>
-
-            <div className="connection-cards">
-              <div
-                className={`connection-card ${lichessUser ? "connected" : ""}`}
-              >
-                <div className="connection-icon">
-                  <img
-                    src="https://lichess1.org/assets/logo/lichess-white.svg"
-                    alt="Lichess"
-                  />
-                </div>
-                <div className="connection-info">
-                  <h3>Lichess</h3>
-                  <p>For your opening repertoire studies</p>
-                  {lichessUser ? (
-                    <div className="connected-user">
-                      <span className="checkmark">✓</span>
-                      <span>
-                        Connected as <strong>{lichessUser.username}</strong>
-                      </span>
-                      <button className="text-btn" onClick={handleLogout}>
-                        Disconnect
-                      </button>
-                    </div>
-                  ) : (
-                    <LichessAuth
-                      user={lichessUser}
-                      onLogin={handleLogin}
-                      onLogout={handleLogout}
-                    />
-                  )}
-                </div>
-              </div>
-
-              <div
-                className={`connection-card ${chessComUsername ? "connected" : ""}`}
-              >
-                <div className="connection-icon chess-com">
-                  <span>♟</span>
-                </div>
-                <div className="connection-info">
-                  <h3>Chess.com</h3>
-                  <p>For your game history</p>
-                  {chessComUsername ? (
-                    <div className="connected-user">
-                      <span className="checkmark">✓</span>
-                      <span>
-                        Username: <strong>{chessComUsername}</strong>
-                      </span>
-                      <button
-                        className="text-btn"
-                        onClick={handleChessComClear}
-                      >
-                        Change
-                      </button>
-                    </div>
-                  ) : (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        // The form holds one input, named "username"
-                        const field = e.currentTarget.elements.namedItem(
-                          "username",
-                        ) as HTMLInputElement;
-                        const input = field.value.trim();
-                        if (input) void handleChessComSave(input);
-                      }}
-                    >
-                      <div className="chess-com-input">
-                        <input
-                          type="text"
-                          name="username"
-                          aria-label="Chess.com username"
-                          placeholder="Enter Chess.com username"
-                        />
-                        <button type="submit" disabled={validatingChessCom}>
-                          {validatingChessCom ? "Checking..." : "Save"}
-                        </button>
-                      </div>
-                      {chessComError && (
-                        <div className="error">{chessComError}</div>
-                      )}
-                    </form>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="app">
@@ -197,7 +218,7 @@ function LayoutContent() {
                   <span className="account-name">{lichessUser.username}</span>
                   <span className="account-type">Lichess</span>
                 </div>
-                <button className="text-btn small" onClick={handleLogout}>
+                <button className="text-btn small" onClick={user.signOut}>
                   Disconnect
                 </button>
               </div>
@@ -225,7 +246,7 @@ function LayoutContent() {
                 <div className="account-actions">
                   <button
                     className="text-btn small"
-                    onClick={handleChessComClear}
+                    onClick={user.unlinkChessCom}
                   >
                     Change
                   </button>
@@ -249,15 +270,5 @@ function LayoutContent() {
 
       <Outlet />
     </div>
-  );
-}
-
-export default function Layout() {
-  return (
-    <AuthProvider>
-      <SyncProvider>
-        <LayoutContent />
-      </SyncProvider>
-    </AuthProvider>
   );
 }

@@ -25,7 +25,10 @@ import type {
 import {
   createMemoryBackend,
   createMemoryLichessBackend,
+  createMemorySignIn,
 } from "../backend/memoryAdapter";
+import { createMemoryStorage } from "../user/storage";
+import type { UserDeps } from "../user/user";
 
 /*
  * The sample account: made-up Studies, Recall Gaps and a year of games,
@@ -47,7 +50,12 @@ export type SampleAccount = {
   chessComUsername: string;
   lichessBackend: LichessBackend;
   backend: Backend;
+  /** What the User is built from in the sample mode: signed in and linked from the start. */
+  userDeps: UserDeps;
 };
+
+/** Stands in for a Lichess token: the sample adapters never read it. */
+const SAMPLE_TOKEN = "sample";
 
 const DAY = 24 * 60 * 60;
 // The backend's date range presets, in days back from now
@@ -801,10 +809,25 @@ export function createSampleAccount(): SampleAccount {
     .on("validateChessCom")
     .reply((username) => ({ username, valid: true }));
 
+  const chessComUsername = "sample-user";
+  // Signs in as the sample user at once, with no trip to Lichess
+  const signIn = createMemorySignIn();
+  signIn.on("start").answer({ kind: "signedIn", lichessToken: SAMPLE_TOKEN });
+
   return {
     lichessUser,
-    chessComUsername: "sample-user",
+    chessComUsername,
     lichessBackend,
     backend,
+    userDeps: {
+      storage: createMemoryStorage({
+        lichess_token: SAMPLE_TOKEN,
+        chess_com_username: chessComUsername,
+      }),
+      sessionStorage: createMemoryStorage(),
+      signIn,
+      lichessBackend: () => lichessBackend,
+      backend: () => backend,
+    },
   };
 }

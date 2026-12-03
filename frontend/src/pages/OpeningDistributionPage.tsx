@@ -3,7 +3,7 @@ import type {
   OpeningDistribution,
   OpeningDistributionFilters,
 } from "../backend/backend";
-import { useSync } from "../context/SyncContext";
+import { useSync } from "../user/UserContext";
 import { errorMessage } from "../errorMessage";
 import OpeningDistributionFilterForm from "../components/OpeningDistributionFilterForm";
 import OpeningCharts from "../components/OpeningCharts";
@@ -20,8 +20,6 @@ export default function OpeningDistributionPage() {
 
   const loadStats = useCallback(
     async (filters: OpeningDistributionFilters | null = null) => {
-      if (!backend) return;
-
       setLoading(true);
       setError(null);
 

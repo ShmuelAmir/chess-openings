@@ -6,6 +6,7 @@ import {
   type RecallViewStore,
 } from "../recall/recallView";
 import { createSampleAccount } from "./sampleAccount";
+import { createUser } from "../user/user";
 import { Chess } from "chess.js";
 import {
   drillAttempt,
@@ -177,6 +178,51 @@ describe("sample account's Lichess calls", () => {
 
     await lichessBackend.setNotRepertoire([String(second)]);
     expect(excludedIds(await lichessBackend.notRepertoire())).toEqual([second]);
+  });
+});
+
+describe("sample account's User", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("opens linked, and signs in again at once after a sign-out", async () => {
+    const { userDeps, lichessUser, chessComUsername } = createSampleAccount();
+    const user = createUser(userDeps);
+    await settle();
+    expect(user.getSnapshot()).toMatchObject({
+      status: "linked",
+      lichessUser,
+      chessComUsername,
+    });
+
+    user.signOut();
+    expect(user.getSnapshot()).toMatchObject({ status: "signedOut" });
+    await user.startSignIn();
+    await settle();
+
+    expect(user.getSnapshot()).toMatchObject({ status: "linked" });
+    user.signOut();
+  });
+
+  it("unlinks Chess.com, and links any username", async () => {
+    const user = createUser(createSampleAccount().userDeps);
+    await settle();
+
+    user.unlinkChessCom();
+    expect(user.getSnapshot()).toMatchObject({ status: "signedIn" });
+    await user.linkChessCom("someone");
+
+    expect(user.getSnapshot()).toMatchObject({
+      status: "linked",
+      chessComUsername: "someone",
+    });
+    user.signOut();
   });
 });
 
