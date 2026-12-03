@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { failedResponseMessage } from "../apiError";
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../errorMessage";
+import { backendJson } from "../json";
 import "../components/recall/recall.css";
 
 /**
@@ -9,17 +10,17 @@ import "../components/recall/recall.css";
  * `opening_name` is the name with its opening normalized, as the Recall view
  * shows it.
  */
-interface OwnedStudy {
+type OwnedStudy = {
   id: string;
   name: string;
   opening_name: string;
   excluded: boolean;
-}
+};
 
 /** What `/api/not-repertoire` returns, to a GET and a PUT alike. */
-interface NotRepertoireView {
+type NotRepertoireView = {
   studies: OwnedStudy[];
-}
+};
 
 async function readStudies(response: Response): Promise<OwnedStudy[]> {
   if (!response.ok) {
@@ -30,8 +31,7 @@ async function readStudies(response: Response): Promise<OwnedStudy[]> {
       }),
     );
   }
-  const view: NotRepertoireView = await response.json();
-  return view.studies;
+  return (await backendJson<NotRepertoireView>(response)).studies;
 }
 
 /**
@@ -53,7 +53,7 @@ export default function SettingsPage() {
     })
       .then(readStudies)
       .then(setStudies)
-      .catch((err) => setError(err.message));
+      .catch((err: unknown) => setError(errorMessage(err)));
   }, [lichessToken]);
 
   const toggle = async (id: string) => {

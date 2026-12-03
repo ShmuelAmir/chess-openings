@@ -3,6 +3,7 @@
 // directly, not through `Backend` (docs/adr/0002-frontend-typescript.md).
 import { failedResponseMessage } from "../apiError";
 import type { Color, TimeClass } from "../backend/backend";
+import { backendJson } from "../json";
 
 /** Which color's games the Opening Distribution shows. */
 export type ColorFilter = Color | "both";
@@ -12,7 +13,7 @@ export type ColorFilter = Color | "both";
  * the timestamps (Unix seconds), when set, narrow it to exact moments.
  * `timeClasses` empty means every time control.
  */
-export interface OpeningDistributionFilters {
+export type OpeningDistributionFilters = {
   fromYear: number;
   fromMonth: number;
   toYear: number;
@@ -22,10 +23,10 @@ export interface OpeningDistributionFilters {
   timeClasses: TimeClass[];
   colorFilter: ColorFilter;
   ratedOnly: boolean;
-}
+};
 
 /** One opening in the Opening Distribution, most played first. */
-export interface OpeningDistributionRow {
+export type OpeningDistributionRow = {
   opening: string;
   games: number;
   wins: number;
@@ -33,32 +34,32 @@ export interface OpeningDistributionRow {
   losses: number;
   /** Wins as a percentage of won, drawn and lost games, to 0.1; 0 with none */
   win_rate: number;
-}
+};
 
 /** How many games fall in one opening category. */
-export interface OpeningCategory {
+export type OpeningCategory = {
   category: string;
   count: number;
-}
+};
 
 /**
  * One month (UTC, "YYYY-MM") of the most played openings: each name in
  * `top_opening_names` is a key holding that month's game count.
  */
-export interface OpeningTrendMonth {
+export type OpeningTrendMonth = {
   month: string;
   [opening: string]: string | number;
-}
+};
 
 /** The Opening Distribution, as `/api/opening-stats` returns it. */
-export interface OpeningDistribution {
+export type OpeningDistribution = {
   total_games: number;
   unique_openings: number;
   top_openings: OpeningDistributionRow[];
   categories: OpeningCategory[];
   trends: OpeningTrendMonth[];
   top_opening_names: string[];
-}
+};
 
 const WEEK_SECONDS = 7 * 24 * 60 * 60;
 
@@ -130,5 +131,5 @@ export async function loadOpeningDistribution(
       }),
     );
   }
-  return response.json();
+  return backendJson<OpeningDistribution>(response);
 }

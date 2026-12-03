@@ -3,18 +3,18 @@ import type { Backend, BackendCall } from "./backend";
 type Args<K extends BackendCall> = Parameters<Backend[K]>;
 type Result<K extends BackendCall> = Awaited<ReturnType<Backend[K]>>;
 
-interface Script<K extends BackendCall> {
+type Script<K extends BackendCall> = {
   delayMs: number;
   settle: (args: Args<K>) => Promise<Result<K>>;
-}
+};
 
-interface CallState<K extends BackendCall> {
+type CallState<K extends BackendCall> = {
   script: Script<K>;
   calls: Args<K>[];
-}
+};
 
 /** How one call answers, from now until it is scripted again. */
-export interface CallScript<K extends BackendCall> {
+export type CallScript<K extends BackendCall> = {
   answer(value: Result<K>): CallScript<K>;
   /** Answer with what `respond` returns for the call's arguments; a throw fails the call. */
   reply(
@@ -22,14 +22,14 @@ export interface CallScript<K extends BackendCall> {
   ): CallScript<K>;
   fail(message: string): CallScript<K>;
   delay(ms: number): CallScript<K>;
-}
+};
 
 /** A Backend whose calls are scripted, counted and recorded. */
-export interface MemoryBackend extends Backend {
+export type MemoryBackend = {
   on<K extends BackendCall>(name: K): CallScript<K>;
   count(name: BackendCall): number;
   calls<K extends BackendCall>(name: K): Args<K>[];
-}
+} & Backend;
 
 const unscripted = <K extends BackendCall>(name: K): Script<K> => ({
   delayMs: 0,

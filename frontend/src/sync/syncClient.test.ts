@@ -89,7 +89,9 @@ describe("Sync client", () => {
 
       expect(backend.count("startSync")).toBe(1);
       expect(client.getSnapshot().syncing).toBe(true);
-      expect(client.getSnapshot().status?.progress).toBe("Fetching games");
+      expect(client.getSnapshot().status).toMatchObject({
+        progress: "Fetching games",
+      });
     });
 
     it("starts a Sync when there has never been one", async () => {
@@ -110,7 +112,7 @@ describe("Sync client", () => {
 
       expect(backend.count("startSync")).toBe(0);
       expect(client.getSnapshot().syncing).toBe(false);
-      expect(client.getSnapshot().status?.cached_games).toBe(120);
+      expect(client.getSnapshot().status).toMatchObject({ cached_games: 120 });
     });
 
     it("does not start a second Sync when one is already running", async () => {
@@ -141,7 +143,9 @@ describe("Sync client", () => {
         .answer(syncState({ running: true, progress: "Month 2 of 3" }));
       await second();
       expect(backend.count("readSyncState")).toBe(2);
-      expect(client.getSnapshot().status?.progress).toBe("Month 2 of 3");
+      expect(client.getSnapshot().status).toMatchObject({
+        progress: "Month 2 of 3",
+      });
 
       backend
         .on("readSyncState")
@@ -389,7 +393,9 @@ describe("Sync client", () => {
         .answer(syncState({ running: true, progress: "Month 2 of 3" }));
       await second();
       expect(client.getSnapshot().error).toBeNull();
-      expect(client.getSnapshot().status?.progress).toBe("Month 2 of 3");
+      expect(client.getSnapshot().status).toMatchObject({
+        progress: "Month 2 of 3",
+      });
     });
   });
 

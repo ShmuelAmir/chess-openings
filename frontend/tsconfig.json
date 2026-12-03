@@ -11,8 +11,15 @@
     "noEmit": true,
     "isolatedModules": true,
     "skipLibCheck": true,
+    // `arr[i]` and `record[key]` may be undefined, so they must be checked
+    "noUncheckedIndexedAccess": true,
+    // Type-only imports must say `import type`, so they are erased by
+    // construction: the sample account never reaches the production bundle
+    // through an import that was only there for a type.
+    "verbatimModuleSyntax": true,
+    "noImplicitOverride": true,
     // `import.meta.env` and CSS imports, as Vite provides them
     "types": ["vite/client"]
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "lint", "vite.config.ts"]
 }

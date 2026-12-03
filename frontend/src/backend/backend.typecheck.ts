@@ -42,9 +42,10 @@ backend.on("startSync").reply(() => recallView);
 backend.on("startSync").delay(10).fail("Sync failed").answer(syncState);
 
 // Recorded arguments are typed per call
-const [attempt] = backend.calls("recordDrillAttempt")[0];
-const passed: boolean = attempt.passed;
+const passed = backend
+  .calls("recordDrillAttempt")
+  .map(([attempt]): boolean => attempt.passed);
 // @ts-expect-error readSyncState takes no arguments
-const [none] = backend.calls("readSyncState")[0];
+const none = backend.calls("readSyncState").map(([arg]) => arg);
 
 export { http, memory, passed, none };

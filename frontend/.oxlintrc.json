@@ -1,0 +1,61 @@
+{
+  // The TypeScript and React rules that review used to enforce by hand
+  // (issue #102). Judgement calls a tool can't check are in CODING_STANDARDS.md.
+  // oxlint rather than ESLint: typescript-eslint's type-aware rules need the
+  // TypeScript JS API, which TypeScript 7 doesn't ship; oxlint's run on
+  // typescript-go (docs/adr/0003-frontend-lint-oxlint.md).
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react"],
+  "jsPlugins": ["./lint/expectPlugin.ts"],
+  "categories": { "correctness": "error" },
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "ignorePatterns": ["dist/**"],
+  "rules": {
+    // A rest sibling drops a field on purpose: `({ rated, ...game }) => game`
+    "eslint/no-unused-vars": [
+      "error",
+      {
+        "ignoreRestSiblings": true,
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ],
+    "typescript/no-explicit-any": "error",
+    // An `any` from library types, which strict tsc can't see
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-expect-error": "allow-with-description",
+        "ts-ignore": true,
+        "ts-nocheck": true,
+        "ts-check": false
+      }
+    ],
+    "typescript/no-non-null-assertion": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/consistent-type-definitions": ["error", "type"],
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    // Off: correctness rules oxlint turns on by default that #102 didn't ask
+    // for, each with hits on main. The stores start async work and handle
+    // its errors themselves, so the floating promises are deliberate; the
+    // React Compiler rules ask for components to be restructured. Each is a
+    // decision of its own, not a side effect of adding the linter.
+    "typescript/no-floating-promises": "off",
+    "react/set-state-in-effect": "off",
+    "react/purity": "off"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": { "expect/no-optional-chain": "error" }
+    }
+  ]
+}

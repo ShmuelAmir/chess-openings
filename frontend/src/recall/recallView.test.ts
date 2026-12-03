@@ -410,7 +410,7 @@ describe("recall view", () => {
       expect(view.getSnapshot().loading).toBe(false);
       const stored = remembered.get(STORAGE_KEY);
       if (stored === undefined) throw new Error("No Game Filters remembered");
-      expect(JSON.parse(stored).studies).toEqual(["italian"]);
+      expect(JSON.parse(stored)).toMatchObject({ studies: ["italian"] });
     });
 
     it("are kept when the returned study list is empty", async () => {
@@ -656,7 +656,7 @@ describe("recall view", () => {
 
       view.startDrill();
 
-      expect(practice().gap?.position_key).toBe("b");
+      expect(practice().gap).toMatchObject({ position_key: "b" });
     });
 
     it("keeps its Recall Gap when the gap is no longer the selected one", async () => {
@@ -671,7 +671,7 @@ describe("recall view", () => {
       view.toggleClosed();
 
       expect(selected().position_key).toBe("a");
-      expect(practice().gap?.position_key).toBe("b");
+      expect(practice().gap).toMatchObject({ position_key: "b" });
     });
 
     it("does not start when no Recall Gap is shown", async () => {

@@ -31,11 +31,11 @@ import type { LichessUser } from "../lichessUser";
  */
 
 /** The sample account: who it is signed in as, and the backend answering for it. */
-export interface SampleAccount {
+export type SampleAccount = {
   lichessUser: LichessUser;
   chessComUsername: string;
   backend: Backend;
-}
+};
 
 const DAY = 24 * 60 * 60;
 // The backend's date range presets, in days back from now
@@ -52,6 +52,13 @@ const MIN_MEDIAN_MISSES = 3;
 const FIRST_MISS_DEPTH = 2;
 const LAST_MISS_DEPTH = 10;
 const TREND_MONTHS = 12;
+
+/** The item at `index`, which the made-up data is built to have. */
+function itemAt<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`No item at ${index}`);
+  return item;
+}
 const TIME_CLASSES: TimeClass[] = [
   "blitz",
   "rapid",
@@ -294,10 +301,10 @@ function buildGaps(now: number): SampleGap[] {
     const games = spec.seen.map((daysAgo, i): Occurrence => ({
       url: `https://www.chess.com/game/live/${1000 + gapIndex * 20 + i}`,
       date: now - daysAgo * DAY - (gapIndex + 1) * 3600,
-      time_class: TIME_CLASSES[(gapIndex + i) % TIME_CLASSES.length],
+      time_class: itemAt(TIME_CLASSES, (gapIndex + i) % TIME_CLASSES.length),
       rated: i % 5 !== 4,
-      move_played: spec.wrong[i],
-      result: RESULTS[(gapIndex + i) % RESULTS.length],
+      move_played: itemAt(spec.wrong, i),
+      result: itemAt(RESULTS, (gapIndex + i) % RESULTS.length),
     }));
 
     const status: RecallGapStatus =
@@ -361,9 +368,12 @@ function buildGames(now: number): AnalysedGame[] {
       }
       games.push({
         date: now - day * DAY - Math.floor(random() * DAY * 0.9),
-        time_class: TIME_CLASSES[Math.floor(random() * TIME_CLASSES.length)],
+        time_class: itemAt(
+          TIME_CLASSES,
+          Math.floor(random() * TIME_CLASSES.length),
+        ),
         rated: random() < 0.85,
-        study: STUDIES[Math.floor(random() * STUDIES.length)].id,
+        study: itemAt(STUDIES, Math.floor(random() * STUDIES.length)).id,
         ...outcome,
       });
     }
@@ -393,17 +403,19 @@ const inStudies = (filters: GameFilters, ids: string[]) =>
 /** The month's median Miss Depth: the earlier middle one of an even count. */
 function median(depths: number[]) {
   const sorted = [...depths].sort((a, b) => a - b);
-  return sorted[Math.floor((sorted.length - 1) / 2)];
+  return itemAt(sorted, Math.floor((sorted.length - 1) / 2));
 }
 
 function trendMonth(month: string, games: AnalysedGame[]): TrendMonth {
   const depths = games
     .filter((game): game is Miss => game.outcome === "miss")
     .map((game) => game.depth);
-  const missDepths = new Array(LAST_MISS_DEPTH - FIRST_MISS_DEPTH + 1).fill(0);
-  depths.forEach(
-    (depth) =>
-      missDepths[Math.min(depth, LAST_MISS_DEPTH) - FIRST_MISS_DEPTH]++,
+  const missDepths = Array.from(
+    { length: LAST_MISS_DEPTH - FIRST_MISS_DEPTH + 1 },
+    (_, i) =>
+      depths.filter(
+        (depth) => Math.min(depth, LAST_MISS_DEPTH) === FIRST_MISS_DEPTH + i,
+      ).length,
   );
   return {
     month,
@@ -425,7 +437,8 @@ function shownGap(
   const games = allGames
     .filter((game) => inFilters(game, filters, since))
     .sort((a, b) => b.date - a.date);
-  if (games.length === 0) return null;
+  const [latest] = games;
+  if (!latest) return null;
   const counts = new Map<string, number>();
   games.forEach((game) =>
     counts.set(game.move_played, (counts.get(game.move_played) ?? 0) + 1),
@@ -436,7 +449,7 @@ function shownGap(
       .map(([san, count]) => ({ san, count }))
       .sort((a, b) => b.count - a.count),
     occurrences: games.length,
-    last_seen: games[0].date,
+    last_seen: latest.date,
     games: games.map(({ rated, ...game }) => game),
   };
 }

@@ -48,6 +48,7 @@ export const router = createRouter({ routeTree });
 // `useParams` and `useSearch` anywhere in the app know them: a link to a
 // route that doesn't exist, or a missing route param, is a type error
 declare module "@tanstack/react-router" {
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- registering merges into the library's interface, which a type alias can't do
   interface Register {
     router: typeof router;
   }

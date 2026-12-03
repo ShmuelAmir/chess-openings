@@ -1,24 +1,64 @@
 import { useState, useEffect } from "react";
+import { hasStrings } from "../json";
 import type { LichessUser } from "../lichessUser";
 
 /** Where to send the user to sign in, as `/api/auth/lichess` returns it. */
-interface LichessAuthStart {
+type LichessAuthStart = {
   auth_url: string;
   state: string;
-}
+};
 
 /**
  * Lichess's OAuth token JSON, which `/api/auth/callback` passes on. Only the
  * field the app reads is listed; Lichess sends more.
  */
-interface LichessToken {
+type LichessToken = {
   access_token: string;
-}
+};
 
-interface LichessAuthProps {
+const isAuthStart = (value: unknown): value is LichessAuthStart =>
+  hasStrings(value, "auth_url", "state");
+const isToken = (value: unknown): value is LichessToken =>
+  hasStrings(value, "access_token");
+
+type LichessAuthProps = {
   user: LichessUser | null;
   onLogin: (token: string) => void;
   onLogout: () => void;
+};
+
+/** Trade the OAuth callback's code for a Lichess token, and sign in with it. */
+async function exchangeToken(
+  code: string,
+  state: string,
+  onLogin: (token: string) => void,
+) {
+  const storedState = sessionStorage.getItem("lichess_oauth_state");
+
+  if (state !== storedState) {
+    console.error("State mismatch");
+    return;
+  }
+
+  sessionStorage.removeItem("lichess_oauth_state");
+
+  try {
+    const response = await fetch(
+      `/api/auth/callback?code=${code}&state=${state}`,
+      { method: "POST" },
+    );
+
+    if (response.ok) {
+      const data: unknown = await response.json();
+      if (!isToken(data)) throw new Error("No access token in the response");
+      onLogin(data.access_token);
+
+      // Clean URL
+      window.history.replaceState({}, "", "/");
+    }
+  } catch (err) {
+    console.error("Token exchange failed:", err);
+  }
 }
 
 function LichessAuth({ user, onLogin, onLogout }: LichessAuthProps) {
@@ -31,15 +71,16 @@ function LichessAuth({ user, onLogin, onLogout }: LichessAuthProps) {
     const state = params.get("state");
 
     if (code && state) {
-      exchangeToken(code, state);
+      void exchangeToken(code, state, onLogin);
     }
-  }, []);
+  }, [onLogin]);
 
   const startAuth = async () => {
     setLoading(true);
     try {
       const response = await fetch("/api/auth/lichess");
-      const data: LichessAuthStart = await response.json();
+      const data: unknown = await response.json();
+      if (!isAuthStart(data)) throw new Error("No sign-in URL in the response");
 
       // Store state for verification
       sessionStorage.setItem("lichess_oauth_state", data.state);
@@ -49,34 +90,6 @@ function LichessAuth({ user, onLogin, onLogout }: LichessAuthProps) {
     } catch (err) {
       console.error("Failed to start auth:", err);
       setLoading(false);
-    }
-  };
-
-  const exchangeToken = async (code: string, state: string) => {
-    const storedState = sessionStorage.getItem("lichess_oauth_state");
-
-    if (state !== storedState) {
-      console.error("State mismatch");
-      return;
-    }
-
-    sessionStorage.removeItem("lichess_oauth_state");
-
-    try {
-      const response = await fetch(
-        `/api/auth/callback?code=${code}&state=${state}`,
-        { method: "POST" },
-      );
-
-      if (response.ok) {
-        const data: LichessToken = await response.json();
-        onLogin(data.access_token);
-
-        // Clean URL
-        window.history.replaceState({}, "", "/");
-      }
-    } catch (err) {
-      console.error("Token exchange failed:", err);
     }
   };
 

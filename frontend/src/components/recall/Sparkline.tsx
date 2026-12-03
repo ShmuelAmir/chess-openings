@@ -5,10 +5,10 @@ const WIDTH = 96;
 const HEIGHT = 20;
 const PAD = 2;
 
-export interface SparklineProps {
+export type SparklineProps = {
   /** Oldest month first. */
   trend: TrendMonth[];
-}
+};
 
 /**
  * The monthly Miss Rate trend as a sparkline, oldest month on the left.

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useSync } from "../context/SyncContext";
 import { errorMessage } from "../errorMessage";
@@ -42,16 +42,18 @@ export default function OpeningDistributionPage() {
     [chessComUsername, activeFilters],
   );
 
-  // Auto-load on mount when there are cached games
+  // Auto-load once, when there are cached games and nothing loaded yet.
+  // The ref keeps it to once: a failed load leaves no data, and must not retry.
+  const autoLoaded = useRef(false);
   useEffect(() => {
     // cachedGames is null before the first Sync state arrives
-    if (cachedGames !== null && cachedGames > 0 && !data && !loading) {
-      loadStats();
-    }
-  }, [cachedGames]);
+    if (autoLoaded.current || !cachedGames || data || loading) return;
+    autoLoaded.current = true;
+    void loadStats();
+  }, [cachedGames, data, loading, loadStats]);
 
   const handleApplyFilters = (filters: OpeningDistributionFilters) => {
-    loadStats(filters);
+    void loadStats(filters);
   };
 
   return (

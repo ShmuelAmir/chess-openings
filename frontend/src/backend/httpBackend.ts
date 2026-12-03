@@ -1,4 +1,5 @@
 import { failedResponseMessage, type FailureWording } from "../apiError";
+import { backendJson } from "../json";
 import type {
   Backend,
   DrillAttempt,
@@ -9,10 +10,10 @@ import type {
   SyncState,
 } from "./backend";
 
-interface RequestOptions extends FailureWording {
+type RequestOptions = {
   method?: "GET" | "POST";
   body?: DrillAttempt;
-}
+} & FailureWording;
 
 /**
  * The HTTP backend adapter: the backend's calls for one account, each
@@ -43,7 +44,7 @@ export function createHttpBackend({
     if (!response.ok) {
       throw new Error(await failedResponseMessage(response, wording));
     }
-    return response.json();
+    return backendJson<T>(response);
   }
 
   const syncPath = `/api/sync?${new URLSearchParams({ chess_com_username: chessComUsername })}`;

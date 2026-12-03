@@ -16,12 +16,12 @@ const COLORS: { id: Study["color"]; label: string }[] = [
  * stands in for a Color filter: color follows from the selected studies.
  * `disabled` during practice, when the Game Filters cannot be changed.
  */
-interface FilterRailProps {
+type FilterRailProps = {
   filters: GameFilters;
   studies: Study[];
   disabled: boolean;
   onChange: (filters: GameFilters) => void;
-}
+};
 
 export default function FilterRail({
   filters,

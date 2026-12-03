@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useState,
   useEffect,
@@ -7,11 +8,12 @@ import {
 } from "react";
 import { failedResponseMessage } from "../apiError";
 import { errorMessage } from "../errorMessage";
+import { hasStrings } from "../json";
 import type { LichessUser } from "../lichessUser";
 import { useSampleAccount } from "./SampleAccountContext";
 
 /** Who the app is signed in as, and the ways to change that. */
-export interface AuthContextValue {
+export type AuthContextValue = {
   lichessToken: string | null;
   lichessUser: LichessUser | null;
   chessComUsername: string;
@@ -24,7 +26,7 @@ export interface AuthContextValue {
   handleChessComClear: () => void;
   chessComError: string | null;
   validatingChessCom: boolean;
-}
+};
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -46,42 +48,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [chessComError, setChessComError] = useState<string | null>(null);
   const [validatingChessCom, setValidatingChessCom] = useState(false);
 
-  // Fetch Lichess user info when token is available
-  useEffect(() => {
-    if (lichessToken && !sampleAccount) {
-      fetchLichessUser();
-    }
-  }, [lichessToken, sampleAccount]);
-
-  const fetchLichessUser = async () => {
-    try {
-      const response = await fetch("/api/lichess/me", {
-        headers: { Authorization: `Bearer ${lichessToken}` },
-      });
-      if (response.ok) {
-        const user: LichessUser = await response.json();
-        setLichessUser(user);
-      } else {
-        // Token invalid, clear it
-        handleLogout();
-      }
-    } catch (err) {
-      console.error("Failed to fetch Lichess user:", err);
-    }
-  };
-
-  const handleLogin = (token: string) => {
-    localStorage.setItem("lichess_token", token);
-    setLichessToken(token);
-  };
-
   // Signing out of the sample account would leave nothing to sign in to
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     if (sampleAccount) return;
     localStorage.removeItem("lichess_token");
     setLichessToken(null);
     setLichessUser(null);
-  };
+  }, [sampleAccount]);
+
+  // Fetch Lichess user info when token is available
+  useEffect(() => {
+    if (!lichessToken || sampleAccount) return;
+    const fetchLichessUser = async () => {
+      try {
+        const response = await fetch("/api/lichess/me", {
+          headers: { Authorization: `Bearer ${lichessToken}` },
+        });
+        if (response.ok) {
+          const user: unknown = await response.json();
+          if (!hasStrings(user, "id", "username")) {
+            throw new Error("Lichess sent an account without id and username");
+          }
+          setLichessUser({ id: user.id, username: user.username });
+        } else {
+          // Token invalid, clear it
+          handleLogout();
+        }
+      } catch (err) {
+        console.error("Failed to fetch Lichess user:", err);
+      }
+    };
+    void fetchLichessUser();
+  }, [lichessToken, sampleAccount, handleLogout]);
+
+  // Stable, so LichessAuth's OAuth callback effect runs once
+  const handleLogin = useCallback((token: string) => {
+    localStorage.setItem("lichess_token", token);
+    setLichessToken(token);
+  }, []);
 
   // Verify the account exists before storing it, so a typo (or an email
   // address) doesn't silently turn into an unsyncable account.

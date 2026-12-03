@@ -10,7 +10,7 @@ function isStale(lastSyncedAt: number | null): boolean {
 }
 
 /** What the Sync client reports: the Sync state and what follows from it. */
-export interface SyncSnapshot {
+export type SyncSnapshot = {
   /** The Sync state, as the backend reports it; null until it first arrives. */
   status: SyncState | null;
   syncing: boolean;
@@ -18,19 +18,19 @@ export interface SyncSnapshot {
   error: string | null;
   /** The result of the last Sync that finished since the app opened. */
   result: SyncResult | null;
-}
+};
 
 /** The Sync client for one account; see `createSyncClient`. */
-export interface SyncClient {
-  getSnapshot(): SyncSnapshot;
+export type SyncClient = {
+  getSnapshot: () => SyncSnapshot;
   /** Hear of each new snapshot; returns the unsubscribe. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
   /** Hear of each finished Sync that changed the games or the Repertoire. */
-  onChanged(listener: () => void): () => void;
+  onChanged: (listener: () => void) => () => void;
   /** Start a Sync now (the Sync button, or Retry). */
-  startSync(): Promise<void>;
-  dispose(): void;
-}
+  startSync: () => Promise<void>;
+  dispose: () => void;
+};
 
 /**
  * The Sync client for one account, for as long as the app is open: it Syncs

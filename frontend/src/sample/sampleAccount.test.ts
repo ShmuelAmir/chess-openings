@@ -141,7 +141,7 @@ describe("sample account", () => {
       const wrong = drillAt(gap);
       for (const { san } of gap.wrong_moves) {
         const failed = playUserMove(wrong, moveOf(wrong, san));
-        expect(failed?.wrongMove).toBe(san);
+        expect(failed).toMatchObject({ wrongMove: san });
       }
     }
   });
@@ -159,8 +159,9 @@ function moveOf(drill: Drill, san: string) {
   return { from, to, promotion };
 }
 
-/** The user plays a SAN move, which must be legal here. */
-function playUser(drill: Drill, san: string): Drill {
+/** The user plays a SAN move, which must be given and legal here. */
+function playUser(drill: Drill, san: string | undefined): Drill {
+  if (san === undefined) throw new Error("No move to play");
   const next = playUserMove(drill, moveOf(drill, san));
   if (!next) throw new Error(`${san} is illegal here`);
   return next;

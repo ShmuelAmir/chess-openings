@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "prettier --check .",
+    "lint:code": "oxlint",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit"
   },
@@ -22,9 +23,12 @@
     "recharts": "^3.11.1"
   },
   "devDependencies": {
+    "@total-typescript/ts-reset": "^0.6.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "prettier": "3.10.1",
     "typescript": "~7.0.2",
     "vite": "^8.3.8",
