@@ -56,17 +56,18 @@ const NO_ACCOUNT: Account = { backend: null, client: null };
 export function SyncProvider({ children }: { children: ReactNode }) {
   const { lichessToken, chessComUsername } = useAuth();
   const sampleAccount = useSampleAccount();
-  const account = useDisposable(() => {
+  const owned = useDisposable(() => {
     if (!lichessToken || !chessComUsername) return null;
     const backend =
       sampleAccount?.backend ??
       createHttpBackend({ lichessToken, chessComUsername });
     const client = createSyncClient(backend);
-    return { backend, client, dispose: client.dispose };
+    const account: Account = { backend, client };
+    return { account, dispose: client.dispose };
   }, [lichessToken, chessComUsername, sampleAccount]);
 
   return (
-    <SyncContext.Provider value={account ?? NO_ACCOUNT}>
+    <SyncContext.Provider value={owned?.account ?? NO_ACCOUNT}>
       {children}
     </SyncContext.Provider>
   );
