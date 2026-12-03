@@ -1,9 +1,4 @@
-"""
-Opening Distribution - how often the user plays each opening and how they score in it.
-
-Pure: takes the user's games and its Game Filters, and returns the Opening
-Distribution. No I/O. See Opening Distribution in GLOSSARY.md.
-"""
+"""The Opening Distribution of the user's games. Pure, no I/O."""
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -12,13 +7,12 @@ from typing import Optional
 
 import chess
 
-from games import Game
+from games import Game, UnixTime
 
-# Openings whose monthly counts make up the trend
 TREND_OPENINGS = 5
 
-# Opening name keywords of each first-move family, checked in this order
-_CATEGORY_KEYWORDS = {
+# Checked in this order
+_FIRST_MOVE_FAMILY_KEYWORDS = {
     "e4 Openings": [
         "sicilian",
         "italian",
@@ -66,20 +60,18 @@ _CATEGORY_KEYWORDS = {
 
 @dataclass(frozen=True)
 class DistributionFilters:
-    """The Game Filters of the Opening Distribution. None means no bound."""
+    """The Opening Distribution's Game Filters. None, or an empty list, means no filter."""
 
-    time_classes: Optional[list[str]] = None  # None or empty means every time control
-    rated: Optional[bool] = None  # True: rated games only; False: casual games only
-    color: Optional[chess.Color] = None  # the user's color
-    from_month: Optional[tuple[int, int]] = (
-        None  # (year, month) of the Chess.com archive
-    )
+    time_classes: Optional[list[str]] = None
+    rated: Optional[bool] = None  # False: casual games only
+    color: Optional[chess.Color] = None  # the user's
+    from_month: Optional[tuple[int, int]] = None  # (year, month) of the archive
     to_month: Optional[tuple[int, int]] = None
-    from_ts: Optional[int] = None  # Unix timestamps the game ended between
-    to_ts: Optional[int] = None
+    from_ts: Optional[UnixTime] = None  # the game ended between
+    to_ts: Optional[UnixTime] = None
 
     def shows(self, game: Game) -> bool:
-        """Whether the filters show the game. A game with no date is outside any timestamp bound."""
+        """A game with no date is outside any timestamp bound."""
         if self.time_classes and game.time_class not in self.time_classes:
             return False
         if self.rated is not None and game.rated != self.rated:
@@ -101,9 +93,9 @@ class DistributionFilters:
 
 
 def categorize_opening(opening_name: str) -> str:
-    """Categorize an opening by its first move family."""
+    """Its first-move family, or "Other"."""
     name_lower = opening_name.lower()
-    for category, keywords in _CATEGORY_KEYWORDS.items():
+    for category, keywords in _FIRST_MOVE_FAMILY_KEYWORDS.items():
         if any(keyword in name_lower for keyword in keywords):
             return category
     return "Other"
@@ -113,17 +105,10 @@ def opening_distribution(
     games: list[Game], filters: DistributionFilters = DistributionFilters()
 ) -> dict:
     """
-    The Opening Distribution of the user's games that the filters show.
-
-    Args:
-        games: The user's games
-        filters: The Opening Distribution's Game Filters
-
-    Returns:
-        The response of /api/opening-stats: every opening most played first
-        with the user's wins, draws and losses, the first-move categories,
-        and the monthly (UTC) counts of the most played openings. A game with no
-        result is a game played, but not a win, draw or loss.
+    The response of /api/opening-stats: every opening, most played first, the
+    first-move categories, and the monthly (UTC) counts of the TREND_OPENINGS
+    most played. A game with no result is a game played, but not a win, draw
+    or loss.
     """
     games = [game for game in games if filters.shows(game)]
 

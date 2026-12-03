@@ -1,10 +1,4 @@
-"""
-Sync service - brings both data sources up to date: Chess.com games into the
-local cache, and the user's Lichess Repertoire. See Sync in GLOSSARY.md.
-
-Each source succeeds or fails on its own; the analysis is re-run only if
-something changed.
-"""
+"""The Sync: Chess.com games into the local cache, and the Lichess Repertoire."""
 
 import asyncio
 import logging
@@ -12,10 +6,12 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Callable, Literal, Optional
 
 from game_cache import GameCache
+from games import UnixTime
 from pipeline import RepertoireAnalysisPipeline
+from recall_gaps import GapStatus
 
 logger = logging.getLogger(__name__)
 
@@ -24,14 +20,12 @@ Month = tuple[int, int]  # (year, month)
 
 @dataclass(frozen=True)
 class GamesSyncResult:
-    """The outcome of syncing a Chess.com account's games into the cache."""
-
     new_games: int
     failed_months: list[Month]
 
 
 def _archive_month(archive_url: str) -> Optional[Month]:
-    """(year, month) of a Chess.com archive URL (.../games/2024/01)."""
+    """From a Chess.com archive URL (.../games/2024/01)."""
     parts = archive_url.rstrip("/").split("/")
     try:
         return int(parts[-2]), int(parts[-1])
@@ -41,8 +35,6 @@ def _archive_month(archive_url: str) -> Optional[Month]:
 
 class ChessComSync:
     """
-    Syncs a Chess.com account's games into the game cache.
-
     Fetches every month not yet cached, every month whose fetch failed last
     time, and every month from the one of the last Sync on (its later games
     weren't played yet).
@@ -51,15 +43,9 @@ class ChessComSync:
     def __init__(
         self,
         cache: GameCache,
-        client: Callable,
-        now: Callable[[], datetime] = datetime.now,
+        client: Callable,  # makes a Chess.com client (an async context manager)
+        now: Callable[[], datetime] = datetime.now,  # local time, for the current month
     ):
-        """
-        Args:
-            cache: The game cache to sync into
-            client: Makes a Chess.com client (an async context manager)
-            now: The current local time, for the current month
-        """
         self.cache = cache
         self.client = client
         self.now = now
@@ -70,18 +56,8 @@ class ChessComSync:
         on_month: Callable[[int, int], None],
     ) -> GamesSyncResult:
         """
-        Fetch the months that may hold games the cache lacks.
-
-        Args:
-            username: Chess.com username
-            on_month: Called with (year, month) as each month is fetched
-
-        Returns:
-            How many games are new, and which months failed to fetch
-
-        Raises:
-            Whatever the archive listing raises (ChessComAccountNotFoundError for
-            an unknown account)
+        Raises whatever the archive listing raises (ChessComAccountNotFoundError
+        for an unknown account).
         """
         today = self.now()
         current: Month = (today.year, today.month)
@@ -129,20 +105,19 @@ class ChessComSync:
             failed_months=failed,
         )
 
-    def last_success(self, username: str) -> Optional[int]:
-        """When the account's games last synced without a failed month."""
+    def last_success(self, username: str) -> Optional[UnixTime]:
+        """The last sync without a failed month."""
         status = self.cache.get_sync_status(username)
         return status["last_sync_at"] if status else None
 
     def cached_games(self, username: str) -> int:
-        """How many of the account's games are cached."""
         return self.cache.count_games(username)
 
 
 class RepertoireSyncLog:
     """
-    When one user's Repertoire last synced from Lichess, stored in SQLite next
-    to the game cache (which records the Chess.com side).
+    When one user's Repertoire last synced from Lichess, in SQLite next to the
+    game cache, which records the Chess.com side.
     """
 
     def __init__(self, db_path: Optional[str] = None, user: str = ""):
@@ -159,7 +134,7 @@ class RepertoireSyncLog:
             """)
             conn.commit()
 
-    def last_success(self) -> Optional[int]:
+    def last_success(self) -> Optional[UnixTime]:
         with sqlite3.connect(self.db_path) as conn:
             row = conn.execute(
                 "SELECT last_success_at FROM repertoire_syncs WHERE user = ?",
@@ -167,7 +142,7 @@ class RepertoireSyncLog:
             ).fetchone()
         return row[0] if row else None
 
-    def record_success(self, at: int):
+    def record_success(self, at: UnixTime):
         with sqlite3.connect(self.db_path) as conn:
             conn.execute(
                 "INSERT OR REPLACE INTO repertoire_syncs (user, last_success_at) VALUES (?, ?)",
@@ -176,20 +151,17 @@ class RepertoireSyncLog:
             conn.commit()
 
 
-GapStatuses = dict[str, str]  # each Recall Gap's status, by position key
+GapStatuses = dict[str, GapStatus]  # by position key
 
 
 @dataclass(frozen=True)
 class GapChanges:
-    """How the Recall Gaps differ from the previous analysis."""
-
     new: int = 0
     closed: int = 0  # newly Closed
     reopened: int = 0
 
 
 def gap_changes(before: GapStatuses, after: GapStatuses) -> GapChanges:
-    """Count the gaps that are new, newly Closed and reopened since `before`."""
     new = closed = reopened = 0
     for key, status in after.items():
         previous = before.get(key)
@@ -204,8 +176,6 @@ def gap_changes(before: GapStatuses, after: GapStatuses) -> GapChanges:
 
 @dataclass(frozen=True)
 class SyncResult:
-    """What a Sync changed."""
-
     games_changed: bool
     repertoire_changed: bool
     new_games: int
@@ -216,7 +186,7 @@ class SyncResult:
 class SourceStatus:
     """One source's state after the last Sync in this process."""
 
-    status: str = "never"  # "never", "ok" or "failed"
+    status: Literal["never", "ok", "failed"] = "never"
     error: Optional[str] = None
 
     def as_dict(self) -> dict:
@@ -243,13 +213,8 @@ class _AccountSyncs:
 
 class Sync:
     """
-    One user's Sync: syncs their Lichess Repertoire and the games of the
-    Chess.com account it is asked for, tracks each source's status and
-    last-success time, and reports progress while running.
-
-    The account arrives with each call. A Sync running for one account
-    finishes for it; a start for another remembers that account as next.
-    Each account's result, Chess.com status and run count are its own.
+    The Chess.com account arrives with each call. Each account's result,
+    Chess.com status and run count are its own.
     """
 
     def __init__(
@@ -257,16 +222,8 @@ class Sync:
         pipeline: RepertoireAnalysisPipeline,
         games: ChessComSync,
         repertoire_log: RepertoireSyncLog,
-        clock: Callable[[], float],
+        clock: Callable[[], float],  # the pipeline's own
     ):
-        """
-        Args:
-            pipeline: The user's analysis pipeline: refreshes their
-                Repertoire, and its analysis gives "what changed"
-            games: Syncs a Chess.com account's games into the game cache
-            repertoire_log: When the Repertoire last synced from Lichess
-            clock: The current Unix time; the pipeline's own
-        """
         self.pipeline = pipeline
         self.games = games
         self.repertoire_log = repertoire_log
@@ -274,8 +231,8 @@ class Sync:
 
         self.lichess = SourceStatus()
         self.progress: Optional[str] = None
-        self._running_account: Optional[str] = None  # the account syncing now
-        self._next_account: Optional[str] = None  # the account waiting its turn
+        self._running_account: Optional[str] = None
+        self._next_account: Optional[str] = None
         self._accounts: dict[str, _AccountSyncs] = {}  # by lowercased account
         self._task: Optional[asyncio.Task] = None
 
@@ -284,10 +241,8 @@ class Sync:
         return self._task is not None and not self._task.done()
 
     def start(self, chess_com_username: str):
-        """
-        Start a Sync of the account in the background. While one is running
-        for another account, the account runs next, replacing any other next.
-        """
+        """In the background. While one runs for another account, this one
+        runs next, replacing any other next."""
         if not self.running:
             self._running_account = chess_com_username
             self._task = asyncio.create_task(self._run_in_turn())
@@ -298,10 +253,7 @@ class Sync:
             self._next_account = chess_com_username
 
     async def _run_in_turn(self):
-        """
-        Run the account's Sync, then the account next in turn, if any; one
-        that breaks doesn't stop the next.
-        """
+        # One that breaks doesn't stop the next
         try:
             while self._running_account is not None:
                 try:
@@ -314,7 +266,7 @@ class Sync:
             self._running_account = self._next_account = None
 
     async def run(self, chess_com_username: str) -> SyncResult:
-        """Sync both sources; a failing source doesn't stop the other."""
+        """A failing source doesn't stop the other."""
         new_games = 0
         games_changed = repertoire_changed = False
         chess_com = SourceStatus()
@@ -376,7 +328,7 @@ class Sync:
     async def _gap_statuses_after(
         self, chess_com_username: str
     ) -> Optional[GapStatuses]:
-        """Each Recall Gap's status after the Sync, or None if the analysis failed."""
+        """None if the analysis failed."""
         try:
             return await self.pipeline.gap_statuses(chess_com_username)
         except Exception as e:
@@ -387,7 +339,6 @@ class Sync:
         self.progress = message
 
     def status(self, chess_com_username: str) -> dict:
-        """The Sync's state for the account, as the API reports it."""
         account = chess_com_username.lower()
         last = self._accounts.get(account)
         if (

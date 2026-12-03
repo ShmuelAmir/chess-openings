@@ -1,77 +1,63 @@
-"""
-Recall Gap aggregator - groups player-error Deviations into ranked Recall Gaps.
-
-Pure: takes walk records with their games' metadata and returns the recall
-view. No I/O. See Recall Gap in GLOSSARY.md.
-"""
+"""Groups player-error Deviations into ranked Recall Gaps: the Recall view. Pure, no I/O."""
 
 from collections import Counter
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from statistics import median_low
-from typing import Iterable, Optional
+from typing import Iterable, Literal, Optional
 
 import chess
 
+from game_result import GameResult
+from games import UnixTime
 from opening_normalizer import OpeningNormalizer
 from repertoire import Repertoire, side_to_move, study_url
 from repertoire_walker import DeviationType, WalkRecord
 
-# In-book games since the last occurrence that close a Recall Gap
 GAMES_TO_CLOSE = 2
-# Months in the Miss Rate trend, and the fewest games a month needs to get a Miss Rate
 TREND_MONTHS = 12
 MIN_TREND_GAMES = 5
-# Miss Depth rows: the user's 2nd move up to the last, which also holds every later move
 FIRST_MISS_DEPTH = 2
-LAST_MISS_DEPTH = 10
-# The fewest misses a month needs to get a median Miss Depth
+LAST_MISS_DEPTH = 10  # also holds every later move
 MIN_MEDIAN_MISSES = 3
-# Date range presets of the recall view, in days back from now (None = all time)
 DATE_RANGE_DAYS = {"month": 30, "3months": 91, "year": 365, "all": None}
 DAY = 24 * 60 * 60
+
+ColorName = Literal["white", "black"]
+GapStatus = Literal["open", "closed"]
 
 
 @dataclass(frozen=True)
 class WalkedGame:
-    """One game and the outcome of walking it through the Repertoire."""
-
     url: str
-    date: int  # Unix timestamp
+    date: UnixTime
     time_class: str
     rated: bool
-    result: str  # the user's result: "win", "loss", "draw", or "" when unknown
+    result: GameResult
     moves: list[str]
-    color: chess.Color  # the user's color
+    color: chess.Color  # the user's
     record: WalkRecord
 
 
 @dataclass(frozen=True)
 class RecallFilters:
-    """The Game Filters of the recall view."""
+    """The Recall view's Game Filters. None, or an empty list, means no filter."""
 
-    time_classes: Optional[list[str]] = None  # None means every time control
+    time_classes: Optional[list[str]] = None
     rated_only: bool = False
-    since: Optional[int] = None  # Unix timestamp; None means all time
-    studies: Optional[frozenset[str]] = (
-        None  # Study filter: study ids; None or empty means all
-    )
+    since: Optional[UnixTime] = None
+    studies: Optional[frozenset[str]] = None  # study ids
 
     @classmethod
     def for_date_range(
         cls,
         date_range: str,
-        now: int,
+        now: UnixTime,
         time_classes: Optional[list[str]] = None,
         rated_only: bool = False,
         studies: Optional[Iterable[str]] = None,
     ) -> "RecallFilters":
-        """
-        The Game Filters with a date range preset, reaching back from `now`.
-
-        Raises:
-            ValueError: `date_range` is not one of the presets
-        """
+        """Raises ValueError when `date_range` is not a key of DATE_RANGE_DAYS."""
         if date_range not in DATE_RANGE_DAYS:
             raise ValueError(f"date_range must be one of {', '.join(DATE_RANGE_DAYS)}")
         days = DATE_RANGE_DAYS[date_range]
@@ -100,19 +86,15 @@ class WrongMove:
 
 @dataclass(frozen=True)
 class GapGame:
-    """A game in which a Recall Gap occurred."""
-
     url: str
-    date: int
+    date: UnixTime
     time_class: str
     move_played: str
-    result: str
+    result: GameResult
 
 
 @dataclass(frozen=True)
 class GapStudy:
-    """A study containing a Recall Gap's position, and the link to it in that study."""
-
     id: str
     name: str
     url: str  # opens the study at the position, or at its chapter when off the mainline
@@ -120,8 +102,6 @@ class GapStudy:
 
 @dataclass(frozen=True)
 class DrillTurn:
-    """One of the user's turns in a Recall Gap's drill, and the moves it accepts."""
-
     ply: int  # half-moves played before it
     position_key: str
     book_moves: list[str]
@@ -129,21 +109,19 @@ class DrillTurn:
 
 @dataclass
 class RecallGap:
-    """One Recall Gap as the recall view and practice sessions return it."""
-
     position_key: str
-    color: str  # "white" or "black": the user's color, i.e. the side to move
+    color: ColorName  # the user's, so the side to move
     path: list[str]  # SAN moves leading to the position in the most recent occurrence
     wrong_moves: list[WrongMove]
     book_moves: list[str]
-    studies: list[GapStudy]  # every study containing the position, sorted by id
+    studies: list[GapStudy]  # sorted by id
     occurrences: int
-    last_seen: int
+    last_seen: UnixTime
     games: list[GapGame]  # most recent first
-    status: str = "open"  # "open" or "closed"
+    status: GapStatus = "open"
     progress: int = 0  # in-book games since the last occurrence, up to GAMES_TO_CLOSE
     games_to_close: int = GAMES_TO_CLOSE
-    closed_at: Optional[int] = None  # date of the game that closed the gap
+    closed_at: Optional[UnixTime] = None
     # The user's turns along `path` and at the gap itself, which a Drill Attempt plays
     drill_turns: list[DrillTurn] = field(default_factory=list)
 
@@ -151,7 +129,7 @@ class RecallGap:
 @dataclass(frozen=True)
 class Closing:
     progress: int = 0
-    closed_at: Optional[int] = None
+    closed_at: Optional[UnixTime] = None
 
 
 @dataclass(frozen=True)
@@ -159,10 +137,9 @@ class TrendMonth:
     month: str  # "YYYY-MM", in UTC
     games: int  # analysed games
     miss_rate: Optional[float]  # None with fewer than MIN_TREND_GAMES games
-    # Misses by Miss Depth: the user's 2nd move first, the last also counting every later move
+    # Misses at each Miss Depth from FIRST_MISS_DEPTH to LAST_MISS_DEPTH
     miss_depths: list[int] = field(default_factory=list)
-    # The month's median Miss Depth (the earlier middle move of an even count);
-    # None with fewer than MIN_MEDIAN_MISSES misses
+    # The earlier middle move of an even count; None with fewer than MIN_MEDIAN_MISSES misses
     median_miss_depth: Optional[int] = None
 
 
@@ -181,21 +158,16 @@ class Totals:
 
 @dataclass(frozen=True)
 class StudyView:
-    """A study of the Repertoire, as the Study filter lists it."""
-
     id: str
     name: str
     opening_name: str
-    color: str  # "white" or "black"
+    color: ColorName
     gaps: int  # its Recall Gaps under every Game Filter but the Study filter
 
 
 @dataclass
 class RecallView:
-    """
-    The recall view. These dataclasses are the wire contract: the HTTP layer
-    serialises them as they are.
-    """
+    """These dataclasses are the wire contract: the HTTP layer serialises them as they are."""
 
     studies: list[StudyView] = field(default_factory=list)  # sorted by opening name
     gaps: list[RecallGap] = field(default_factory=list)
@@ -206,33 +178,14 @@ def aggregate(
     games: Iterable[WalkedGame],
     filters: RecallFilters,
     repertoire: Repertoire,
-    now: Optional[int] = None,
+    now: Optional[UnixTime] = None,
 ) -> RecallView:
     """
-    Group the player-error Deviations of the games inside the filters into
-    Recall Gaps, ranked by occurrences, ties broken by the most recent one.
+    The Recall view of every walked game under the filters, as the glossary
+    defines its Recall Gaps, Open / Closed, Miss Rate and Study filter.
 
-    Each gap's status comes from every analysed game, whatever the filters:
-    it is Closed once GAMES_TO_CLOSE games after its last occurrence reached
-    its position and the user played a book move there.
-
-    The Study filter keeps the games whose Deviation position (where they
-    left book) is in a selected study. Every occurrence of a gap shares its
-    position, so the filter decides only whether a gap is shown.
-
-    The Miss Rate is per game: the share of the shown games with a player
-    error. Its trend buckets the games by month under every filter but the
-    date range, so it always covers the last TREND_MONTHS months.
-
-    The view also lists every study of the Repertoire, sorted by opening
-    name, each with its Recall Gaps under every filter but the Study filter.
-
-    Args:
-        games: Every walked game
-        filters: Which games count
-        repertoire: The Repertoire the games were walked through, for its
-            studies and where each position sits in them
-        now: Unix timestamp the trend ends at; None leaves the trend empty
+    `repertoire` is the one the games were walked through. `now` is where the
+    trend ends; None leaves it empty.
     """
     studies_of = repertoire.study_locations
 
@@ -290,12 +243,9 @@ def aggregate(
     )
 
 
-def last_occurrences(games: Iterable[WalkedGame]) -> dict[str, int]:
-    """
-    The date of each Recall Gap's most recent occurrence, by position key,
-    over every game whatever the Game Filters.
-    """
-    latest: dict[str, int] = {}
+def last_occurrences(games: Iterable[WalkedGame]) -> dict[str, UnixTime]:
+    """By position key, over every game whatever the Game Filters."""
+    latest: dict[str, UnixTime] = {}
     for g in games:
         if g.record.analysed and _is_miss(g):
             key = g.record.deviation.position_key
@@ -303,12 +253,11 @@ def last_occurrences(games: Iterable[WalkedGame]) -> dict[str, int]:
     return latest
 
 
-def _color_name(color: chess.Color) -> str:
+def _color_name(color: chess.Color) -> ColorName:
     return "white" if color == chess.WHITE else "black"
 
 
 def _studies(repertoire: Repertoire, gaps_by_study: Counter) -> list[StudyView]:
-    """The Repertoire's studies, sorted by opening name whatever its case."""
     studies = []
     for study_id, color in repertoire.study_colors.items():
         name = repertoire.study_names.get(study_id, study_id)
@@ -332,19 +281,16 @@ def _is_miss(g: WalkedGame) -> bool:
 
 
 def _miss_rate(games: list[WalkedGame]) -> Optional[float]:
-    """The share of the games with a player error, or None for no games."""
     if not games:
         return None
     return sum(1 for g in games if _is_miss(g)) / len(games)
 
 
 def _miss_moves(games: list[WalkedGame]) -> list[int]:
-    """The Miss Depth of each of the games that has a player error."""
     return [g.record.deviation.move_number for g in games if _is_miss(g)]
 
 
 def _miss_depths(depths: list[int]) -> list[int]:
-    """How many of the misses fell at each Miss Depth, the user's 2nd move first."""
     counts = [0] * (LAST_MISS_DEPTH - FIRST_MISS_DEPTH + 1)
     for depth in depths:
         counts[min(depth, LAST_MISS_DEPTH) - FIRST_MISS_DEPTH] += 1
@@ -352,16 +298,15 @@ def _miss_depths(depths: list[int]) -> list[int]:
 
 
 def _median_miss_depth(depths: list[int]) -> Optional[int]:
-    """The median of the Miss Depths, or None with too few of them."""
     return median_low(depths) if len(depths) >= MIN_MEDIAN_MISSES else None
 
 
-def _month(ts: int) -> str:
+def _month(ts: UnixTime) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m")
 
 
-def _trend(games: list[WalkedGame], now: int) -> list[TrendMonth]:
-    """The Miss Rate of each of the TREND_MONTHS months up to `now`'s, oldest first."""
+def _trend(games: list[WalkedGame], now: UnixTime) -> list[TrendMonth]:
+    """The TREND_MONTHS months up to `now`'s, oldest first."""
     end = datetime.fromtimestamp(now, timezone.utc)
     months = []
     for back in range(TREND_MONTHS - 1, -1, -1):
@@ -401,25 +346,19 @@ def _occurrences(games: list[WalkedGame]) -> dict[str, list[WalkedGame]]:
 
 def _closings(games: list[WalkedGame]) -> dict[str, Closing]:
     """
-    Each player-error position key's progress toward closing: the games
-    after its last occurrence that played a book move there.
-
-    Walks the games most recent first, so the first occurrence met is the
+    `games` must be most recent first, so the first occurrence met is the
     last one, and every in-book game met before it came after it.
     """
     closings: dict[str, Closing] = {}
-    in_book_since: dict[
-        str, list[int]
-    ] = {}  # the in-book games' dates, most recent first
+    in_book_dates_since: dict[str, list[UnixTime]] = {}  # most recent first
     for g in games:
         deviation = g.record.deviation
         if deviation and deviation.type == DeviationType.PLAYER_ERROR:
             key = deviation.position_key
             if key not in closings:
-                dates = in_book_since.get(key, [])
+                dates = in_book_dates_since.get(key, [])
                 closings[key] = Closing(
                     progress=min(len(dates), GAMES_TO_CLOSE),
-                    # The gap closed with the GAMES_TO_CLOSE-th in-book game after it
                     closed_at=dates[-GAMES_TO_CLOSE]
                     if len(dates) >= GAMES_TO_CLOSE
                     else None,
@@ -427,17 +366,16 @@ def _closings(games: list[WalkedGame]) -> dict[str, Closing]:
         # A game counts once however often it reached the position
         for key in dict.fromkeys(m.position_key for m in g.record.reached_in_book):
             if key not in closings:
-                in_book_since.setdefault(key, []).append(g.date or 0)
+                in_book_dates_since.setdefault(key, []).append(g.date or 0)
     return closings
 
 
 def _gap(
     key: str,
-    games_at: list[WalkedGame],
+    games_at: list[WalkedGame],  # most recent first
     closing: Closing,
     repertoire: Repertoire,
 ) -> RecallGap:
-    """Build one Recall Gap from its occurrences (most recent first)."""
     latest = games_at[0]
     played = Counter(g.record.deviation.move_played for g in games_at)
     # A position reached by different book paths can allow different moves on each
@@ -480,7 +418,6 @@ def _gap(
 
 
 def _drill_turns(latest: WalkedGame, book_moves: list[str]) -> list[DrillTurn]:
-    """The user's turns of the gap's most recent occurrence, up to and including the gap."""
     turns = [
         DrillTurn(m.ply, m.position_key, m.book_moves)
         for m in latest.record.reached_in_book

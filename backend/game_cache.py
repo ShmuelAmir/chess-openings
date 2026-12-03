@@ -1,6 +1,4 @@
-"""
-Game Cache - SQLite storage for Chess.com games
-"""
+"""Chess.com games cached in SQLite."""
 
 import json
 import sqlite3
@@ -10,8 +8,6 @@ from typing import Optional
 
 
 class GameCache:
-    """SQLite-based cache for Chess.com games."""
-
     def __init__(self, db_path: Optional[str] = None):
         if db_path is None:
             db_path = Path(__file__).parent / "chess_games.db"
@@ -19,7 +15,6 @@ class GameCache:
         self._init_db()
 
     def _init_db(self):
-        """Initialize the database schema."""
         with sqlite3.connect(self.db_path) as conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS games (
@@ -52,7 +47,6 @@ class GameCache:
                 CREATE INDEX IF NOT EXISTS idx_games_user_month 
                 ON games(username, year, month)
             """)
-            # Track sync status per user
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS sync_status (
                     username TEXT PRIMARY KEY,
@@ -73,7 +67,7 @@ class GameCache:
             conn.commit()
 
     def get_cached_games(self, username: str) -> list[dict]:
-        """Every cached game of the user's, newest first."""
+        """Newest first."""
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.execute(
@@ -93,7 +87,6 @@ class GameCache:
         return games
 
     def save_games(self, username: str, games: list[dict], year: int, month: int):
-        """Save games to the cache."""
         username_lower = username.lower()
         now = int(time.time())
 
@@ -132,7 +125,6 @@ class GameCache:
             conn.commit()
 
     def get_sync_status(self, username: str) -> Optional[dict]:
-        """Get the last sync status for a user."""
         username_lower = username.lower()
 
         with sqlite3.connect(self.db_path) as conn:
@@ -151,10 +143,9 @@ class GameCache:
         failed_months: list[tuple[int, int]],
     ):
         """
-        Record a Sync that fetched every month up to (year, month).
-
-        The failed months replace the previous ones. The last sync time only
-        advances when no month failed.
+        For a Sync that fetched every month up to (year, month). The failed
+        months replace the previous ones. The last sync time only advances
+        when no month failed.
         """
         username_lower = username.lower()
         now = int(time.time())
@@ -182,7 +173,7 @@ class GameCache:
             conn.commit()
 
     def get_failed_months(self, username: str) -> set[tuple[int, int]]:
-        """The (year, month) tuples whose last fetch failed."""
+        """(year, month) of each month whose last fetch failed."""
         username_lower = username.lower()
 
         with sqlite3.connect(self.db_path) as conn:
@@ -193,7 +184,7 @@ class GameCache:
             return {(row[0], row[1]) for row in cursor.fetchall()}
 
     def get_cached_months(self, username: str) -> set[tuple[int, int]]:
-        """Get set of (year, month) tuples that have cached games."""
+        """(year, month) of each month with cached games."""
         username_lower = username.lower()
 
         with sqlite3.connect(self.db_path) as conn:
@@ -204,7 +195,6 @@ class GameCache:
             return {(row[0], row[1]) for row in cursor.fetchall()}
 
     def count_games(self, username: str) -> int:
-        """Count total cached games for a user."""
         username_lower = username.lower()
 
         with sqlite3.connect(self.db_path) as conn:
@@ -214,7 +204,7 @@ class GameCache:
             return cursor.fetchone()[0]
 
     def get_first_game_date(self, username: str) -> Optional[tuple[int, int]]:
-        """Get the earliest (year, month) with games for a user."""
+        """(year, month)."""
         username_lower = username.lower()
 
         with sqlite3.connect(self.db_path) as conn:
@@ -233,7 +223,6 @@ class GameCache:
             return None
 
     def clear_user_cache(self, username: str):
-        """Clear all cached games for a user."""
         username_lower = username.lower()
 
         with sqlite3.connect(self.db_path) as conn:
@@ -247,12 +236,10 @@ class GameCache:
             conn.commit()
 
 
-# Global cache instance
 _cache: Optional[GameCache] = None
 
 
 def get_game_cache() -> GameCache:
-    """Get or create the global game cache instance."""
     global _cache
     if _cache is None:
         _cache = GameCache()

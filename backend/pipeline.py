@@ -1,7 +1,4 @@
-"""
-Repertoire Analysis Pipeline - Orchestrates the full analysis workflow.
-Abstracts fetching repertoire and games from the orchestration logic.
-"""
+"""Walks the user's games through their Repertoire into the Recall view, caching both."""
 
 import asyncio
 import logging
@@ -11,8 +8,9 @@ from typing import Callable, Optional
 
 from drill_attempts import DrillAttempt
 from drill_scheduler import practice_queue
-from games import Game
+from games import Game, UnixTime
 from recall_gaps import (
+    GapStatus,
     RecallFilters,
     RecallGap,
     RecallView,
@@ -27,91 +25,50 @@ logger = logging.getLogger(__name__)
 
 
 class RepertoireSource(ABC):
-    """Abstract interface for fetching and building repertoires."""
-
     @abstractmethod
-    async def fetch_repertoire(self) -> Repertoire:
-        """
-        Fetch the user's studies and build their Repertoire.
-
-        Returns:
-            Repertoire object with white/black trees and study membership
-        """
-        ...
+    async def fetch_repertoire(self) -> Repertoire: ...
 
 
 class GameSource(ABC):
-    """Abstract interface for fetching the user's games."""
-
     @abstractmethod
-    async def games(self, username: str) -> list[Game]:
-        """
-        Every game of the user's, each with their color and result decided.
-
-        Args:
-            username: Chess.com username
-        """
-        ...
+    async def games(self, chess_com_username: str) -> list[Game]: ...
 
 
 class RepertoireAnalysisPipeline:
-    """
-    Orchestrates the full analysis pipeline: fetch repertoire, fetch games, analyze.
-
-    Caches the user's Repertoire (with TTL) to avoid rebuilding on repeated requests.
-    A study created on Lichess joins the Repertoire at the next rebuild.
-    """
+    """A study created on Lichess joins the Repertoire at the next rebuild."""
 
     def __init__(
         self,
         repertoire_source: RepertoireSource,
         game_source: GameSource,
-        repertoire_ttl_seconds: int = 3600,  # 1 hour TTL
+        repertoire_ttl_seconds: int = 3600,
         drill_attempts: Callable[[], list[DrillAttempt]] = list,
         clock: Callable[[], float] = time.time,
     ):
-        """
-        Args:
-            clock: The current Unix time, wherever the pipeline reads it
-        """
         self.repertoire_source = repertoire_source
         self.game_source = game_source
         self.drill_attempts = drill_attempts
         self.clock = clock
         self.repertoire_ttl_seconds = repertoire_ttl_seconds
 
-        # The user's Repertoire and when it was built
+        # (repertoire, built at)
         self._repertoire_cache: Optional[tuple[Repertoire, float]] = None
         # Bumped by each rebuild, so a fetch begun before it isn't cached
         self._repertoire_generation = 0
-        # The last analysis: (username, the Repertoire it walked, walked games),
-        # reused until the games or the Repertoire change
+        # (username, the Repertoire it walked, walked games), reused until either changes
         self._walked_cache: Optional[tuple[str, Repertoire, list[WalkedGame]]] = None
-        # The Repertoire fetch in flight: (generation, when it began, task)
+        # (generation, started at, task)
         self._inflight: Optional[tuple[int, float, asyncio.Future]] = None
 
     async def recall_view(
         self,
         username: str,
         filters: RecallFilters,
-        now: Optional[int] = None,
+        now: Optional[UnixTime] = None,
     ) -> RecallView:
         """
-        The complete recall view: walk every cached game through the user's
-        Repertoire, group the player errors into ranked Recall Gaps, and list
-        the Repertoire's studies.
-
-        All games are walked; the filters only decide which ones are shown
-        and counted.
-
-        Args:
-            username: Chess.com username
-            filters: The recall view's Game Filters
-            now: Unix timestamp the Miss Rate trend ends at (default: now)
-
-        Returns:
-            RecallView with the studies, the ranked Recall Gaps and the
-            totals, as the HTTP layer serialises it
+        Every game is walked; the filters only decide which ones are shown
+        and counted. `now` is where the Miss Rate trend ends.
         """
         repertoire = await self._get_repertoire()
         walked = await self._walk_games(username, repertoire)
@@ -126,12 +83,9 @@ class RepertoireAnalysisPipeline:
         self,
         username: str,
         filters: RecallFilters,
-        now: Optional[int] = None,
+        now: Optional[UnixTime] = None,
     ) -> list[RecallGap]:
-        """
-        A practice session's queue: the due Open Recall Gaps among those the
-        filters show, in ranking order, each as the recall view shows it.
-        """
+        """A Practice session's queue."""
         now = int(self.clock()) if now is None else now
         repertoire = await self._get_repertoire()
         walked = await self._walk_games(username, repertoire)
@@ -141,15 +95,15 @@ class RepertoireAnalysisPipeline:
         )
         return [queued.gap for queued in queue]
 
-    async def gap_statuses(self, username: str) -> dict[str, str]:
-        """Each Recall Gap's status by position key, over every game."""
+    async def gap_statuses(self, username: str) -> dict[str, GapStatus]:
+        """By position key, over every game."""
         view = await self.recall_view(username, RecallFilters())
         return {gap.position_key: gap.status for gap in view.gaps}
 
-    def last_gap_statuses(self, username: str) -> Optional[dict[str, str]]:
+    def last_gap_statuses(self, username: str) -> Optional[dict[str, GapStatus]]:
         """
-        Each Recall Gap's status in the last analysis, or None if there is
-        none for this user. Never fetches or walks anything.
+        From the last analysis, or None if there is none for this user. Never
+        fetches or walks anything.
         """
         if self._walked_cache is None:
             return None
@@ -162,7 +116,6 @@ class RepertoireAnalysisPipeline:
     async def _walk_games(
         self, username: str, repertoire: Repertoire
     ) -> list[WalkedGame]:
-        """Every cached game walked through the Repertoire, reusing the last analysis."""
         if self._walked_cache is not None:
             cached_username, cached_repertoire, cached_walked = self._walked_cache
             if cached_username == username.lower() and cached_repertoire is repertoire:
@@ -195,16 +148,11 @@ class RepertoireAnalysisPipeline:
 
     async def refresh_repertoire(self, fresh_within: float = 0) -> bool:
         """
-        Rebuild the Repertoire from its source now (a Sync), keeping the
-        previous one, and its analysis, if nothing changed. A build already
-        in flight is joined rather than repeated.
+        Rebuilds the Repertoire now (a Sync), keeping the previous one, and its
+        analysis, if nothing changed. A build already in flight is joined.
 
-        Args:
-            fresh_within: Skip the rebuild if the cached Repertoire was
-                fetched less than this many seconds ago
-
-        Returns:
-            Whether the Repertoire changed
+        Skips the rebuild if the cached Repertoire was fetched less than
+        `fresh_within` seconds ago. Returns whether the Repertoire changed.
         """
         previous = None
         if self._repertoire_cache is not None:
@@ -223,24 +171,13 @@ class RepertoireAnalysisPipeline:
         return changed
 
     def invalidate_games(self):
-        """Drop the last analysis, so the next request walks the games afresh."""
         self._walked_cache = None
 
     def invalidate_repertoire(self):
-        """
-        Drop the cached Repertoire, so the next request builds it afresh
-        (e.g. after the "not repertoire" exclusion list changed).
-        """
         self._repertoire_cache = None
         self._repertoire_generation += 1
 
     async def _get_repertoire(self) -> Repertoire:
-        """
-        Get the user's Repertoire from cache or fetch and cache it.
-
-        Returns:
-            Repertoire object
-        """
         now = self.clock()
 
         if self._repertoire_cache is not None:
@@ -259,11 +196,8 @@ class RepertoireAnalysisPipeline:
 
     async def _fetch_repertoire(self) -> tuple[Repertoire, float]:
         """
-        Fetch the Repertoire from its source, joining a fetch already in
-        flight unless the Repertoire was invalidated since it began.
-
-        Returns:
-            The Repertoire, and when its fetch began
+        Joins a fetch already in flight unless the Repertoire was invalidated
+        since it began. Returns the Repertoire and when its fetch began.
         """
         generation = self._repertoire_generation
         if self._inflight is not None and self._inflight[0] == generation:

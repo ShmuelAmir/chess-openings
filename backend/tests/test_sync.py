@@ -146,9 +146,6 @@ def test_a_first_sync_with_a_failed_month_has_no_last_sync_time(tmp_path):
     assert cache.get_failed_months("magnus") == {(2024, 2)}
 
 
-# ---- Sync: both sources ----
-
-
 class InMemoryLog:
     """A RepertoireSyncLog that forgets everything on restart."""
 
@@ -194,8 +191,6 @@ class ItalianStudy(RepertoireSource):
 
 
 class CountedGames(CacheGameSource):
-    """The game cache, counting how often the analysis reads it."""
-
     def __init__(self, cache):
         super().__init__(cache)
         self.reads = 0
@@ -368,8 +363,6 @@ def test_a_failed_chess_com_sync_keeps_the_repertoire_refresh(tmp_path):
 
 
 class UnknownAccount(FakeChessCom):
-    """Chess.com has no such account."""
-
     def __init__(self):
         super().__init__({})
 
@@ -411,8 +404,6 @@ async def until_idle(sync, account):
 
 
 class Watched(FakeChessCom):
-    """Notes the Sync's progress as each month is fetched."""
-
     def __init__(self, months):
         super().__init__(months)
         self.sync = None
@@ -467,15 +458,15 @@ def test_the_lichess_last_success_survives_a_restart(tmp_path):
 
 def test_a_sync_reports_what_changed_in_the_analysis(tmp_path):
     # Two Recall Gaps as White: Bc4 for 2. Nf3 (X) and Bb5 for 3. Bc4 (Y)
+    miss_y = ["e4", "e5", "Nf3", "Nc6", "Bb5"]
+    book_past_y = ["e4", "e5", "Nf3", "Nc6", "Bc4"]
     world = World(
         tmp_path,
         {
             (2024, 2): [
-                game("g1", MISS, date=10),  # X
-                game(
-                    "g2", ["e4", "e5", "Nf3", "Nc6", "Bb5"], date=20
-                ),  # Y; X book once
-                game("g3", BOOK, date=30),  # X book twice: Closed
+                game("x_missed", MISS, date=10),
+                game("y_missed_x_in_book_once", miss_y, date=20),
+                game("x_in_book_twice_closed", BOOK, date=30),
             ]
         },
     )
@@ -483,10 +474,10 @@ def test_a_sync_reports_what_changed_in_the_analysis(tmp_path):
     run(world.sync())
     world.analyse()
     world.account.months[(2024, 3)] = [
-        game("g4", ["e4", "e5", "Nf3", "Nc6", "Bc4"], date=40),
-        game("g5", ["e4", "e5", "Nf3", "Nc6", "Bc4"], date=50),  # Y Closed
-        game("g6", MISS, date=60),  # X reopened
-        game("g7", ["e4", "c5", "Nc3"], date=70),  # a new gap
+        game("y_in_book_once", book_past_y, date=40),
+        game("y_in_book_twice_closed", book_past_y, date=50),
+        game("x_reopened", MISS, date=60),
+        game("new_gap", ["e4", "c5", "Nc3"], date=70),
     ]
     sync = world.sync()
 
@@ -524,9 +515,6 @@ def test_a_failed_analysis_leaves_the_gaps_out_of_the_diff(tmp_path):
 
     assert result.new_games == 1 and result.gaps == GapChanges()
     assert sync.status("magnus")["sources"]["chess_com"]["status"] == "ok"
-
-
-# ---- One Sync per user, whichever Chess.com account is linked ----
 
 
 class Accounts(FakeChessCom):
