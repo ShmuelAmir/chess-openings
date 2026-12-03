@@ -115,7 +115,7 @@ function LayoutContent() {
                           "username",
                         ) as HTMLInputElement;
                         const input = field.value.trim();
-                        if (input) handleChessComSave(input);
+                        if (input) void handleChessComSave(input);
                       }}
                     >
                       <div className="chess-com-input">
