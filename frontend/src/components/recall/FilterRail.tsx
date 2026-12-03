@@ -77,6 +77,7 @@ export default function FilterRail({
             ))}
           </div>
           <select
+            aria-label="Date range"
             className="rv-select"
             value={filters.dateRange}
             onChange={(e) =>

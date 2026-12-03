@@ -122,6 +122,7 @@ function LayoutContent() {
                         <input
                           type="text"
                           name="username"
+                          aria-label="Chess.com username"
                           placeholder="Enter Chess.com username"
                         />
                         <button type="submit" disabled={validatingChessCom}>

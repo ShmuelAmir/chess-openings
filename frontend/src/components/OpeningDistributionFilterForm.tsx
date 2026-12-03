@@ -121,8 +121,8 @@ function OpeningDistributionFilterForm({
 
   return (
     <form onSubmit={handleSubmit}>
-      <div className="date-range-section">
-        <label className="section-label">Date Range</label>
+      <fieldset className="date-range-section">
+        <legend className="section-label">Date Range</legend>
 
         <div className="quick-select">
           <button
@@ -166,6 +166,7 @@ function OpeningDistributionFilterForm({
           <div className="date-picker">
             <span className="date-label">From</span>
             <select
+              aria-label="From month"
               value={fromMonth}
               onChange={(e) => {
                 setFromMonth(Number(e.target.value));
@@ -180,6 +181,7 @@ function OpeningDistributionFilterForm({
               ))}
             </select>
             <select
+              aria-label="From year"
               value={fromYear}
               onChange={(e) => {
                 setFromYear(Number(e.target.value));
@@ -200,6 +202,7 @@ function OpeningDistributionFilterForm({
           <div className="date-picker">
             <span className="date-label">To</span>
             <select
+              aria-label="To month"
               value={toMonth}
               onChange={(e) => {
                 setToMonth(Number(e.target.value));
@@ -214,6 +217,7 @@ function OpeningDistributionFilterForm({
               ))}
             </select>
             <select
+              aria-label="To year"
               value={toYear}
               onChange={(e) => {
                 setToYear(Number(e.target.value));
@@ -233,11 +237,11 @@ function OpeningDistributionFilterForm({
         {!isValidRange && (
           <p className="error-text">End date must be after start date</p>
         )}
-      </div>
+      </fieldset>
 
       <div className="form-row">
-        <div className="form-group" style={{ flex: 1 }}>
-          <label>Time Controls</label>
+        <fieldset className="form-group" style={{ flex: 1 }}>
+          <legend>Time Controls</legend>
           <div className="time-controls-row">
             {(
               [
@@ -270,12 +274,12 @@ function OpeningDistributionFilterForm({
               Select All
             </button>
           )}
-        </div>
+        </fieldset>
       </div>
 
       <div className="form-row">
-        <div className="form-group" style={{ flex: 1 }}>
-          <label>Play As</label>
+        <fieldset className="form-group" style={{ flex: 1 }}>
+          <legend>Play As</legend>
           <div className="color-filter-row">
             {(
               [
@@ -299,7 +303,7 @@ function OpeningDistributionFilterForm({
               </button>
             ))}
           </div>
-        </div>
+        </fieldset>
       </div>
 
       <div className="form-row">

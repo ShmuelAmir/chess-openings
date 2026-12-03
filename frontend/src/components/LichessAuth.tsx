@@ -71,6 +71,9 @@ function LichessAuth({ user, onLogin, onLogout }: LichessAuthProps) {
     setLoading(true);
     try {
       const response = await fetch("/api/auth/lichess");
+      if (!response.ok) {
+        throw new Error(`Sign-in did not start (HTTP ${response.status})`);
+      }
       const data: unknown = await response.json();
       if (!isAuthStart(data)) throw new Error("No sign-in URL in the response");
       // Checked against the callback's, so a forged callback is refused

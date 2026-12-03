@@ -192,7 +192,20 @@ select:focus {
   min-width: 150px;
 }
 
-.form-group label {
+/* A fieldset groups pill buttons under a legend; drop its default frame */
+fieldset.form-group,
+fieldset.date-range-section {
+  border: 0;
+  margin-top: 0;
+  margin-inline: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.form-group label,
+.form-group legend {
+  padding: 0;
+
   display: block;
   margin-bottom: 0.5rem;
   color: #aaa;
@@ -300,6 +313,7 @@ select:focus {
 
 .date-range-section .section-label {
   display: block;
+  padding: 0;
   margin-bottom: 0.75rem;
   color: #aaa;
   font-size: 0.9rem;

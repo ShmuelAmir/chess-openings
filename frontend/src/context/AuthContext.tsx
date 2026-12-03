@@ -57,13 +57,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!lichessToken || sampleAccount) return;
+    // Set by the cleanup once the token changes, so an answer for the old
+    // token neither sets its user nor signs the new one out
+    let stale = false;
     const fetchLichessUser = async () => {
       try {
         const response = await fetch("/api/lichess/me", {
           headers: { Authorization: `Bearer ${lichessToken}` },
         });
+        if (stale) return;
         if (response.ok) {
           const user: unknown = await response.json();
+          if (stale) return;
           if (!hasStrings(user, "id", "username")) {
             throw new Error("Lichess sent an account without id and username");
           }
@@ -76,6 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
     void fetchLichessUser();
+    return () => {
+      stale = true;
+    };
   }, [lichessToken, sampleAccount, handleLogout]);
 
   // Stable, so LichessAuth's OAuth callback effect runs once

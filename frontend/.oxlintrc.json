@@ -5,8 +5,10 @@
   // TypeScript JS API, which TypeScript 7 doesn't ship; oxlint's run on
   // typescript-go (docs/adr/0003-frontend-lint-oxlint.md).
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "react"],
-  "jsPlugins": ["./lint/expectPlugin.ts"],
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
+  // react-doctor's rules come in one at a time, each for a real hit in its
+  // audit (issue #128, docs/adr/0004-react-doctor-rules-through-oxlint.md)
+  "jsPlugins": ["./lint/expectPlugin.ts", "oxlint-plugin-react-doctor"],
   "categories": { "correctness": "error" },
   "options": {
     "typeAware": true,
@@ -42,7 +44,20 @@
     "typescript/consistent-type-imports": "error",
     "typescript/consistent-type-definitions": ["error", "type"],
     "react/rules-of-hooks": "error",
-    "react/exhaustive-deps": ["error", { "additionalHooks": "^useDisposable$" }]
+    "react/exhaustive-deps": [
+      "error",
+      { "additionalHooks": "^useDisposable$" }
+    ],
+    // An effect re-run can resolve before the run it replaced, which then
+    // writes stale state: a user fetched for a token that's gone
+    "react-doctor/no-set-state-after-await-in-effect": "error",
+    // fetch() resolves on a 4xx or 5xx, so an unchecked body read takes the
+    // error payload for the answer
+    "react-doctor/no-fetch-response-used-without-status-check": "error",
+    // Catch the unnamed <select>s and placeholder-only inputs that
+    // jsx-a11y's own rules let through
+    "react-doctor/control-has-associated-label": "error",
+    "react-doctor/no-placeholder-only-field": "error"
   },
   "overrides": [
     {

@@ -40,12 +40,22 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (!lichessToken) return;
+    // Set by the cleanup once the token changes, so the old token's studies
+    // don't land after the new one's
+    let stale = false;
     fetch("/api/not-repertoire", {
       headers: { Authorization: `Bearer ${lichessToken}` },
     })
       .then(readStudies)
-      .then(setStudies)
-      .catch((err: unknown) => setError(errorMessage(err)));
+      .then((loaded) => {
+        if (!stale) setStudies(loaded);
+      })
+      .catch((err: unknown) => {
+        if (!stale) setError(errorMessage(err));
+      });
+    return () => {
+      stale = true;
+    };
   }, [lichessToken]);
 
   const toggle = async (id: string) => {
