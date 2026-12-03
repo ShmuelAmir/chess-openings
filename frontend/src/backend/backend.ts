@@ -1,7 +1,9 @@
-// The frontend backend seam: the `Backend` both adapters implement, and the
-// API's JSON as it is today, field names included. Nothing checks a response
-// at runtime, so a change to the API's shape updates these types and the API
-// contract test in the same PR (coding standard 4).
+// The frontend's two seams to the backend server, `LichessBackend` and
+// `Backend`, which an HTTP and a memory adapter each implement, and every API
+// type the frontend reads: the API's JSON as it is today, field names
+// included. Nothing checks a response at runtime, so a change to the API's
+// shape updates these types and the API contract test in the same PR
+// (coding standard 4).
 
 /** Chess.com has only these. */
 export type TimeClass = "bullet" | "blitz" | "rapid" | "daily";
@@ -150,9 +152,60 @@ export type DrillAttemptRecorded = {
   recorded: true;
 };
 
+export type ColorFilter = Color | "both";
+
 /**
- * The backend calls for one account. Each rejects with an Error whose message
- * is fit to show the user.
+ * The Opening Distribution's Game Filters. The months bound the range; the
+ * timestamps, when set, narrow it to exact moments.
+ */
+export type OpeningDistributionFilters = {
+  fromYear: number;
+  fromMonth: number;
+  toYear: number;
+  toMonth: number;
+  fromTimestamp: UnixTime | null;
+  toTimestamp: UnixTime | null;
+  timeClasses: TimeClass[];
+  colorFilter: ColorFilter;
+  ratedOnly: boolean;
+};
+
+export type OpeningDistributionRow = {
+  opening: string;
+  games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  /** Wins as a percentage of won, drawn and lost games, to 0.1; 0 with none */
+  win_rate: number;
+};
+
+export type OpeningCategory = {
+  category: string;
+  count: number;
+};
+
+/** Each name in `top_opening_names` is a key holding that month's game count. */
+export type OpeningTrendMonth = {
+  /** "YYYY-MM", in UTC. */
+  month: string;
+  [opening: string]: string | number;
+};
+
+export type OpeningDistribution = {
+  total_games: number;
+  unique_openings: number;
+  /** Most played first. */
+  top_openings: OpeningDistributionRow[];
+  categories: OpeningCategory[];
+  trends: OpeningTrendMonth[];
+  top_opening_names: string[];
+};
+
+/**
+ * The backend calls for one account: a Lichess token and a Chess.com
+ * username. Each rejects with an Error whose message is fit to show the user,
+ * a `TokenRefused` when Lichess refused the token.
  */
 export type Backend = {
   readSyncState: () => Promise<SyncState>;
@@ -161,6 +214,69 @@ export type Backend = {
   /** A Practice session's queue. */
   loadPracticeQueue: (filters: GameFilters) => Promise<RecallGap[]>;
   recordDrillAttempt: (attempt: DrillAttempt) => Promise<DrillAttemptRecorded>;
+  loadOpeningDistribution: (
+    filters: OpeningDistributionFilters,
+  ) => Promise<OpeningDistribution>;
 };
 
 export type BackendCall = keyof Backend;
+
+/** Only the fields the app reads; Lichess sends more. */
+export type LichessUser = {
+  id: string;
+  username: string;
+};
+
+/** A Lichess Study the user owns, as the Settings page lists it. */
+export type OwnedStudy = {
+  id: string;
+  name: string;
+  /** As the Recall view shows it. */
+  opening_name: string;
+  /** Marked "not repertoire". */
+  excluded: boolean;
+};
+
+/** The not-repertoire list, to a GET and a PUT alike. */
+export type NotRepertoireView = {
+  studies: OwnedStudy[];
+};
+
+/** A Chess.com username the server found on Chess.com. */
+export type ChessComAccount = {
+  username: string;
+  valid: true;
+};
+
+/** Where the Lichess sign-in starts, and the state its callback must echo. */
+export type LichessAuthStart = {
+  auth_url: string;
+  state: string;
+};
+
+/** Only the field the app reads; Lichess sends more. */
+export type LichessToken = {
+  access_token: string;
+};
+
+/**
+ * The calls that need only the Lichess token. Each rejects with an Error whose
+ * message is fit to show the user, a `TokenRefused` when Lichess refused the
+ * token.
+ */
+export type LichessBackend = {
+  me: () => Promise<LichessUser>;
+  /** Every Study the user owns, each marked whether it is "not repertoire". */
+  notRepertoire: () => Promise<OwnedStudy[]>;
+  /** Marks exactly these Studies "not repertoire"; answers the new list. */
+  setNotRepertoire: (excluded: string[]) => Promise<OwnedStudy[]>;
+  /** Resolves only if Chess.com has the account. */
+  validateChessCom: (username: string) => Promise<ChessComAccount>;
+};
+
+export type LichessBackendCall = keyof LichessBackend;
+
+/** Lichess refused the token: it has expired or been revoked. */
+export class TokenRefused extends Error {
+  override name = "TokenRefused";
+}

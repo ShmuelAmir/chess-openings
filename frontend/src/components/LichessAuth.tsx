@@ -1,17 +1,13 @@
 import { useState, useEffect } from "react";
+import type {
+  LichessAuthStart,
+  LichessToken,
+  LichessUser,
+} from "../backend/backend";
 import { hasStrings } from "../json";
-import type { LichessUser } from "../lichessUser";
 
-type LichessAuthStart = {
-  auth_url: string;
-  state: string;
-};
-
-/** Only the field the app reads; Lichess sends more. */
-type LichessToken = {
-  access_token: string;
-};
-
+// The OAuth calls are the last outside the HTTP adapters; the User module
+// moves them behind a seam
 const isAuthStart = (value: unknown): value is LichessAuthStart =>
   hasStrings(value, "auth_url", "state");
 const isToken = (value: unknown): value is LichessToken =>

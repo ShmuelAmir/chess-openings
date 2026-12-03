@@ -2,18 +2,29 @@ import {
   createContext,
   useCallback,
   useContext,
+  useMemo,
   useState,
   useEffect,
   type ReactNode,
 } from "react";
-import { failedResponseMessage } from "../apiError";
+import {
+  TokenRefused,
+  type Backend,
+  type LichessBackend,
+  type LichessUser,
+} from "../backend/backend";
+import {
+  createHttpBackend,
+  createHttpLichessBackend,
+} from "../backend/httpBackend";
 import { errorMessage } from "../errorMessage";
-import { hasStrings } from "../json";
-import type { LichessUser } from "../lichessUser";
 import { useSampleAccount } from "./SampleAccountContext";
 
 export type AuthContextValue = {
-  lichessToken: string | null;
+  /** Null until signed in to Lichess. */
+  lichessBackend: LichessBackend | null;
+  /** Null until signed in to Lichess, with a Chess.com username saved. */
+  backend: Backend | null;
   lichessUser: LichessUser | null;
   chessComUsername: string;
   /** Signed in to Lichess, with a Chess.com username saved */
@@ -29,12 +40,17 @@ export type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Checks a Chess.com username before the Lichess sign-in, which needs no token
+const signedOutLichessBackend = createHttpLichessBackend({
+  lichessToken: null,
+});
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // The sample mode is signed in as the sample account for good. Its token
-  // is never sent: SyncProvider uses the sample account's own backend
+  // The sample mode is signed in as the sample account for good, and talks
+  // only to its memory adapters: it has no Lichess token
   const sampleAccount = useSampleAccount();
   const [lichessToken, setLichessToken] = useState<string | null>(
-    sampleAccount ? "sample" : localStorage.getItem("lichess_token"),
+    sampleAccount ? null : localStorage.getItem("lichess_token"),
   );
   const [lichessUser, setLichessUser] = useState<LichessUser | null>(
     sampleAccount?.lichessUser ?? null,
@@ -47,6 +63,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [chessComError, setChessComError] = useState<string | null>(null);
   const [validatingChessCom, setValidatingChessCom] = useState(false);
 
+  // Stable while the token and username are, so SyncProvider keeps its client
+  const lichessBackend = useMemo(
+    () =>
+      sampleAccount?.lichessBackend ??
+      (lichessToken ? createHttpLichessBackend({ lichessToken }) : null),
+    [sampleAccount, lichessToken],
+  );
+  const backend = useMemo(() => {
+    if (sampleAccount) return sampleAccount.backend;
+    if (!lichessToken || !chessComUsername) return null;
+    return createHttpBackend({ lichessToken, chessComUsername });
+  }, [sampleAccount, lichessToken, chessComUsername]);
+
   // Signing out of the sample account would leave nothing to sign in to
   const handleLogout = useCallback(() => {
     if (sampleAccount) return;
@@ -56,35 +85,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [sampleAccount]);
 
   useEffect(() => {
-    if (!lichessToken || sampleAccount) return;
+    if (!lichessBackend) return;
     // Set by the cleanup once the token changes, so an answer for the old
     // token neither sets its user nor signs the new one out
     let stale = false;
-    const fetchLichessUser = async () => {
-      try {
-        const response = await fetch("/api/lichess/me", {
-          headers: { Authorization: `Bearer ${lichessToken}` },
-        });
+    lichessBackend.me().then(
+      (user) => {
+        if (!stale) setLichessUser(user);
+      },
+      (err: unknown) => {
         if (stale) return;
-        if (response.ok) {
-          const user: unknown = await response.json();
-          if (stale) return;
-          if (!hasStrings(user, "id", "username")) {
-            throw new Error("Lichess sent an account without id and username");
-          }
-          setLichessUser({ id: user.id, username: user.username });
-        } else {
-          handleLogout();
-        }
-      } catch (err) {
-        console.error("Failed to fetch Lichess user:", err);
-      }
-    };
-    void fetchLichessUser();
+        if (err instanceof TokenRefused) handleLogout();
+        else console.error("Failed to fetch Lichess user:", err);
+      },
+    );
     return () => {
       stale = true;
     };
-  }, [lichessToken, sampleAccount, handleLogout]);
+  }, [lichessBackend, handleLogout]);
 
   // Stable, so LichessAuth's OAuth callback effect runs once
   const handleLogin = useCallback((token: string) => {
@@ -98,17 +116,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setChessComError(null);
     setValidatingChessCom(true);
     try {
-      const response = await fetch(
-        `/api/chess-com/validate/${encodeURIComponent(username)}`,
+      await (lichessBackend ?? signedOutLichessBackend).validateChessCom(
+        username,
       );
-      if (!response.ok) {
-        setChessComError(
-          await failedResponseMessage(response, {
-            failure: `Could not verify '${username}' on Chess.com`,
-          }),
-        );
-        return false;
-      }
       localStorage.setItem("chess_com_username", username);
       setChessComUsername(username);
       return true;
@@ -127,10 +137,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setChessComError(null);
   };
 
-  const isConnected = Boolean(lichessToken && lichessUser && chessComUsername);
+  const isConnected = Boolean(
+    lichessBackend && lichessUser && chessComUsername,
+  );
 
   const value: AuthContextValue = {
-    lichessToken,
+    lichessBackend,
+    backend,
     lichessUser,
     chessComUsername,
     isConnected,

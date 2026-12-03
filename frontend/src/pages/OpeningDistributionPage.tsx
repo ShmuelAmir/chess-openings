@@ -1,19 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useAuth } from "../context/AuthContext";
+import type {
+  OpeningDistribution,
+  OpeningDistributionFilters,
+} from "../backend/backend";
 import { useSync } from "../context/SyncContext";
 import { errorMessage } from "../errorMessage";
 import OpeningDistributionFilterForm from "../components/OpeningDistributionFilterForm";
 import OpeningCharts from "../components/OpeningCharts";
-import {
-  defaultOpeningDistributionFilters,
-  loadOpeningDistribution,
-  type OpeningDistribution,
-  type OpeningDistributionFilters,
-} from "../openingDistribution/openingDistribution";
+import { defaultOpeningDistributionFilters } from "../openingDistribution/openingDistribution";
 
 export default function OpeningDistributionPage() {
-  const { chessComUsername } = useAuth();
-  const { cachedGames } = useSync();
+  const { backend, cachedGames } = useSync();
 
   const [data, setData] = useState<OpeningDistribution | null>(null);
   const [loading, setLoading] = useState(false);
@@ -23,7 +20,7 @@ export default function OpeningDistributionPage() {
 
   const loadStats = useCallback(
     async (filters: OpeningDistributionFilters | null = null) => {
-      if (!chessComUsername) return;
+      if (!backend) return;
 
       setLoading(true);
       setError(null);
@@ -31,7 +28,7 @@ export default function OpeningDistributionPage() {
       try {
         const shownFilters =
           filters || activeFilters || defaultOpeningDistributionFilters();
-        setData(await loadOpeningDistribution(chessComUsername, shownFilters));
+        setData(await backend.loadOpeningDistribution(shownFilters));
         setActiveFilters(shownFilters);
       } catch (err) {
         setError(errorMessage(err));
@@ -39,7 +36,7 @@ export default function OpeningDistributionPage() {
         setLoading(false);
       }
     },
-    [chessComUsername, activeFilters],
+    [backend, activeFilters],
   );
 
   // Auto-load once, when there are cached games and nothing loaded yet.

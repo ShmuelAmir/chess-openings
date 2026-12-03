@@ -19,6 +19,7 @@ import {
 import type {
   DrillAttempt,
   GameFilters,
+  OpeningDistributionFilters,
   RecallGap,
   RecallView,
 } from "../backend/backend";
@@ -143,6 +144,130 @@ describe("sample account", () => {
         expect(failed).toMatchObject({ wrongMove: san });
       }
     }
+  });
+});
+
+describe("sample account's Lichess calls", () => {
+  it("is signed in as the sample user, and finds any Chess.com username", async () => {
+    const { lichessBackend, lichessUser } = createSampleAccount();
+
+    expect(await lichessBackend.me()).toEqual(lichessUser);
+    expect(await lichessBackend.validateChessCom("anyone")).toEqual({
+      username: "anyone",
+      valid: true,
+    });
+  });
+
+  it("marks owned Studies not repertoire, and keeps the mark", async () => {
+    const { lichessBackend } = createSampleAccount();
+    const owned = await lichessBackend.notRepertoire();
+    expect(owned.length).toBeGreaterThan(1);
+    expect(owned.every((study) => !study.excluded)).toBe(true);
+    const [first, second] = owned.map((study) => study.id);
+
+    const saved = await lichessBackend.setNotRepertoire([
+      String(first),
+      "not-owned",
+    ]);
+    const excludedIds = (studies: typeof owned) =>
+      studies.filter((study) => study.excluded).map((study) => study.id);
+
+    expect(excludedIds(saved)).toEqual([first]);
+    expect(await lichessBackend.notRepertoire()).toEqual(saved);
+
+    await lichessBackend.setNotRepertoire([String(second)]);
+    expect(excludedIds(await lichessBackend.notRepertoire())).toEqual([second]);
+  });
+});
+
+describe("sample account's Opening Distribution", () => {
+  const YEAR: OpeningDistributionFilters = {
+    fromYear: 2025,
+    fromMonth: 10,
+    toYear: 2026,
+    toMonth: 10,
+    fromTimestamp: null,
+    toTimestamp: null,
+    timeClasses: [],
+    colorFilter: "both",
+    ratedOnly: false,
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const load = (filters: Partial<OpeningDistributionFilters>) =>
+    createSampleAccount().backend.loadOpeningDistribution({
+      ...YEAR,
+      ...filters,
+    });
+
+  it("counts a year of games by opening, most played first", async () => {
+    const year = await load({});
+
+    expect(year.total_games).toBeGreaterThan(300);
+    expect(year.unique_openings).toBe(year.top_openings.length);
+    const counts = year.top_openings.map((row) => row.games);
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
+    expect(counts.reduce((sum, n) => sum + n, 0)).toBe(year.total_games);
+    expect(
+      year.categories.reduce((sum, category) => sum + category.count, 0),
+    ).toBe(year.total_games);
+    for (const row of year.top_openings) {
+      expect(row.wins + row.draws + row.losses).toBe(row.games);
+    }
+  });
+
+  it("charts the five most played openings month by month", async () => {
+    const year = await load({});
+
+    expect(year.top_opening_names).toEqual(
+      year.top_openings.slice(0, 5).map((row) => row.opening),
+    );
+    expect(year.trends.map((month) => month.month)).toEqual([
+      "2025-10",
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+    ]);
+  });
+
+  it("narrows to the user's color, rated games, time classes and moments", async () => {
+    const year = await load({});
+    const white = await load({ colorFilter: "white" });
+    const black = await load({ colorFilter: "black" });
+    const rated = await load({ ratedOnly: true });
+    const blitz = await load({ timeClasses: ["blitz"] });
+    const week = await load({
+      fromYear: 2026,
+      fromMonth: 10,
+      fromTimestamp: Date.parse("2026-10-02T12:00:00Z") / 1000,
+      toTimestamp: NOW.getTime() / 1000,
+    });
+
+    expect(white.total_games + black.total_games).toBe(year.total_games);
+    expect(white.total_games).toBeGreaterThan(0);
+    expect(rated.total_games).toBeGreaterThan(0);
+    expect(rated.total_games).toBeLessThan(year.total_games);
+    expect(blitz.total_games).toBeGreaterThan(0);
+    expect(blitz.total_games).toBeLessThan(year.total_games);
+    expect(week.total_games).toBeGreaterThan(0);
+    expect(week.total_games).toBeLessThan(20);
   });
 });
 

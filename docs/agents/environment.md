@@ -24,11 +24,11 @@ CI (`.github/workflows/ci.yml`) runs `make -k test lint` on Python 3.11 and Node
 
 ## Looking at a UI change
 
-`make screenshot OUT=/abs/path/shot.png` saves a PNG of the sample-mode Recall page: no Lichess sign-in, no backend. Add `PAGE=/openings` or `PAGE=/settings` for another page; those two still call the backend server, so in sample mode they show a load error. It serves on a free port, so it runs beside `make dev-sample` (port 5174) and other worktrees, and stops the server afterwards. Playwright is pinned in `scripts/screenshot.sh`, and its Chromium is cached per user, so nothing is installed into the repo.
+`make screenshot OUT=/abs/path/shot.png` saves a PNG of the sample-mode Recall page: no Lichess sign-in, no backend. Add `PAGE=/openings` or `PAGE=/settings` for another page; every page runs on the sample account's data. It serves on a free port, so it runs beside `make dev-sample` (port 5174) and other worktrees, and stops the server afterwards. Playwright is pinned in `scripts/screenshot.sh`, and its Chromium is cached per user, so nothing is installed into the repo.
 
 ## Where things live
 
-- **Frontend domain types and the API contract:** `frontend/src/backend/backend.ts` (the `Backend` interface and the types it takes and returns). Both adapters, `httpBackend.ts` and `memoryBackend.ts`, sit beside it. A change to an API response updates these types and the backend's contract test in the same PR (`CODING_STANDARDS.md`).
-- **Frontend tests:** `src/**/*.test.ts`, run in Node with no DOM. Behaviour is tested at the `Backend` seam over the in-memory adapter, not through components (`docs/architecture.md`, "Frontend backend seam").
+- **Frontend domain types and the API contract:** `frontend/src/backend/backend.ts` (the `Backend` and `LichessBackend` seams and every API type they take and return). Their adapters, `httpBackend.ts` (both HTTP ones) and `memoryAdapter.ts` (the generic memory one), sit beside it. A change to an API response updates these types and the backend's contract test in the same PR (`CODING_STANDARDS.md`).
+- **Frontend tests:** `src/**/*.test.ts`, run in Node with no DOM. Behaviour is tested at the `Backend` and `LichessBackend` seams over the memory adapters, and the HTTP adapters over a stubbed `fetch`, not through components (`docs/architecture.md`, "Frontend backend seam").
 - **Sample data:** `frontend/src/sample/sampleAccount.ts`.
 - **Backend layers and data flows:** `docs/architecture.md`.

@@ -7,9 +7,7 @@ import {
 } from "react";
 import { useDisposable } from "../useDisposable";
 import { useAuth } from "./AuthContext";
-import { useSampleAccount } from "./SampleAccountContext";
 import type { Backend, SyncResult, SyncState } from "../backend/backend";
-import { createHttpBackend } from "../backend/httpBackend";
 import {
   createSyncClient,
   type SyncClient,
@@ -45,17 +43,13 @@ const NO_ACCOUNT: Account = { backend: null, client: null };
 
 /** New ones when the account changes. */
 export function SyncProvider({ children }: { children: ReactNode }) {
-  const { lichessToken, chessComUsername } = useAuth();
-  const sampleAccount = useSampleAccount();
+  const { backend } = useAuth();
   const owned = useDisposable(() => {
-    if (!lichessToken || !chessComUsername) return null;
-    const backend =
-      sampleAccount?.backend ??
-      createHttpBackend({ lichessToken, chessComUsername });
+    if (!backend) return null;
     const client = createSyncClient(backend);
     const account: Account = { backend, client };
     return { account, dispose: client.dispose };
-  }, [lichessToken, chessComUsername, sampleAccount]);
+  }, [backend]);
 
   return (
     <SyncContext.Provider value={owned?.account ?? NO_ACCOUNT}>
