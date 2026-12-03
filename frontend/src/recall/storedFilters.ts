@@ -15,7 +15,7 @@ export const DEFAULT_FILTERS: GameFilters = {
   timeClasses: ["blitz", "rapid"],
   dateRange: "3months",
   ratedOnly: true,
-  studies: [], // nothing selected means all studies
+  studies: [],
 };
 
 const isStringList = (value: unknown): value is string[] =>
@@ -29,7 +29,7 @@ const isTimeClassList = (value: unknown): value is TimeClass[] =>
 const isDateRange = (value: unknown): value is DateRange =>
   DATE_RANGES.some((range) => range.id === value);
 
-/** The Game Filters remembered in this browser; defaults for anything missing or invalid. */
+/** Defaults for anything missing or invalid. */
 export function loadFilters(): GameFilters {
   let parsed: unknown;
   try {
@@ -59,7 +59,7 @@ export function loadFilters(): GameFilters {
   };
 }
 
-/** Remember the Game Filters in this browser; a storage failure only loses the memory. */
+/** A storage failure only loses the memory. */
 export function saveFilters(filters: GameFilters): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(filters));

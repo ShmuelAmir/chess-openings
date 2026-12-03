@@ -1,7 +1,4 @@
-/**
- * The signed-in Lichess account, as `/api/lichess/me` passes on Lichess's
- * account JSON. Only the fields the app reads are listed; Lichess sends more.
- */
+/** Only the fields the app reads; Lichess sends more. */
 export type LichessUser = {
   id: string;
   username: string;

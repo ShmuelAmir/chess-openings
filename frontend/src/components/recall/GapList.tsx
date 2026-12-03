@@ -29,7 +29,6 @@ type GapListProps = {
   onOpenProgress: (() => void) | null;
 };
 
-/** The ranked Recall Gaps, with the list header and totals strip. */
 export default function GapList({
   gaps,
   closedCount,

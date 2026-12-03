@@ -4,11 +4,6 @@ import DrillBoard from "./DrillBoard";
 
 const BOARD_WIDTH = 306;
 
-/**
- * A practice session: drills the due Open Recall Gaps one after another, in
- * ranking order, until nothing is due or the user stops. `session` is the
- * recall view's practice session.
- */
 type PracticeSessionProps = {
   session: ShownSession;
   onFinished: (attempt: DrillAttempt) => void;

@@ -1,19 +1,23 @@
-import type { RecallGapStatus, SyncResult } from "../../backend/backend";
+import type {
+  RecallGapStatus,
+  SyncResult,
+  UnixTime,
+} from "../../backend/backend";
 
-/** SAN moves as a numbered line: ["e4", "c5", "Nf3"] -> "1.e4 c5 2.Nf3". */
+/** ["e4", "c5", "Nf3"] -> "1.e4 c5 2.Nf3". */
 export function formatLine(moves: readonly string[]): string {
   return moves
     .map((san, i) => (i % 2 === 0 ? `${i / 2 + 1}.${san}` : san))
     .join(" ");
 }
 
-/** A Unix timestamp as a local YYYY-MM-DD date. */
-export function formatDate(ts: number): string {
+/** Local YYYY-MM-DD. */
+export function formatDate(ts: UnixTime): string {
   return new Date(ts * 1000).toLocaleDateString("en-CA");
 }
 
-/** A Unix timestamp as how long ago it was: "just now", "12 min ago", "3 h ago". */
-export function formatAgo(ts: number): string {
+/** "just now", "12 min ago", "3 h ago", then a date. */
+export function formatAgo(ts: UnixTime): string {
   const minutes = Math.floor((Date.now() / 1000 - ts) / 60);
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes} min ago`;
@@ -21,10 +25,7 @@ export function formatAgo(ts: number): string {
   return `on ${formatDate(ts)}`;
 }
 
-/**
- * What a Sync changed, leaving out zero counts:
- * "+4 games · 1 new gap · 1 closed · 1 reopened", or null if nothing did.
- */
+/** "+4 games · 1 new gap · 1 closed · 1 reopened" without zero counts; null if nothing changed. */
 export function formatSyncChanges(result: SyncResult | null): string | null {
   if (!result) return null;
   const plural = (n: number, word: string) =>
@@ -38,15 +39,12 @@ export function formatSyncChanges(result: SyncResult | null): string | null {
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-/** A Miss Rate (a share, or null without games) as a percentage: "31%" or "–". */
+/** "31%", or "–" for null. */
 export function formatMissRate(rate: number | null): string {
   return rate === null ? "–" : `${Math.round(rate * 100)}%`;
 }
 
-/**
- * A trend's plotted points split into runs of consecutive months that have a
- * Miss Rate (a point's `y` is null without one), each drawn as its own line.
- */
+/** Runs of consecutive points with a `y`, each drawn as its own line. */
 export function missRateRuns<P extends { y: number | null }>(
   points: readonly P[],
 ): [P, ...P[]][] {
@@ -65,7 +63,6 @@ export function missRateRuns<P extends { y: number | null }>(
   return runs;
 }
 
-/** A Recall Gap's status: its progress toward closing, or when it closed. */
 export function formatStatus(gap: RecallGapStatus): string {
   return gap.status === "closed"
     ? `Closed ${formatDate(gap.closed_at)}`

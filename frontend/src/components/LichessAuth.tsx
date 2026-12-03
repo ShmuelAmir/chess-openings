@@ -2,16 +2,12 @@ import { useState, useEffect } from "react";
 import { hasStrings } from "../json";
 import type { LichessUser } from "../lichessUser";
 
-/** Where to send the user to sign in, as `/api/auth/lichess` returns it. */
 type LichessAuthStart = {
   auth_url: string;
   state: string;
 };
 
-/**
- * Lichess's OAuth token JSON, which `/api/auth/callback` passes on. Only the
- * field the app reads is listed; Lichess sends more.
- */
+/** Only the field the app reads; Lichess sends more. */
 type LichessToken = {
   access_token: string;
 };
@@ -27,7 +23,6 @@ type LichessAuthProps = {
   onLogout: () => void;
 };
 
-/** Trade the OAuth callback's code for a Lichess token, and sign in with it. */
 async function exchangeToken(
   code: string,
   state: string,
@@ -52,8 +47,6 @@ async function exchangeToken(
       const data: unknown = await response.json();
       if (!isToken(data)) throw new Error("No access token in the response");
       onLogin(data.access_token);
-
-      // Clean URL
       window.history.replaceState({}, "", "/");
     }
   } catch (err) {
@@ -64,7 +57,6 @@ async function exchangeToken(
 function LichessAuth({ user, onLogin, onLogout }: LichessAuthProps) {
   const [loading, setLoading] = useState(false);
 
-  // Handle OAuth callback
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
@@ -81,11 +73,8 @@ function LichessAuth({ user, onLogin, onLogout }: LichessAuthProps) {
       const response = await fetch("/api/auth/lichess");
       const data: unknown = await response.json();
       if (!isAuthStart(data)) throw new Error("No sign-in URL in the response");
-
-      // Store state for verification
+      // Checked against the callback's, so a forged callback is refused
       sessionStorage.setItem("lichess_oauth_state", data.state);
-
-      // Redirect to Lichess
       window.location.href = data.auth_url;
     } catch (err) {
       console.error("Failed to start auth:", err);
