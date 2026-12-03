@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from "react";
-import type { TimeClass } from "../backend/backend";
+import type {
+  ColorFilter,
+  OpeningDistributionFilters,
+  TimeClass,
+} from "../backend/backend";
 import { entries } from "../entries";
-import {
-  lastWeekRange,
-  type ColorFilter,
-  type OpeningDistributionFilters,
-} from "../openingDistribution/openingDistribution";
+import { lastWeekRange } from "../openingDistribution/openingDistribution";
 
 type OpeningDistributionFilterFormProps = {
   onApply: (filters: OpeningDistributionFilters) => void;

@@ -1,62 +1,47 @@
 import { useState, useEffect } from "react";
-import { failedResponseMessage } from "../apiError";
+import type { LichessBackend, OwnedStudy } from "../backend/backend";
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../errorMessage";
-import { backendJson } from "../json";
 import "../components/recall/recall.css";
 
-type OwnedStudy = {
-  id: string;
-  name: string;
-  /** As the Recall view shows it. */
-  opening_name: string;
-  /** Marked "not repertoire". */
-  excluded: boolean;
-};
-
-/** To a GET and a PUT alike. */
-type NotRepertoireView = {
-  studies: OwnedStudy[];
-};
-
-async function readStudies(response: Response): Promise<OwnedStudy[]> {
-  if (!response.ok) {
-    throw new Error(
-      await failedResponseMessage(response, {
-        failure: "Could not load your studies",
-        callsLichess: true,
-      }),
-    );
-  }
-  return (await backendJson<NotRepertoireView>(response)).studies;
+/** Remounted for each Lichess user, so one user's Studies never show for another. */
+export default function SettingsPage() {
+  const { lichessBackend, lichessUser } = useAuth();
+  // The layout shows pages only once connected
+  if (!lichessBackend || !lichessUser) return null;
+  return (
+    <NotRepertoireSettings
+      key={lichessUser.id}
+      lichessBackend={lichessBackend}
+    />
+  );
 }
 
-export default function SettingsPage() {
-  const { lichessToken } = useAuth();
+type NotRepertoireSettingsProps = {
+  lichessBackend: LichessBackend;
+};
 
+function NotRepertoireSettings({ lichessBackend }: NotRepertoireSettingsProps) {
   const [studies, setStudies] = useState<OwnedStudy[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!lichessToken) return;
     // Set by the cleanup once the token changes, so the old token's studies
     // don't land after the new one's
     let stale = false;
-    fetch("/api/not-repertoire", {
-      headers: { Authorization: `Bearer ${lichessToken}` },
-    })
-      .then(readStudies)
-      .then((loaded) => {
+    lichessBackend.notRepertoire().then(
+      (loaded) => {
         if (!stale) setStudies(loaded);
-      })
-      .catch((err: unknown) => {
+      },
+      (err: unknown) => {
         if (!stale) setError(errorMessage(err));
-      });
+      },
+    );
     return () => {
       stale = true;
     };
-  }, [lichessToken]);
+  }, [lichessBackend]);
 
   const toggle = async (id: string) => {
     // The switches show only once the studies are loaded
@@ -68,15 +53,7 @@ export default function SettingsPage() {
     setSaving(true);
     setError(null);
     try {
-      const response = await fetch("/api/not-repertoire", {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${lichessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ excluded }),
-      });
-      setStudies(await readStudies(response));
+      setStudies(await lichessBackend.setNotRepertoire(excluded));
     } catch (err) {
       setError(errorMessage(err));
     } finally {

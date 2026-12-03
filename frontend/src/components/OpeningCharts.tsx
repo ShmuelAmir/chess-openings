@@ -19,7 +19,7 @@ import type {
   OpeningDistribution,
   OpeningDistributionRow,
   OpeningTrendMonth,
-} from "../openingDistribution/openingDistribution";
+} from "../backend/backend";
 
 const COLORS = [
   "#81b64c",

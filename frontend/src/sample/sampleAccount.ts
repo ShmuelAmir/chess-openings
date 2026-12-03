@@ -1,9 +1,15 @@
 import { Chess } from "chess.js";
 import type {
   Backend,
+  Color,
   DateRange,
   GameFilters,
   GapGame,
+  LichessBackend,
+  LichessUser,
+  OpeningDistribution,
+  OpeningDistributionFilters,
+  OwnedStudy,
   PositionKey,
   RecallGap,
   RecallGapFields,
@@ -16,16 +22,20 @@ import type {
   TrendMonth,
   UnixTime,
 } from "../backend/backend";
-import { createMemoryBackend } from "../backend/memoryBackend";
-import type { LichessUser } from "../lichessUser";
+import {
+  createMemoryBackend,
+  createMemoryLichessBackend,
+} from "../backend/memoryAdapter";
 
 /*
  * The sample account: made-up Studies, Recall Gaps and a year of games,
- * answered by the in-memory backend so the real frontend runs without a
- * Lichess sign-in (`npm run dev:sample`). It follows the backend's rules
- * where the Recall page can see them (the Game Filters, ranking, the monthly
- * trend, the practice queue) without being the backend: Open / Closed and
- * when a gap is Due are fixed here, not worked out.
+ * answered by the memory adapters of both seams so the real frontend runs
+ * without a Lichess sign-in or a backend server (`npm run dev:sample`). It
+ * follows the backend's rules where a page can see them (the Game Filters,
+ * ranking, the monthly trend, the practice queue, the Opening Distribution,
+ * the not-repertoire list) without being the backend: Open / Closed and when
+ * a gap is Due are fixed here, not worked out, and marking a Study not
+ * repertoire leaves the Recall page as it was.
  *
  * Only `main.tsx` imports it, and only in the sample mode, so it never
  * reaches the production bundle. Importing its types elsewhere is fine:
@@ -35,6 +45,7 @@ import type { LichessUser } from "../lichessUser";
 export type SampleAccount = {
   lichessUser: LichessUser;
   chessComUsername: string;
+  lichessBackend: LichessBackend;
   backend: Backend;
 };
 
@@ -99,6 +110,28 @@ const STUDIES: Omit<Study, "gaps">[] = [
     color: "black",
   },
 ];
+
+/** The Lichess studies the sample user owns: the four Studies, and two scratch ones. */
+const OWNED_STUDIES: Omit<OwnedStudy, "excluded">[] = [
+  ...STUDIES.map(({ id, name, opening_name }) => ({ id, name, opening_name })),
+  { id: "sTraps", name: "Blitz traps to try", opening_name: "Blitz traps" },
+  { id: "sEndgames", name: "Rook endgames", opening_name: "Rook endgames" },
+];
+
+/** The openings Chess.com names for the games of each Study's line. */
+const STUDY_OPENINGS: Record<string, string[]> = {
+  sItalian: [
+    "Italian Game Giuoco Piano",
+    "Italian Game Two Knights Defense",
+    "Italian Game",
+  ],
+  sLondon: ["London System", "Queen's Pawn Opening London System"],
+  sCaroKann: [
+    "Caro-Kann Defense Advance Variation",
+    "Caro-Kann Defense Classical Variation",
+  ],
+  sNajdorf: ["Sicilian Defense Najdorf Variation", "Sicilian Defense Open"],
+};
 
 /*
  * The Recall Gaps. `line` reaches the gap's position, `bookMoves` are its
@@ -455,10 +488,180 @@ function shownGap(
 const byRanking = (a: RecallGap, b: RecallGap) =>
   b.occurrences - a.occurrences || b.last_seen - a.last_seen;
 
+// The backend's first-move families of an opening name, checked in this order
+const FIRST_MOVE_FAMILIES: [string, string[]][] = [
+  [
+    "e4 Openings",
+    [
+      "sicilian",
+      "italian",
+      "spanish",
+      "ruy lopez",
+      "french",
+      "caro-kann",
+      "scandinavian",
+      "alekhine",
+      "pirc",
+      "modern",
+      "king's pawn",
+      "scotch",
+      "petroff",
+      "petrov",
+      "vienna",
+      "bishop's opening",
+      "center game",
+      "king's gambit",
+      "philidor",
+      "two knights",
+    ],
+  ],
+  [
+    "d4 Openings",
+    [
+      "queen's gambit",
+      "king's indian",
+      "slav",
+      "gruenfeld",
+      "grunfeld",
+      "nimzo",
+      "queen's indian",
+      "dutch",
+      "london",
+      "trompowsky",
+      "torre",
+      "colle",
+      "catalan",
+      "bogo",
+      "benoni",
+      "semi-slav",
+    ],
+  ],
+  ["c4 Openings", ["english"]],
+  ["Nf3 Openings", ["reti", "réti"]],
+];
+const TREND_OPENINGS = 5;
+
+function openingCategory(opening: string) {
+  const name = opening.toLowerCase();
+  const family = FIRST_MOVE_FAMILIES.find(([, keywords]) =>
+    keywords.some((keyword) => name.includes(keyword)),
+  );
+  return family ? family[0] : "Other";
+}
+
+/** A game as the Opening Distribution counts it. */
+type DistributionGame = Pick<AnalysedGame, "date" | "time_class" | "rated"> & {
+  color: Color;
+  opening: string;
+  result: "win" | "draw" | "loss";
+};
+
+/**
+ * The analysed games with the opening Chess.com named, the user's color and
+ * the result, from their own seed so the Recall page's data stays as it is.
+ */
+function distributionGames(games: AnalysedGame[]): DistributionGame[] {
+  const random = seededRandom(131);
+  return games.map((game) => {
+    const study = STUDIES.find((s) => s.id === game.study);
+    if (!study) throw new Error(`No sample Study ${game.study}`);
+    const openings = STUDY_OPENINGS[game.study] ?? [study.opening_name];
+    const roll = random();
+    return {
+      date: game.date,
+      time_class: game.time_class,
+      rated: game.rated,
+      color: study.color,
+      opening: itemAt(openings, Math.floor(random() * openings.length)),
+      result: roll < 0.48 ? "win" : roll < 0.58 ? "draw" : "loss",
+    };
+  });
+}
+
+/** Whether a game is inside the Opening Distribution's Game Filters, as the API applies them. */
+function inDistributionFilters(
+  game: DistributionGame,
+  filters: OpeningDistributionFilters,
+) {
+  const date = new Date(game.date * 1000);
+  const month = date.getUTCFullYear() * 12 + date.getUTCMonth() + 1;
+  if (month < filters.fromYear * 12 + filters.fromMonth) return false;
+  if (month > filters.toYear * 12 + filters.toMonth) return false;
+  if (filters.fromTimestamp && game.date < filters.fromTimestamp) return false;
+  if (filters.toTimestamp && game.date > filters.toTimestamp) return false;
+  if (
+    filters.timeClasses.length > 0 &&
+    !filters.timeClasses.includes(game.time_class)
+  )
+    return false;
+  if (filters.ratedOnly && !game.rated) return false;
+  return filters.colorFilter === "both" || game.color === filters.colorFilter;
+}
+
+/** Most first; a tie keeps the order of first appearance, as the backend's. */
+function mostCommon(names: string[]): [string, number][] {
+  const counts = new Map<string, number>();
+  names.forEach((name) => counts.set(name, (counts.get(name) ?? 0) + 1));
+  return [...counts].sort((a, b) => b[1] - a[1]);
+}
+
+function openingDistribution(
+  allGames: DistributionGame[],
+  filters: OpeningDistributionFilters,
+): OpeningDistribution {
+  const games = allGames.filter((game) => inDistributionFilters(game, filters));
+  const openings = mostCommon(games.map((game) => game.opening));
+  const topNames = openings
+    .slice(0, TREND_OPENINGS)
+    .map(([opening]) => opening);
+  const months = [...new Set(games.map((game) => monthOf(game.date)))].sort();
+
+  return {
+    total_games: games.length,
+    unique_openings: openings.length,
+    top_openings: openings.map(([opening, count]) => {
+      const played = games.filter((game) => game.opening === opening);
+      const results = (result: DistributionGame["result"]) =>
+        played.filter((game) => game.result === result).length;
+      const [wins, draws, losses] = [
+        results("win"),
+        results("draw"),
+        results("loss"),
+      ];
+      const decided = wins + draws + losses;
+      return {
+        opening,
+        games: count,
+        wins,
+        draws,
+        losses,
+        win_rate: decided ? Math.round((wins / decided) * 1000) / 10 : 0,
+      };
+    }),
+    categories: mostCommon(
+      games.map((game) => openingCategory(game.opening)),
+    ).map(([category, count]) => ({ category, count })),
+    trends: months.map((month) => ({
+      month,
+      ...Object.fromEntries(
+        topNames.map((name) => [
+          name,
+          games.filter(
+            (game) => game.opening === name && monthOf(game.date) === month,
+          ).length,
+        ]),
+      ),
+    })),
+    top_opening_names: topNames,
+  };
+}
+
 export function createSampleAccount(): SampleAccount {
   const now = Math.floor(Date.now() / 1000);
   const gaps = buildGaps(now);
   const games = buildGames(now);
+  const distribution = distributionGames(games);
+  const excluded = new Set<string>();
   const due = new Set(
     gaps.filter((gap) => gap.due).map((gap) => gap.position_key),
   );
@@ -573,9 +776,35 @@ export function createSampleAccount(): SampleAccount {
     return { recorded: true };
   });
 
+  backend
+    .on("loadOpeningDistribution")
+    .reply((filters) => openingDistribution(distribution, filters));
+
+  const lichessUser: LichessUser = { id: "sample", username: "SampleUser" };
+  const notRepertoire = (): OwnedStudy[] =>
+    OWNED_STUDIES.map((study) => ({
+      ...study,
+      excluded: excluded.has(study.id),
+    }));
+  const lichessBackend = createMemoryLichessBackend();
+  lichessBackend.on("me").answer(lichessUser);
+  lichessBackend.on("notRepertoire").reply(notRepertoire);
+  // As the backend: only the user's own Studies can be marked
+  lichessBackend.on("setNotRepertoire").reply((ids) => {
+    excluded.clear();
+    ids
+      .filter((id) => OWNED_STUDIES.some((study) => study.id === id))
+      .forEach((id) => excluded.add(id));
+    return notRepertoire();
+  });
+  lichessBackend
+    .on("validateChessCom")
+    .reply((username) => ({ username, valid: true }));
+
   return {
-    lichessUser: { id: "sample", username: "SampleUser" },
+    lichessUser,
     chessComUsername: "sample-user",
+    lichessBackend,
     backend,
   };
 }

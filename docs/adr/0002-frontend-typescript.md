@@ -50,3 +50,12 @@ Every frontend source and test file is TypeScript (`.ts`, `.tsx`), checked by on
 ## Future Work
 
 - Generate the `Backend` types from the backend's OpenAPI schema, so they can't drift from the API
+
+## Amendment (2026-12-03): every API type at the seam, and two seams
+
+Withdraws "API types outside `Backend` live next to the fetch that reads them" (issue #130). Settings sent the sample mode's placeholder token to the real server, and the Opening Distribution and Settings pages could neither run in the sample mode nor be tested, because they called the server directly.
+
+- **Two seams.** `LichessBackend` is built from the Lichess token alone (`me`, `notRepertoire`, `setNotRepertoire`, `validateChessCom`). `Backend` is built from the token and the Chess.com username together, and now also carries `loadOpeningDistribution`. Each has an HTTP adapter (`httpBackend.ts`, sharing one request function that owns the Bearer header, `Content-Type` and the failure wording, with a 401 rejecting as `TokenRefused`) and a memory adapter (`createMemoryAdapter<T>(callNames)` in `memoryAdapter.ts`).
+- **Every API type lives in `backend/backend.ts`.** `OwnedStudy`, the Opening Distribution's filters and JSON, `LichessUser` and the OAuth JSON join the rest; `lichessUser.ts` is gone. `apiError.ts` stays as the HTTP adapters' helper.
+- **No page sees the token.** `AuthProvider` builds both adapters (the sample account's in the sample mode) and hands them out in place of it.
+- The OAuth calls in `LichessAuth` still use `fetch` until the User module moves them behind a seam.

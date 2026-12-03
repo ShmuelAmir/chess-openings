@@ -12,7 +12,7 @@ import type {
 import {
   createMemoryBackend,
   type MemoryBackend,
-} from "../backend/memoryBackend";
+} from "../backend/memoryAdapter";
 import { createSyncClient, type SyncClient } from "../sync/syncClient";
 import { createRecallView, type RecallViewStore } from "./recallView";
 

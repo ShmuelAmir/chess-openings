@@ -1,5 +1,5 @@
 // The body and wording of a failed response from the backend server, for the
-// Backend's HTTP adapter and the pages that call the server directly alike.
+// HTTP adapters of both seams (backend/httpBackend.ts).
 
 import { isRecord } from "./json";
 

@@ -7,7 +7,7 @@ import type {
 import {
   createMemoryBackend,
   type MemoryBackend,
-} from "../backend/memoryBackend";
+} from "../backend/memoryAdapter";
 import { createSyncClient, type SyncClient } from "./syncClient";
 
 const NOW = new Date("2026-10-09T12:00:00Z");

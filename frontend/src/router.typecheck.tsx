@@ -2,9 +2,13 @@
 // never by Vitest. Each `@ts-expect-error` line must stay a type error: if one
 // starts compiling, the router or a context has stopped catching that mistake.
 import { Link, useNavigate } from "@tanstack/react-router";
-import type { Backend, SyncState } from "./backend/backend";
-import { useAuth } from "./context/AuthContext";
-import type { LichessUser } from "./lichessUser";
+import type {
+  Backend,
+  LichessBackend,
+  LichessUser,
+  SyncState,
+} from "./backend/backend";
+import { useAuth, type AuthContextValue } from "./context/AuthContext";
 import { useSampleAccount } from "./context/SampleAccountContext";
 import { useSync } from "./context/SyncContext";
 import type { SampleAccount } from "./sample/sampleAccount";
@@ -29,10 +33,18 @@ export function useNavigation() {
   void navigate({ to: "/nowhere" });
 }
 
+// No page sees the Lichess token: the auth context hands out its adapters
+// @ts-expect-error not a field of the auth context
+export type RemovedTokenField = AuthContextValue["lichessToken"];
+
 // Each context hands back its value's type, no cast needed
 export function useContexts() {
-  const { lichessUser, isConnected, handleChessComSave } = useAuth();
+  const { lichessUser, lichessBackend, isConnected, handleChessComSave } =
+    useAuth();
   const user: LichessUser | null = lichessUser;
+  const maybeLichess: LichessBackend | null = lichessBackend;
+  // @ts-expect-error the LichessBackend is missing until signed in
+  const sureLichess: LichessBackend = lichessBackend;
   const connected: boolean = isConnected;
   const saved: Promise<boolean> = handleChessComSave("someone");
   // @ts-expect-error the username is a string
@@ -51,6 +63,8 @@ export function useContexts() {
 
   return [
     user,
+    maybeLichess,
+    sureLichess,
     connected,
     saved,
     maybeBackend,
