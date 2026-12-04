@@ -1,7 +1,7 @@
 // PROTOTYPE (#141). The approved screens, marked up once with vd-* classes; each direction styles them
 // in visual.css. Desktop: #138 D (sidebar, scoped header, tabs) and #139 D (queue column, no retry,
 // results page). Phone: #140 C ("Thumb dock").
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { DrillBoard, GAPS, gapFen, MissDepthChart, MissRateChart, Spark, StaticBoard, STUDIES, type VGap, type Verdict } from "./pieces";
 import type { Theme } from "./themes";
 
@@ -104,12 +104,12 @@ function Sidebar({ dueCount }: { dueCount: number }) {
   );
 }
 
-function Header({ theme, due, nav, ses }: { theme: Theme; due: VGap[]; nav: Nav; ses: Ses }) {
+function Header({ theme, due, nav, ses, title }: { theme: Theme; due: VGap[]; nav: Nav; ses: Ses; title?: ReactNode }) {
   return (
     <>
       <header className="vd-head">
         <div>
-          <h1 className="vd-h1">All Studies</h1>
+          {title ?? <h1 className="vd-h1">All Studies</h1>}
           <div className="vd-metric">
             Miss Rate <b className="vd-num">24%</b> <Spark theme={theme} /> <span className="vd-good">↓ from 29%</span> <span className="vd-muted">· 76 games</span>
           </div>
@@ -188,7 +188,8 @@ function Progress({ theme }: { theme: Theme }) {
   );
 }
 
-export function Desktop({ theme, nav, ses }: { theme: Theme; nav: Nav; ses: Ses }) {
+// side and title: the mid-width prototype (#147) swaps in its own shell and Study switcher
+export function Desktop({ theme, nav, ses, side, title }: { theme: Theme; nav: Nav; ses: Ses; side?: ReactNode; title?: ReactNode }) {
   const { gaps, due } = useGaps(nav.noneDue);
   const [open, setOpen] = useState<number | null>(1);
   const [banner, setBanner] = useState(true);
@@ -253,9 +254,9 @@ export function Desktop({ theme, nav, ses }: { theme: Theme; nav: Nav; ses: Ses 
 
   return (
     <div className="vd-app">
-      <Sidebar dueCount={due.length} />
+      {side ?? <Sidebar dueCount={due.length} />}
       <main className="vd-main">
-        <Header theme={theme} due={due} nav={nav} ses={ses} />
+        <Header theme={theme} due={due} nav={nav} ses={ses} title={title} />
         {banner && (
           <div className="vd-banner">
             <span><b>Since last Sync:</b> 12 new games · 2 new gaps · 1 reopened · 1 Closed</span>

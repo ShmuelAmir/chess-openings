@@ -11,6 +11,7 @@ import PhonePrototype from "./prototype/phone/PhonePrototype";
 import VisualPrototype from "./prototype/visual/VisualPrototype";
 import EmptyPrototype from "./prototype/empty/EmptyPrototype";
 import DistSetPrototype from "./prototype/distset/DistSetPrototype";
+import MidWidthPrototype from "./prototype/midwidth/MidWidthPrototype";
 import { useUser } from "./user/UserContext";
 import Layout from "./components/Layout";
 import RecallPage from "./pages/RecallPage";
@@ -68,6 +69,13 @@ const emptyPrototypeRoute = createRoute({
   component: EmptyPrototype,
 });
 
+// PROTOTYPE (#147)
+const midWidthPrototypeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/prototype/midwidth",
+  component: MidWidthPrototype,
+});
+
 const recallRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
@@ -95,6 +103,7 @@ const routeTree = rootRoute.addChildren([
   phonePrototypeRoute,
   visualPrototypeRoute,
   emptyPrototypeRoute,
+  midWidthPrototypeRoute,
 ]);
 
 export const router = createRouter({ routeTree });

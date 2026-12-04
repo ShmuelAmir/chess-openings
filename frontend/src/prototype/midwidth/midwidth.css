@@ -1,0 +1,84 @@
+/* PROTOTYPE: "Mid-width layout, 900–1200px" (#147), map #136. Never merged.
+   The frame is a size container named mw; every rule below reads the frame's width, not the window's.
+   Shell switch at 1100px for all three variants; content reflows at 1000px where a variant needs it. */
+
+.mw-stage { background: #d6d6d6; min-height: 100vh; padding: 36px 0 110px; overflow-x: auto; }
+.mw-ruler { margin: 0 0 6px 24px; font: 600 12px system-ui, sans-serif; color: #555; }
+.mw-frame { container: mw / inline-size; margin: 0 24px; box-shadow: 0 10px 40px #0003; outline: 1px dashed #ff2d6f; }
+.mw .vd-boardcol { width: min(520px, 46cqw); }
+.mw .vd-focus, .mw .vd-app, .mw.vd { min-height: 860px; }
+
+/* compact shells, hidden at full width */
+.mw-rail, .mw-top, .mw-title-compact { display: none; }
+
+/* A: icon rail */
+.mw-rail { width: 76px; flex: none; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px; background: #fff; box-shadow: 1px 0 0 var(--rule); position: sticky; top: 0; height: 860px; }
+.mw-rail > .vd-logo-mark { margin-bottom: 12px; }
+.vd .mw-rail-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 62px; padding: 9px 0 7px; border-radius: 14px; color: var(--mute); font-size: 10.5px; font-weight: 700; text-align: center; }
+.vd .mw-rail-btn:hover { background: #fafaff; }
+.vd .mw-rail-btn.on { background: var(--nav-on); color: var(--accent); }
+.mw-ico { font-size: 20px; line-height: 1; }
+.mw-badge { position: absolute; top: 2px; right: 4px; min-width: 18px; font-size: 10px; }
+.mw-fly { position: absolute; left: 82px; top: 70px; width: 270px; background: #fff; border-radius: 16px; box-shadow: 0 12px 30px rgba(27, 29, 58, 0.18); padding: 12px; z-index: 5; }
+
+/* C: top bar and the Study switcher on the title */
+.mw-top { align-items: center; gap: 12px; padding: 10px 24px; background: #fff; box-shadow: 0 1px 0 var(--rule); position: sticky; top: 0; z-index: 4; }
+.mw-top-nav { display: flex; gap: 4px; margin-left: 8px; }
+.vd .mw-top-nav button { padding: 7px 14px; border-radius: 999px; font-weight: 600; color: var(--mute); display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+.vd .mw-top-nav button.on { background: var(--nav-on); color: var(--accent); }
+.mw-top .vd-muted { white-space: nowrap; }
+.mw-title-compact { position: relative; }
+.vd .mw-switch { display: inline-flex; gap: 8px; align-items: center; font: 800 28px/1.15 var(--display); letter-spacing: -0.02em; color: var(--ink); }
+.mw-caret { font-size: 16px; color: var(--accent); }
+.mw-menu { position: absolute; top: 100%; left: 0; margin-top: 6px; width: 290px; background: #fff; border-radius: 16px; box-shadow: 0 12px 30px rgba(27, 29, 58, 0.18); padding: 10px; z-index: 5; font-size: 13px; }
+
+@container mw (max-width: 1099px) {
+  /* ---------- A · Icon rail ---------- */
+  .mw-A .mw-full { display: none; }
+  .mw-A .mw-rail { display: flex; }
+  .mw-A .vd-session { display: grid; grid-template-columns: auto 280px; grid-template-areas: "queue queue" "board side"; justify-content: center; gap: 18px 24px; }
+  .mw-A .vd-queue { grid-area: queue; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .mw-A .vd-queue .vd-eyebrow { margin: 0 6px 0 0; }
+  .mw-A .vd-qitem { border-radius: 999px; background: #fff; box-shadow: var(--row-shadow); padding: 5px 12px 5px 8px; }
+  .mw-A .vd-boardcol { grid-area: board; width: min(560px, calc(100cqw - 380px)); }
+  .mw-A .vd-sidecol { grid-area: side; width: 280px; }
+
+  /* ---------- B · Keep the sidebar ---------- */
+  .mw-B .vd-main, .mw-B .ds-main { padding: 22px 24px; }
+  .mw-B .vd-head { flex-wrap: wrap; align-items: flex-start; }
+  .mw-B .vd-panels { grid-template-columns: 1fr; }
+  .mw-B .ds-tiles { grid-template-columns: 1fr 1fr; }
+  .mw-B .ds-grid { grid-template-columns: 1fr; }
+  .mw-B .ds-setgrid { grid-template-columns: 1fr; max-width: 720px; }
+  .mw-B .vd-session { gap: 22px; }
+  .mw-B .vd-queue { width: 52px; counter-reset: q; }
+  .mw-B .vd-queue .vd-eyebrow { display: none; }
+  .mw-B .vd-qitem { flex-direction: column; align-items: center; gap: 0; padding: 8px 0; font-weight: 700; }
+  .mw-B .vd-qitem::before { counter-increment: q; content: counter(q); font-size: 15px; }
+  .mw-B .vd-qitem > span:last-child { display: none; }
+  .mw-B .vd-qitem .vd-qmark { width: auto; font-size: 11px; min-height: 14px; }
+  .mw-B .vd-boardcol { width: min(520px, calc(100cqw - 52px - 280px - 110px)); }
+  .mw-B .vd-sidecol { width: 280px; }
+
+  /* ---------- C · Top bar ---------- */
+  .mw-C .mw-full { display: none; }
+  .mw-C .mw-top { display: flex; }
+  .mw-C .vd-app { flex-direction: column; }
+  .mw-C .mw-title-full { display: none; }
+  .mw-C .mw-title-compact { display: block; }
+  .mw-C .vd-main { max-width: none; }
+  .mw-C .vd-session { display: grid; grid-template-columns: auto 300px; grid-template-areas: "board side" "board queue"; grid-template-rows: auto 1fr; align-content: start; justify-content: center; gap: 18px 28px; }
+  .mw-C .vd-queue { grid-area: queue; width: auto; }
+  .mw-C .vd-boardcol { grid-area: board; width: min(560px, calc(100cqw - 400px)); }
+  .mw-C .vd-sidecol { grid-area: side; width: 300px; }
+}
+
+@container mw (max-width: 999px) {
+  /* A: the pane is 828px at 900, so the dashboard and Settings give way */
+  .mw-A .ds-tiles { grid-template-columns: 1fr 1fr; }
+  .mw-A .ds-grid { grid-template-columns: 1fr; }
+  .mw-A .ds-setgrid { grid-template-columns: 1fr 1fr; }
+  .mw-A .ds-setgrid-side { display: contents; }
+  .mw-A .ds-setgrid-side .ds-sec { order: 0; }
+  .mw-A .ds-setgrid > .ds-sec { order: 1; grid-column: 1 / -1; }
+}
