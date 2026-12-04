@@ -1,0 +1,64 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  color: var(--color-ink);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  text-align: left;
+}
+
+/* index.css styles bare h1 (centred, green) */
+.title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-page-title-size);
+  font-weight: var(--text-page-title-weight);
+  letter-spacing: var(--text-page-title-tracking);
+  line-height: var(--text-page-title-leading);
+  text-align: left;
+}
+
+/* Studies in the wide left column; Accounts and Sync stacked on the right */
+.grid {
+  display: grid;
+  grid-template-areas: "studies side";
+  grid-template-columns: minmax(0, 1.5fr) minmax(var(--size-settings-side), 1fr);
+  gap: var(--gap-section);
+  align-items: start;
+}
+
+.studies {
+  grid-area: studies;
+  min-width: 0;
+}
+
+.side {
+  display: flex;
+  grid-area: side;
+  flex-direction: column;
+  gap: var(--gap-section);
+  min-width: 0;
+}
+
+/* The 1000px pane step: Accounts | Sync on top, Studies full width under them */
+@media (max-width: 999.98px) {
+  .grid {
+    grid-template-areas:
+      "side"
+      "studies";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .page {
+    gap: var(--gap-section);
+  }
+}

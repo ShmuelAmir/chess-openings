@@ -14,10 +14,10 @@ import styles from "./AppShell.module.css";
 const WIDE_PAGES = new Set(["/openings", "/settings"]);
 
 /**
- * The rebuilt pages, whose main pane takes the page colour; the others are
- * still drawn for index.css's dark body.
+ * The rebuilt pages, whose pane takes --color-page; the rest stay on the old
+ * dark body until they are rebuilt.
  */
-const REBUILT_PAGES = new Set(["/openings"]);
+const REBUILT_PAGES = new Set(["/openings", "/settings"]);
 
 /**
  * The navigation around every page of a linked User: the sidebar on desktop,

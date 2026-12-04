@@ -1,57 +1,60 @@
-import { useId, type ReactNode } from "react";
-import { VisuallyHidden } from "./VisuallyHidden";
+import { useId } from "react";
 import styles from "./SegmentedControl.module.css";
 
-export type Segment<Value extends string> = {
-  value: Value;
-  label: ReactNode;
-};
+export type SegmentedOption<T extends string> = { value: T; label: string };
 
-export type SegmentedControlProps<Value extends string> = {
-  /** The group's name for assistive tech ("Color", "Openings shown"). */
+export type SegmentedControlProps<T extends string> = {
+  /** The group's accessible name ("Settings section"). */
   label: string;
-  segments: readonly Segment<Value>[];
-  value: Value;
-  onChange: (value: Value) => void;
+  options: readonly SegmentedOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
   size?: "sm" | "md";
+  /** Stretch across the container, the segments sharing the width. */
+  fullWidth?: boolean;
   className?: string;
 };
 
 /**
- * One choice of a few, as radio inputs on a pill track: arrow keys move the
- * choice, Tab leaves the group. The picked segment is raised in white.
+ * A pill of mutually exclusive segments: native radio inputs, so arrow keys
+ * move the choice and Tab enters and leaves the group as one stop.
  */
-export function SegmentedControl<Value extends string>({
+export function SegmentedControl<T extends string>({
   label,
-  segments,
+  options,
   value,
   onChange,
   size = "md",
+  fullWidth = false,
   className,
-}: SegmentedControlProps<Value>) {
+}: SegmentedControlProps<T>) {
   const name = useId();
   return (
-    <fieldset
-      className={[styles.track, styles[size], className]
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={[
+        styles.group,
+        styles[size],
+        fullWidth && styles.fullWidth,
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
     >
-      <legend>
-        <VisuallyHidden>{label}</VisuallyHidden>
-      </legend>
-      {segments.map((segment) => (
-        <label key={segment.value} className={styles.segment}>
+      {options.map((option) => (
+        <label key={option.value} className={styles.segment}>
           <input
             type="radio"
             className={styles.input}
             name={name}
-            value={segment.value}
-            checked={segment.value === value}
-            onChange={() => onChange(segment.value)}
+            value={option.value}
+            checked={option.value === value}
+            onChange={() => onChange(option.value)}
           />
-          <span className={styles.face}>{segment.label}</span>
+          <span className={styles.text}>{option.label}</span>
         </label>
       ))}
-    </fieldset>
+    </div>
   );
 }

@@ -148,7 +148,7 @@ function FilterControls({
       <Group label="Color" stacked={stacked} labelled={false}>
         <SegmentedControl
           label="Color"
-          segments={COLORS}
+          options={COLORS}
           value={filters.color}
           onChange={(color) => set({ color })}
         />

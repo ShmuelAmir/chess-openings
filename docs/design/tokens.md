@@ -159,6 +159,7 @@ Phone sizes override the property in a `PHONE_QUERY` block, not with `clamp()`, 
 | `--size-queue` | 220px |
 | `--size-session-side` | 300px (mid-width 280px) |
 | `--size-results` | 640px |
+| `--size-settings-side` | 320px (Settings' right column, at least) |
 | `--size-empty-card` | 620px |
 | `--size-touch` | 44px minimum tap height on phone; the big dock button is 52px |
 | `--size-avatar` | 32px |

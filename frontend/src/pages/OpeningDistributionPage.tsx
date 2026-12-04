@@ -110,7 +110,7 @@ function Dashboard({
     <SegmentedControl
       label="Openings shown"
       size="sm"
-      segments={[
+      options={[
         { value: "top", label: `Top ${TOP_N}` },
         { value: "all", label: `All ${data.top_openings.length}` },
       ]}
