@@ -5,8 +5,8 @@
 .vd-stage-wrap { padding-bottom: 0; background: #ddd; }
 .vd { min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: var(--fs); line-height: 1.45; }
 .vd * { box-sizing: border-box; }
-.vd button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; padding: 0; text-align: inherit; border-radius: 0; transition: none; }
-.vd button:hover { background: transparent; }
+.vd :where(button) { font: inherit; color: inherit; cursor: pointer; background: none; border: none; padding: 0; text-align: inherit; border-radius: 0; transition: none; }
+.vd :where(button):hover { background: transparent; }
 .vd h1 { color: var(--ink); text-align: left; margin: 0; }
 .vd a { cursor: pointer; }
 .vd-grow { flex: 1; min-width: 0; }
