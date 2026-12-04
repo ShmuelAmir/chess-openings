@@ -6,7 +6,7 @@ export type SettingsCardProps = {
   title: string;
   /** Beside the title: a count, or the card's one action. */
   aside?: ReactNode;
-  /** Phone's larger version (distribution-and-settings.md, Phone). */
+  /** Phone's larger version (docs/design/distribution-and-settings.md, Phone). */
   large?: boolean;
   className?: string;
   children: ReactNode;

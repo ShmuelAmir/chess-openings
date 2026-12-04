@@ -1,5 +1,7 @@
+/* Clipped, so a chart's tooltip never widens a phone's page */
 .card {
   min-width: 0;
+  overflow: clip;
 }
 
 .head {

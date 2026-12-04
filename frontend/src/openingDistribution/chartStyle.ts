@@ -31,7 +31,10 @@ export const tooltipStyle = {
     boxShadow: chartTheme.tooltipShadow,
     fontFamily: chartTheme.font,
     fontSize: "var(--text-caption-size)",
+    // A long opening label wraps instead of pushing past a phone's edge
+    whiteSpace: "normal",
   } satisfies CSSProperties,
+  wrapperStyle: { maxWidth: "70%" } satisfies CSSProperties,
   cursor: { fill: chartTheme.grid },
 };
 
