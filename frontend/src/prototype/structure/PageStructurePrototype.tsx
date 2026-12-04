@@ -5,12 +5,14 @@ import { useEffect, useState } from "react";
 import VariantA, { answers as aA } from "./VariantA";
 import VariantB, { answers as aB } from "./VariantB";
 import VariantC, { answers as aC } from "./VariantC";
+import VariantD, { answers as aD } from "./VariantD";
 import "./prototype.css";
 
 const VARIANTS = {
   A: { C: VariantA, answers: aA },
   B: { C: VariantB, answers: aB },
   C: { C: VariantC, answers: aC },
+  D: { C: VariantD, answers: aD },
 } as const;
 type Key = keyof typeof VARIANTS;
 const KEYS = Object.keys(VARIANTS) as Key[];
