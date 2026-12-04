@@ -454,6 +454,21 @@ describe("sample account's states", () => {
     },
   );
 
+  it("finds a new gap and new games with the next Sync, in since-sync", async () => {
+    const { backend } = createSampleAccount({ state: "since-sync" });
+    const before = await backend.loadRecallView(ALL_GAMES);
+
+    const { result } = await backend.startSync();
+    const after = await backend.loadRecallView(ALL_GAMES);
+
+    expect(result).toMatchObject({
+      games_changed: true,
+      new_games: 3,
+      new_gaps: 1,
+    });
+    expect(after.gaps.length).toBe(before.gaps.length + 1);
+  });
+
   it("reports a failed Sync for both sources, until a Retry", async () => {
     const { backend } = createSampleAccount({ state: "sync-failed" });
 

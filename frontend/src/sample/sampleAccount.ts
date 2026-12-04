@@ -78,6 +78,11 @@ export const SAMPLE_STATES = [
   "partial-sync",
   /** The last Sync failed for both sources. */
   "sync-failed",
+  /**
+   * The next Sync (Sync now) brings 3 new games and a new gap: the "Since last
+   * Sync" banner and the New row tag.
+   */
+  "since-sync",
 ] as const;
 
 export type SampleState = (typeof SAMPLE_STATES)[number];
@@ -738,8 +743,10 @@ export function createSampleAccount({
 
   function recallView(filters: GameFilters): RecallView {
     const since = sinceOf(filters);
+    // Before its Sync, "since-sync" hasn't found the top gap yet
+    const found = state === "since-sync" && runs === 0 ? gaps.slice(1) : gaps;
     // The gaps under every Game Filter but the Study filter, ranked
-    const unfiltered = gaps
+    const unfiltered = found
       .map((gap) => shownGap(gap, filters, since))
       .filter((gap) => gap !== null)
       .sort(byRanking);
@@ -846,14 +853,23 @@ export function createSampleAccount({
       result:
         runs === 0
           ? null
-          : {
-              games_changed: false,
-              repertoire_changed: false,
-              new_games: 0,
-              new_gaps: 0,
-              closed_gaps: 0,
-              reopened_gaps: 0,
-            },
+          : state === "since-sync"
+            ? {
+                games_changed: true,
+                repertoire_changed: false,
+                new_games: 3,
+                new_gaps: 1,
+                closed_gaps: 0,
+                reopened_gaps: 0,
+              }
+            : {
+                games_changed: false,
+                repertoire_changed: false,
+                new_games: 0,
+                new_gaps: 0,
+                closed_gaps: 0,
+                reopened_gaps: 0,
+              },
     };
   };
 

@@ -252,7 +252,9 @@ export function GapTotalsRow(
             />
             <Cell label="Book completed" value={totals.book_completed} />
           </dl>
-          {closed && <div className={styles.emptyFoot}>{closed}</div>}
+          {props.closedCount > 0 && (
+            <div className={styles.emptyFoot}>{closed}</div>
+          )}
         </Card>
       );
     }

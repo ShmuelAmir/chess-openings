@@ -54,6 +54,7 @@ make screenshot WIDTH=390 PAGE='/?sample=no-gaps' OUT=/abs/path/no-gaps-phone.pn
 | `nothing-due`        | Recall Gaps, none Due: the practice queue is empty                                                  |
 | `partial-sync`       | Partial Sync: Chess.com failed for some months, Lichess went through. Retry (any Sync) clears it    |
 | `sync-failed`        | Sync failed: both sources failed. Retry (any Sync) clears it                                        |
+| `since-sync`         | The next Sync (Sync now) finds 3 new games and a new gap: the "Since last Sync" banner and a New row tag |
 
 An unknown name is ignored. The states live in `SAMPLE_STATES` in `frontend/src/sample/sampleAccount.ts`. The Opening Distribution page has the full year of games in every state.
 
