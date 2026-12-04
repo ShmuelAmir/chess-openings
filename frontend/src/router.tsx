@@ -9,6 +9,7 @@ import PageStructurePrototype from "./prototype/structure/PageStructurePrototype
 import RecallLoopPrototype from "./prototype/recall-loop/RecallLoopPrototype";
 import PhonePrototype from "./prototype/phone/PhonePrototype";
 import VisualPrototype from "./prototype/visual/VisualPrototype";
+import EmptyPrototype from "./prototype/empty/EmptyPrototype";
 import Layout from "./components/Layout";
 import RecallPage from "./pages/RecallPage";
 import OpeningDistributionPage from "./pages/OpeningDistributionPage";
@@ -50,6 +51,13 @@ const visualPrototypeRoute = createRoute({
   component: VisualPrototype,
 });
 
+// PROTOTYPE (#142)
+const emptyPrototypeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/prototype/empty",
+  component: EmptyPrototype,
+});
+
 const recallRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
@@ -76,6 +84,7 @@ const routeTree = rootRoute.addChildren([
   recallLoopPrototypeRoute,
   phonePrototypeRoute,
   visualPrototypeRoute,
+  emptyPrototypeRoute,
 ]);
 
 export const router = createRouter({ routeTree });
