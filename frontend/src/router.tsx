@@ -6,6 +6,7 @@ import {
   useLocation,
 } from "@tanstack/react-router";
 import PageStructurePrototype from "./prototype/structure/PageStructurePrototype";
+import RecallLoopPrototype from "./prototype/recall-loop/RecallLoopPrototype";
 import Layout from "./components/Layout";
 import RecallPage from "./pages/RecallPage";
 import OpeningDistributionPage from "./pages/OpeningDistributionPage";
@@ -24,6 +25,13 @@ const structurePrototypeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/prototype/structure",
   component: PageStructurePrototype,
+});
+
+// PROTOTYPE (#139)
+const recallLoopPrototypeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/prototype/recall-loop",
+  component: RecallLoopPrototype,
 });
 
 const recallRoute = createRoute({
@@ -49,6 +57,7 @@ const routeTree = rootRoute.addChildren([
   openingDistributionRoute,
   settingsRoute,
   structurePrototypeRoute,
+  recallLoopPrototypeRoute,
 ]);
 
 export const router = createRouter({ routeTree });
