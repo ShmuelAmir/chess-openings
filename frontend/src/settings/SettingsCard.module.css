@@ -17,16 +17,12 @@
   gap: var(--space-8) var(--space-12);
 }
 
-/* index.css styles bare h2 (grey, a bottom rule) */
 .title {
   margin: 0;
-  padding: 0;
-  border: none;
   color: var(--color-ink);
   font-size: var(--text-title-size);
   font-weight: var(--text-title-weight);
   letter-spacing: var(--text-title-tracking);
-  text-align: left;
 }
 
 @media (max-width: 899.98px) {

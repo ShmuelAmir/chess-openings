@@ -21,10 +21,7 @@
   justify-content: space-between;
 }
 
-/* index.css styles bare buttons, so every state sets its own fill */
-.filters,
-.filters:hover,
-.filters:disabled {
+.filters {
   display: inline-flex;
   flex: none;
   align-items: center;

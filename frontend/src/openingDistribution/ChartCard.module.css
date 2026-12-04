@@ -13,14 +13,10 @@
   margin-bottom: var(--space-12);
 }
 
-/* index.css still styles bare h2s */
 .title {
   margin: 0;
-  padding: 0;
-  border: none;
   color: var(--color-ink);
   font-size: var(--text-title-size);
   font-weight: var(--text-title-weight);
   letter-spacing: var(--text-title-tracking);
-  text-align: left;
 }

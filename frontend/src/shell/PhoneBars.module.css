@@ -19,10 +19,7 @@
   flex: 1;
 }
 
-/* index.css styles bare buttons, so every state sets its own fill */
-.chip,
-.chip:hover,
-.chip:disabled {
+.chip {
   display: inline-flex;
   flex: none;
   align-items: center;

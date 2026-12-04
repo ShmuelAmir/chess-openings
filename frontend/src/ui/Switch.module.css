@@ -64,7 +64,7 @@
   color: var(--color-ink);
 }
 
-/* index.css drops the input's outline; the ring goes on the track instead */
+/* The input is invisible, so the ring goes on the track */
 .input:focus-visible + .track {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);

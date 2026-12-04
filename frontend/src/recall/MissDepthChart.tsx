@@ -15,6 +15,7 @@ import {
   tooltipStyle,
 } from "../openingDistribution/chartStyle";
 import { chartTheme } from "../tokens";
+import { ChartData } from "../ui/ChartData";
 import { missDepthBars, type MissDepthBar } from "./progressData";
 import styles from "./ProgressPanel.module.css";
 
@@ -81,6 +82,11 @@ export function MissDepthChart({
           </Bar>
         </BarChart>
       </ResponsiveContainer>
+      <ChartData
+        caption="Misses by the move you left the Book on"
+        columns={["Move", "Misses"]}
+        rows={bars.map((bar) => [bar.move, bar.misses])}
+      />
       <ul className={styles.legend}>
         <li>
           <span

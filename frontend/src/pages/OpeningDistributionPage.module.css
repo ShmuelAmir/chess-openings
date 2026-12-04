@@ -21,7 +21,6 @@
   text-transform: uppercase;
 }
 
-/* index.css still styles bare h1s */
 .title {
   margin: 0;
   color: var(--color-ink);
@@ -29,7 +28,6 @@
   font-weight: var(--text-page-title-weight);
   letter-spacing: var(--text-page-title-tracking);
   line-height: var(--text-page-title-leading);
-  text-align: left;
 }
 
 .title:focus {
@@ -45,7 +43,7 @@
 
 /* While the next filters load, the last result stays, dimmed */
 .loading {
-  opacity: 0.55;
+  opacity: var(--opacity-loading);
 }
 
 .grid {

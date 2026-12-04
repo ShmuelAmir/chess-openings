@@ -17,6 +17,7 @@ import { useMediaQuery } from "../shell/useMediaQuery";
 import { PHONE_QUERY } from "../tokens";
 import { Card } from "../ui/Card";
 import { SegmentedControl } from "../ui/SegmentedControl";
+import { VisuallyHidden } from "../ui/VisuallyHidden";
 import styles from "./OpeningDistributionPage.module.css";
 
 /** How many openings the charts and table show before "All N". */
@@ -119,6 +120,14 @@ function Dashboard({
     />
   );
 
+  // The two bar charts draw the table's numbers: the text alternative
+  const inTable = (
+    <VisuallyHidden>
+      Each opening's games, wins, draws and losses are in the Every opening
+      table below.
+    </VisuallyHidden>
+  );
+
   return (
     <div
       className={`${styles.dashboard} ${loading ? styles.loading : ""}`}
@@ -128,9 +137,11 @@ function Dashboard({
       <div className={styles.grid}>
         <ChartCard title="Most played" action={toggle}>
           <MostPlayedChart rows={rows} />
+          {inTable}
         </ChartCard>
         <ChartCard title="Results by opening">
           <ResultsByOpeningChart rows={rows} />
+          {inTable}
         </ChartCard>
         <ChartCard title="Opening families">
           <FamiliesDonut

@@ -185,6 +185,11 @@
   --z-popover: 20;
   --z-toast: 30;
 
+  /* Opacity */
+  --opacity-loading: 0.55;
+  --opacity-disabled: 0.6;
+  --opacity-isolate-dim: 0.35;
+
   /* Size */
   --size-sidebar: 248px;
   --size-rail: 72px;

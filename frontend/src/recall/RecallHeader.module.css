@@ -21,17 +21,13 @@
   min-width: 0;
 }
 
-/* index.css styles bare headings */
 .title {
   margin: 0;
-  padding: 0;
-  border: none;
   color: var(--color-ink);
   font-size: var(--text-page-title-size);
   font-weight: var(--text-page-title-weight);
   letter-spacing: var(--text-page-title-tracking);
   line-height: var(--text-page-title-leading);
-  text-align: left;
 }
 
 .title:focus {
@@ -41,19 +37,16 @@
 /* Phone: no page title on screen, but the flyout's focus target stays */
 .hiddenTitle {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
+  width: var(--border-hairline);
+  height: var(--border-hairline);
+  margin: calc(-1 * var(--border-hairline));
   padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
 }
 
-/* index.css styles bare buttons, so every state sets its own fill */
-.missRate,
-.missRate:hover,
-.missRate:disabled {
+.missRate {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;

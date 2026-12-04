@@ -1,7 +1,4 @@
-/* index.css styles bare buttons, so every state sets its own fill */
-.switcher,
-.switcher:hover,
-.switcher:disabled {
+.switcher {
   display: inline-flex;
   align-items: center;
   gap: var(--space-6);

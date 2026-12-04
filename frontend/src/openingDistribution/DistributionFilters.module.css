@@ -48,9 +48,7 @@
   font-size: var(--text-label-size);
 }
 
-/* index.css drops the outline on every focused input; this puts the ring back */
-.month,
-.month:focus {
+.month {
   padding: var(--space-4) var(--space-10);
   border: var(--border-control) solid var(--color-control-border);
   border-radius: var(--radius-pill);
@@ -58,11 +56,6 @@
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: var(--text-label-size);
-}
-
-.month:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-offset);
 }
 
 @media (max-width: 899.98px) {

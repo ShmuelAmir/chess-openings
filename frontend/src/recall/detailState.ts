@@ -110,3 +110,29 @@ export function isolates(
   if (isolated === null || isolated === move.san) return true;
   return move.tone === "book" && !bookMoves.includes(isolated);
 }
+
+/**
+ * Which When-timeline dot a key moves focus to, given each dot's place
+ * (`timeline().at`): ArrowLeft and ArrowRight step to the dot drawn beside
+ * the current one, Home and End jump to the first and last dates. Null for
+ * any other key. Dots on the same date keep the API's order, most recent
+ * rightmost.
+ */
+export function rovingIndex(
+  key: string,
+  current: number,
+  at: readonly number[],
+): number | null {
+  const order = at
+    .map((_, i) => i)
+    .sort((a, b) => (at[a] ?? 0) - (at[b] ?? 0) || b - a);
+  const place = order.indexOf(current);
+  const to: Record<string, number> = {
+    ArrowLeft: Math.max(place - 1, 0),
+    ArrowRight: Math.min(place + 1, order.length - 1),
+    Home: 0,
+    End: order.length - 1,
+  };
+  const next = to[key];
+  return next === undefined ? null : (order[next] ?? null);
+}

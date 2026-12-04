@@ -9,7 +9,7 @@
 }
 
 .dim {
-  opacity: 0.55;
+  opacity: var(--opacity-loading);
 }
 
 /* The row button carries the padding, so the whole card face is clickable */
@@ -18,9 +18,7 @@
   padding: 0;
 }
 
-/* index.css styles bare buttons, so every state sets its own fill */
-.row,
-.row:hover {
+.row {
   display: flex;
   align-items: center;
   gap: var(--space-14);
@@ -158,17 +156,13 @@
   color: var(--color-accent);
 }
 
-/* index.css styles bare headings */
 .emptyTitle {
   flex: 1;
   margin: 0;
-  padding: 0;
-  border: none;
   color: var(--color-ink);
   font-size: var(--text-title-size);
   font-weight: var(--text-title-weight);
   letter-spacing: var(--text-title-tracking);
-  text-align: left;
 }
 
 .cells {

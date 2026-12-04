@@ -24,7 +24,7 @@
 }
 
 .dim {
-  opacity: 0.35;
+  opacity: var(--opacity-isolate-dim);
 }
 
 /* Moves row */
@@ -38,10 +38,7 @@
   list-style: none;
 }
 
-/* index.css styles bare buttons, so every state sets its own fill */
-.pillButton,
-.pillButton:hover,
-.pillButton:disabled {
+.pillButton {
   display: inline-flex;
   padding: 0;
   border: none;
@@ -83,11 +80,20 @@
   list-style: none;
 }
 
-/* Each dot sits on the line, centred on its date */
+/* Each dot sits on the line, centred on its date, in a button with room
+   around it to tap; the line is one Tab stop and the arrow keys move along it */
 .dotSlot {
   display: flex;
   position: absolute;
   bottom: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-24);
+  height: var(--space-24);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-round);
+  background: transparent;
   translate: -50% 50%;
 }
 

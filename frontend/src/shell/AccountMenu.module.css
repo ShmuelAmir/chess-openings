@@ -4,9 +4,7 @@
   min-width: 0;
 }
 
-/* index.css styles bare buttons, so every state sets its own fill */
-.trigger,
-.trigger:hover {
+.trigger {
   display: inline-flex;
   align-items: center;
   gap: var(--space-10);

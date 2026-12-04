@@ -58,15 +58,11 @@
   min-width: 0;
 }
 
-/* index.css styles bare headings */
 .title {
   margin: 0;
-  padding: 0;
-  border: none;
   color: inherit;
   font-size: var(--text-body-size);
   font-weight: var(--weight-bold);
-  text-align: left;
 }
 
 .description {

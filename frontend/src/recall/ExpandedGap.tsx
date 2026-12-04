@@ -1,4 +1,10 @@
-import { useEffect, useState, type FocusEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { GapGame, RecallGap } from "../backend/backend";
 import { Board } from "../ui/Board";
@@ -11,6 +17,7 @@ import {
   drillLabel,
   gapArrows,
   isolates,
+  rovingIndex,
   shortDate,
   timeline,
 } from "./detailState";
@@ -194,42 +201,62 @@ function ResultTimeline({
   isolate: Isolate;
   dims: Dims;
 }) {
+  const [active, setActive] = useState(0);
   const line = timeline(games);
   if (!line) return null;
+  const current = Math.min(active, games.length - 1);
   const range =
     line.first === line.last
       ? shortDate(line.first)
       : `${shortDate(line.first)} – ${shortDate(line.last)}`;
+  // One Tab stop for the whole line; the arrow keys move between its dots
+  const step = (e: KeyboardEvent<HTMLDivElement>) => {
+    const next = rovingIndex(e.key, current, line.at);
+    if (next === null) return;
+    e.preventDefault();
+    const dots = e.currentTarget.querySelectorAll("button");
+    dots[next]?.focus();
+  };
   return (
     <div className={styles.when}>
       <div className={styles.eyebrow}>When · {range}</div>
-      <ul className={styles.line} aria-label="Occurrences by date">
+      {/* Focus sits on one dot at a time (a roving tabindex), not the toolbar */}
+      {/* oxlint-disable-next-line jsx-a11y/interactive-supports-focus */}
+      <div
+        role="toolbar"
+        aria-label="Occurrences by date"
+        className={styles.line}
+        onKeyDown={step}
+      >
         {games.map((game, i) => {
           const name = `${shortDate(game.date)}, ${game.move_played}, ${RESULT_WORD[game.result]}`;
+          const focus = isolate.focus(game.move_played);
           return (
-            <li
+            <button
               key={game.url}
+              type="button"
               className={styles.dotSlot}
               style={{ left: `${line.at[i] ?? 50}%` }}
+              tabIndex={i === current ? 0 : -1}
+              aria-label={name}
+              aria-pressed={isolate.pinned === game.move_played}
+              title={name}
+              onClick={() => isolate.toggle(game.move_played)}
+              {...isolate.hover(game.move_played)}
+              {...focus}
+              onFocus={(e) => {
+                setActive(i);
+                focus.onFocus(e);
+              }}
             >
+              {/* A CSS-drawn dot: its shape and colour carry the result */}
               <span
-                // A CSS-drawn dot: its shape and colour carry the result
-                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-                role="img"
-                aria-label={name}
-                title={name}
                 className={`${styles.dot} ${DOT_CLASS[game.result] ?? ""} ${dims(game.move_played) ? styles.dim : ""}`}
-                {...isolate.hover(game.move_played)}
-                {...{ [ISOLATE]: game.move_played }}
-                onPointerUp={(e) => {
-                  if (e.pointerType !== "mouse")
-                    isolate.toggle(game.move_played);
-                }}
               />
-            </li>
+            </button>
           );
         })}
-      </ul>
+      </div>
     </div>
   );
 }

@@ -23,15 +23,12 @@
   color: var(--color-ink-muted);
 }
 
-/* index.css styles a bare h1 */
-.title,
-h1.title {
+.title {
   margin: 0 0 var(--space-8);
   font-size: var(--text-headline-size);
   font-weight: var(--text-headline-weight);
   letter-spacing: var(--text-headline-tracking);
   line-height: var(--text-headline-leading);
-  text-align: left;
   color: var(--color-ink);
 }
 

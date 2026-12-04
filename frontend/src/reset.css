@@ -1,7 +1,7 @@
 /*
  * The global reset (ADR-0005): with tokens.css and the font faces, the only
  * global CSS. Everything else is a CSS Module. Rules sit in a low layer so a
- * module, or the old index.css, always wins over them.
+ * module always wins over them.
  */
 @layer reset {
   *,
@@ -20,11 +20,13 @@
     text-size-adjust: 100%;
   }
 
-  /* Size and leading come from each screen's modules (the type roles in
-     tokens.css), so the screens not yet rebuilt keep theirs */
+  /* Size and leading come from each screen's root (the type roles in
+     tokens.css) */
   body {
     min-height: 100vh;
     font-family: var(--font-sans);
+    background: var(--color-page);
+    color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
   }
 

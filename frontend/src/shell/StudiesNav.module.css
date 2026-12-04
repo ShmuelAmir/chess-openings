@@ -25,11 +25,7 @@
   text-transform: uppercase;
 }
 
-/* index.css still styles every bare button (green fill, padding, hover), so
-   each state here sets its own background and padding */
-.row,
-.row:hover,
-.row:disabled {
+.row {
   display: flex;
   align-items: center;
   justify-content: space-between;

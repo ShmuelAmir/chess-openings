@@ -81,14 +81,11 @@
   width: 100%;
 }
 
-/* index.css styles a bare h1 */
-.name,
-h1.name {
+.name {
   margin: 0;
   font-size: var(--text-title-size);
   font-weight: var(--text-title-weight);
   letter-spacing: var(--text-title-tracking);
-  text-align: left;
   color: var(--color-ink);
 }
 

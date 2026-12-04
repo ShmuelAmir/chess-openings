@@ -29,10 +29,7 @@
   gap: var(--space-12);
 }
 
-/* index.css styles bare buttons, so every state sets its own fill */
-.item,
-.item:hover,
-.item:disabled {
+.item {
   position: relative;
   display: flex;
   flex-direction: column;

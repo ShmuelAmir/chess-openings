@@ -11,8 +11,8 @@ import { createUser, type UserDeps } from "./user/user";
 import { UserContext } from "./user/UserContext";
 import { errorMessage } from "./errorMessage";
 // The global CSS (ADR-0005): the font faces, for only the weights the type
-// scale uses, then the tokens and the reset. index.css stays until every
-// screen is rebuilt with CSS Modules.
+// scale uses, then the tokens and the reset. Every other style is a CSS
+// Module beside its component.
 import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
@@ -21,7 +21,6 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/600.css";
 import "./tokens.css";
 import "./reset.css";
-import "./index.css";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("index.html has no #root element");
@@ -56,9 +55,9 @@ if (import.meta.env.MODE === "sample") {
     .catch((err: unknown) => {
       console.error(err);
       root.render(
-        <div className="error">
+        <p role="alert">
           Couldn't load the sample account: {errorMessage(err)}
-        </div>,
+        </p>,
       );
     });
 } else {

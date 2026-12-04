@@ -31,7 +31,7 @@ Only on `:focus-visible`: a 2px accent outline, 2px offset, following the elemen
 
 ## Hover to isolate
 
-In the expanded gap, keyboard focus on a wrong-move or Book pill, an occurrence row or a timeline dot isolates its arrow exactly as hover does; moving focus away restores all arrows. On touch, a tap toggles isolation, and tapping the same item again, or anywhere else, clears it. The pills name every move in text, so the arrows are never the only carrier.
+In the expanded gap, keyboard focus on a wrong-move or Book pill, an occurrence row or a timeline dot isolates its arrow exactly as hover does; moving focus away restores all arrows. The timeline is one Tab stop: the arrow keys move between its dots, Home and End jump to the first and last dates. On touch, a tap toggles isolation, and tapping the same item again, or anywhere else, clears it. The pills name every move in text, so the arrows are never the only carrier.
 
 ## Icon rail and Studies flyout
 
@@ -50,6 +50,7 @@ In the expanded gap, keyboard focus on a wrong-move or Book pill, an occurrence 
 - Result dots have a shape per result (● win, ◐ draw, ○ loss) and an accessible name each.
 - The win/draw/loss bar shows its percentages in text.
 - A one-line legend names Miss Depth's coral earliest-miss bars.
+- Every chart's numbers are also in text: a table for assistive tech beside the Miss Rate, Miss Depth and Top 5 over time charts, the "Every opening" table for the two bar charts, and the families' legend for the donut.
 
 ## Reduced motion
 

@@ -5,6 +5,7 @@ import {
   drillLabel,
   gapArrows,
   isolates,
+  rovingIndex,
   shortDate,
   timeline,
 } from "./detailState";
@@ -80,6 +81,36 @@ describe("the When timeline", () => {
 
   it("has nothing to place without occurrences", () => {
     expect(timeline([])).toBeNull();
+  });
+});
+
+describe("moving along the When timeline by keyboard", () => {
+  // Most recent first, as the API sends them: the first dot is drawn rightmost
+  const at = [100, 80, 0];
+
+  it("steps to the dot drawn next to it", () => {
+    expect(rovingIndex("ArrowRight", 1, at)).toBe(0);
+    expect(rovingIndex("ArrowLeft", 1, at)).toBe(2);
+  });
+
+  it("stops at either end", () => {
+    expect(rovingIndex("ArrowRight", 0, at)).toBe(0);
+    expect(rovingIndex("ArrowLeft", 2, at)).toBe(2);
+  });
+
+  it("jumps to the first and last dates with Home and End", () => {
+    expect(rovingIndex("Home", 0, at)).toBe(2);
+    expect(rovingIndex("End", 2, at)).toBe(0);
+  });
+
+  it("keeps two dots on the same date in their list order", () => {
+    expect(rovingIndex("ArrowRight", 1, [50, 50])).toBe(0);
+    expect(rovingIndex("ArrowLeft", 0, [50, 50])).toBe(1);
+  });
+
+  it("leaves other keys alone", () => {
+    expect(rovingIndex("Enter", 1, at)).toBeNull();
+    expect(rovingIndex("ArrowDown", 1, at)).toBeNull();
   });
 });
 

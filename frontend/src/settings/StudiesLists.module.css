@@ -27,15 +27,11 @@
   padding-bottom: var(--space-6);
 }
 
-/* index.css styles bare h2 (grey, a bottom rule) */
 .title {
   margin: 0;
-  padding: 0;
-  border: none;
   color: var(--color-ink);
   font-size: var(--text-body-size);
   font-weight: var(--weight-heavy);
-  text-align: left;
 }
 
 .rows {

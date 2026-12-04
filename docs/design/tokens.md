@@ -143,6 +143,7 @@ Phone sizes override the property in a `PHONE_QUERY` block, not with `clamp()`, 
 - `--motion-fast` 150ms ease: switch, hover, the 55% loading dim.
 - `--motion-base` 220ms cubic-bezier(.2,.8,.2,1): tray slide, expand in place, flyout.
 - Under `prefers-reduced-motion`, `--motion-base` becomes a 150ms fade and the board's piece animation is off. Charts never animate.
+- `--opacity-loading` 0.55 (the loading dim), `--opacity-disabled` 0.6 (disabled chips and segments), `--opacity-isolate-dim` 0.35 (what isolating a move dims in the expanded gap).
 - `--z-sticky` 10 (phone dock), `--z-popover` 20 (flyout, menu, tooltip), `--z-toast` 30 (reserved; no approved screen uses a toast). Sheets are native `<dialog>` in the top layer and need none.
 
 ## Size

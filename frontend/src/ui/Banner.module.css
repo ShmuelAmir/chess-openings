@@ -31,9 +31,7 @@
   min-width: 0;
 }
 
-/* index.css styles bare buttons, so every state sets its own fill */
-.dismiss,
-.dismiss:hover {
+.dismiss {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);

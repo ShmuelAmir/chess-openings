@@ -21,17 +21,13 @@
   min-width: 0;
 }
 
-/* index.css styles bare headings */
 .title {
   margin: var(--space-24) 0 var(--space-8);
-  padding: 0;
-  border: none;
   color: var(--color-ink);
   font-size: var(--text-page-title-size);
   font-weight: var(--text-page-title-weight);
   letter-spacing: var(--text-page-title-tracking);
   line-height: var(--text-page-title-leading);
-  text-align: left;
 }
 
 .intro {
@@ -86,9 +82,7 @@
   font-weight: var(--text-label-weight);
 }
 
-/* index.css paints every text input dark and drops its focus outline */
-.input,
-.input:focus {
+.input {
   width: 100%;
   min-height: var(--size-touch);
   padding: var(--space-8) var(--space-14);
@@ -98,11 +92,6 @@
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: var(--text-body-size);
-}
-
-.input:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-offset);
 }
 
 .input[aria-invalid="true"] {

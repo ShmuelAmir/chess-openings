@@ -16,12 +16,8 @@
   white-space: nowrap;
 }
 
-/* index.css styles bare buttons, so every state sets its own fill */
 .sync,
-.sync:hover,
-.sync:disabled,
-.retry,
-.retry:hover {
+.retry {
   display: inline-flex;
   flex: none;
   align-items: center;

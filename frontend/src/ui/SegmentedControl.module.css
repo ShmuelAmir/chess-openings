@@ -76,7 +76,7 @@
 }
 
 .input:disabled + .text {
-  opacity: 0.55;
+  opacity: var(--opacity-disabled);
 }
 
 .segment:hover .input:disabled + .text {
