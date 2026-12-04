@@ -50,9 +50,7 @@ export function practiseSlot({
  * ones, so that clearing them may bring gaps back.
  */
 export function hiddenByFilters(filters: GameFilters): boolean {
-  return (
-    JSON.stringify(clearGameFilters(filters)) !== JSON.stringify(filters)
-  );
+  return JSON.stringify(clearGameFilters(filters)) !== JSON.stringify(filters);
 }
 
 /** The usual Game Filters, keeping the Study picked (the Studies list is not a Game Filter chip). */
@@ -90,8 +88,12 @@ export type MissRateTrend = {
 };
 
 /** The latest month with a Miss Rate against the earliest; null with fewer than 2. */
-export function missRateTrend(trend: readonly TrendMonth[]): MissRateTrend | null {
-  const rates = trend.flatMap((m) => (m.miss_rate === null ? [] : [m.miss_rate]));
+export function missRateTrend(
+  trend: readonly TrendMonth[],
+): MissRateTrend | null {
+  const rates = trend.flatMap((m) =>
+    m.miss_rate === null ? [] : [m.miss_rate],
+  );
   const from = rates[0];
   const to = rates.at(-1);
   if (rates.length < 2 || from === undefined || to === undefined) return null;

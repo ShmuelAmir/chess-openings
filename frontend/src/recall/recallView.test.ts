@@ -895,10 +895,9 @@ describe("recall view", () => {
       view.nextDrill();
       await settle();
 
-      expect(backend.calls("loadPracticeQueue").slice(queueCallsBefore)).toEqual([
-        [YEAR],
-        [YEAR],
-      ]);
+      expect(
+        backend.calls("loadPracticeQueue").slice(queueCallsBefore),
+      ).toEqual([[YEAR], [YEAR]]);
     });
 
     it("advances to the next Recall Gap only after the Drill Attempt is saved", async () => {
@@ -1267,13 +1266,11 @@ describe("recall view", () => {
     });
 
     it("tags each gap it added, reopened or closed, against the view it replaced", async () => {
-      backend
-        .on("loadRecallView")
-        .answer(
-          recallView({
-            gaps: [gap("same"), gap("closing"), gap("reopening", "closed")],
-          }),
-        );
+      backend.on("loadRecallView").answer(
+        recallView({
+          gaps: [gap("same"), gap("closing"), gap("reopening", "closed")],
+        }),
+      );
       await open();
 
       backend.on("loadRecallView").answer(

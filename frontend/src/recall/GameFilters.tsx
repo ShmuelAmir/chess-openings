@@ -48,7 +48,8 @@ function TimeClassChips({
   size,
 }: FiltersProps & { size: ChipSize }) {
   return (
-    <div role="group" aria-label="Time control" className={styles.chips}>
+    <fieldset className={`${styles.fieldset} ${styles.chips}`}>
+      <legend className={styles.legend}>Time control</legend>
       {TIME_CLASSES.map((tc) => (
         <Chip
           key={tc}
@@ -60,7 +61,7 @@ function TimeClassChips({
           {TIME_CLASS_LABELS[tc]}
         </Chip>
       ))}
-    </div>
+    </fieldset>
   );
 }
 
@@ -127,7 +128,7 @@ export function GameFiltersBar(props: FiltersProps) {
   const [periodOpen, setPeriodOpen] = useState(false);
   const periodChip = useRef<HTMLButtonElement>(null);
   return (
-    <div className={styles.bar} role="group" aria-label="Game Filters">
+    <div className={styles.bar}>
       <TimeClassChips {...props} size="md" />
       <span className={styles.period}>
         <Chip

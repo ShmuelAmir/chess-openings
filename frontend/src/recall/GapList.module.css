@@ -1,0 +1,235 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-cards);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity var(--motion-fast);
+}
+
+.dim {
+  opacity: 0.55;
+}
+
+/* The row button carries the padding, so the whole card face is clickable */
+.card {
+  overflow: hidden;
+  padding: 0;
+}
+
+/* index.css styles bare buttons, so every state sets its own fill */
+.row,
+.row:hover {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+  width: 100%;
+  padding: var(--pad-gap-row);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-body-size);
+  text-align: left;
+}
+
+.row:hover {
+  background: var(--color-surface-hover);
+}
+
+/* Inside the card, so overflow: hidden doesn't cut the ring */
+.row:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width) - var(--focus-ring-offset));
+  border-radius: var(--radius-card);
+}
+
+.rank {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-32);
+  height: var(--space-32);
+  border-radius: var(--radius-inner);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-weight: var(--weight-heavy);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.nameText {
+  overflow: hidden;
+  font-size: var(--text-title-size);
+  font-weight: var(--text-title-weight);
+  letter-spacing: var(--text-title-tracking);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line {
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label-size);
+  white-space: nowrap;
+  /* Long lines are cut with a fade */
+  mask-image: linear-gradient(to right, black 85%, transparent);
+}
+
+.side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.count {
+  font-size: var(--text-title-size);
+  font-weight: var(--weight-heavy);
+}
+
+.status {
+  color: var(--color-ink-muted);
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-caption-weight);
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-ink-muted);
+  transition: transform var(--motion-base);
+}
+
+.up {
+  transform: rotate(180deg);
+}
+
+.detail {
+  padding: var(--pad-card);
+  border-top: var(--border-control) dashed var(--color-rule);
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+  margin-top: var(--gap-section);
+  color: var(--color-ink-muted);
+  font-size: var(--text-label-size);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+}
+
+.emptyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  width: var(--space-32);
+  height: var(--space-32);
+  border-radius: var(--radius-inner);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+/* index.css styles bare headings */
+.emptyTitle {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  border: none;
+  color: var(--color-ink);
+  font-size: var(--text-title-size);
+  font-weight: var(--text-title-weight);
+  letter-spacing: var(--text-title-tracking);
+  text-align: left;
+}
+
+.cells {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.cell {
+  padding: var(--space-10) var(--space-12);
+  border-radius: var(--radius-inner);
+  background: var(--color-surface-inset);
+}
+
+.cellLabel {
+  color: var(--color-ink-muted);
+  font-size: var(--text-eyebrow-size);
+  font-weight: var(--text-eyebrow-weight);
+  letter-spacing: var(--text-eyebrow-tracking);
+  text-transform: uppercase;
+}
+
+.cellValue {
+  margin: 0;
+  font-size: var(--text-stat-size);
+  font-weight: var(--text-stat-weight);
+  letter-spacing: var(--text-stat-tracking);
+  line-height: var(--text-stat-leading);
+}
+
+.emptyFoot {
+  display: flex;
+}
+
+.filtered {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+@media (max-width: 899.98px) {
+  .row,
+  .row:hover {
+    gap: var(--space-10);
+    padding: var(--space-10) var(--space-12);
+  }
+
+  .rank,
+  .chevron {
+    display: none;
+  }
+
+  .cells {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

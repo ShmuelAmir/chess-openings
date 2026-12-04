@@ -12,7 +12,7 @@ import {
   practiseSlot,
   sinceSyncText,
   type SlotInput,
-} from "./recallHeader";
+} from "./headerState";
 
 const DEFAULTS: GameFilters = {
   timeClasses: ["blitz", "rapid"],
@@ -156,7 +156,12 @@ describe("the Since last Sync line", () => {
   it("names every change, in words, without the zero counts", () => {
     expect(
       sinceSyncText(
-        result({ new_games: 12, new_gaps: 2, reopened_gaps: 1, closed_gaps: 1 }),
+        result({
+          new_games: 12,
+          new_gaps: 2,
+          reopened_gaps: 1,
+          closed_gaps: 1,
+        }),
       ),
     ).toBe("12 new games · 2 new gaps · 1 reopened · 1 Closed");
     expect(sinceSyncText(result({ new_games: 1 }))).toBe("1 new game");

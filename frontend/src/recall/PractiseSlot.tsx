@@ -3,7 +3,7 @@ import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Skeleton } from "../ui/Skeleton";
 import { VisuallyHidden } from "../ui/VisuallyHidden";
-import type { PractiseSlot as Slot } from "./recallHeader";
+import type { PractiseSlot as Slot } from "./headerState";
 import styles from "./PractiseSlot.module.css";
 
 /**
@@ -40,7 +40,9 @@ export function PractiseSlot({
             fullWidth={dock}
             onClick={onPractise}
           >
-            {slot.due === null ? "Practise Due gaps" : `Practise ${slot.due} Due`}
+            {slot.due === null
+              ? "Practise Due gaps"
+              : `Practise ${slot.due} Due`}
           </Button>
         </div>
       );

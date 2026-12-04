@@ -31,9 +31,7 @@ export function EmptyCard({
 }: EmptyCardProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
-    <section
-      className={[styles.card, className].filter(Boolean).join(" ")}
-    >
+    <section className={[styles.card, className].filter(Boolean).join(" ")}>
       <span className={`${styles.tile} ${styles[tone]}`}>
         <Icon icon={icon} size={24} />
       </span>

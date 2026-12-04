@@ -53,7 +53,7 @@ done
 
 # On the Recall page, wait for the gap list, which appears once the sample
 # account's recall view has loaded; elsewhere, for anything to render.
-if [ "$page" = / ]; then selector=.rv-listhead; else selector='#root > *'; fi
+if [ "$page" = / ]; then selector=[data-gap-list]; else selector='#root > *'; fi
 
 shoot() {
   npx -y "$PLAYWRIGHT" screenshot --viewport-size="$width,$height" --timeout=30000 \

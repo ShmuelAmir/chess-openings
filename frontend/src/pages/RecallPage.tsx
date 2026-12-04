@@ -1,14 +1,31 @@
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { CloudDownload, TriangleAlert } from "lucide-react";
+import type { RecallGap } from "../backend/backend";
 import { useSync } from "../user/UserContext";
 import type { RecallViewStore } from "../recall/recallView";
 import { useRecallView } from "../shell/RecallViewContext";
-import FilterRail from "../components/recall/FilterRail";
-import GapList from "../components/recall/GapList";
+import { pickedLabel, pickStudy } from "../shell/studyPicks";
+import { useMediaQuery } from "../shell/useMediaQuery";
+import { PHONE_QUERY } from "../tokens";
+import { Banner } from "../ui/Banner";
+import { Button } from "../ui/Button";
+import { EmptyCard } from "../ui/EmptyCard";
+import { GapList, GapListSkeleton, GapTotalsRow } from "../recall/GapList";
+import { PhoneDock } from "../recall/PhoneDock";
+import { RecallHeader, type RecallTab } from "../recall/RecallHeader";
+import {
+  clearGameFilters,
+  practiseSlot,
+  sinceSyncText,
+} from "../recall/headerState";
 import GapDetail from "../components/recall/GapDetail";
 import DrillBoard from "../components/recall/DrillBoard";
 import PracticeSession from "../components/recall/PracticeSession";
 import ProgressPanel from "../components/recall/ProgressPanel";
+// The expanded gap, the Progress panel and the session keep their old look
+// until their own issues rebuild them
 import "../components/recall/recall.css";
+import styles from "./RecallPage.module.css";
 
 const BOARD_WIDTH = 306;
 
@@ -20,6 +37,11 @@ export default function RecallPage() {
 
 function Recall({ recallView }: { recallView: RecallViewStore }) {
   const { syncStatus, syncing } = useSync();
+  const phone = useMediaQuery(PHONE_QUERY);
+  const snapshot = useSyncExternalStore(
+    recallView.subscribe,
+    recallView.getSnapshot,
+  );
   const {
     filters,
     view,
@@ -28,91 +50,198 @@ function Recall({ recallView }: { recallView: RecallViewStore }) {
     showClosed,
     shownGaps,
     closedCount,
-    selected,
     practice,
-    syncResult,
     progressOpen,
-  } = useSyncExternalStore(recallView.subscribe, recallView.getSnapshot);
+    due,
+    tags,
+    sinceSync,
+  } = snapshot;
+  // Which row is open; none until one is clicked
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
-  return (
-    <div className="rv">
-      <FilterRail
-        filters={filters}
-        disabled={Boolean(practice)}
-        onChange={recallView.setFilters}
-      />
+  const practising = Boolean(practice);
+  const slot = practiseSlot({
+    gaps: view?.gaps ?? null,
+    loading,
+    due,
+    filters,
+    practising,
+  });
+  const studies = view?.studies ?? [];
+  const title = pickedLabel(filters, studies);
+  const tab: RecallTab = progressOpen ? "progress" : "gaps";
+  const openCount = view?.gaps.filter((g) => g.status === "open").length ?? 0;
+  // A drilled gap's row stays open, whoever opened it
+  const openKey =
+    practice?.kind === "drill" ? practice.gap.position_key : expandedKey;
 
-      <section className="rv-list">
-        {/* Last Sync, Sync now and Sync warnings are the shell's */}
-        {error && <div className="error">{error}</div>}
+  const toggleRow = (positionKey: string) => {
+    if (positionKey === openKey) {
+      setExpandedKey(null);
+      if (practice?.kind === "drill") recallView.endPractice();
+      return;
+    }
+    setExpandedKey(positionKey);
+    // The store drills its selected gap
+    recallView.selectGap(positionKey);
+  };
 
-        {syncStatus && !syncStatus.cached_games ? (
-          <div className="empty-state">
-            <p>
-              {syncing
-                ? (syncStatus.progress ?? "Syncing…")
-                : 'Click "Sync" to fetch your Chess.com games'}
-            </p>
-          </div>
-        ) : !view ? (
-          <div className="loading">Loading Recall Gaps...</div>
-        ) : (
-          <GapList
-            gaps={shownGaps}
-            closedCount={closedCount}
-            showClosed={showClosed}
-            onToggleClosed={recallView.toggleClosed}
-            totals={view.totals}
-            selectedKey={selected?.position_key}
-            onSelect={recallView.selectGap}
-            loading={loading}
-            syncing={syncing}
-            syncResult={syncResult}
-            practicing={practice?.kind === "session"}
-            onPractice={recallView.startSession}
-            onOpenProgress={practice ? null : recallView.openProgress}
-          />
-        )}
-      </section>
-
-      {practice?.kind === "session" ? (
-        <PracticeSession
-          session={practice}
+  const detail = (gap: RecallGap) =>
+    practice?.kind === "drill" &&
+    practice.gap.position_key === gap.position_key ? (
+      // The drill hides the gap's details, which would give the answer away
+      <section className="rv-detail">
+        <DrillBoard
+          key={practice.drillNumber}
+          gap={practice.gap}
+          boardWidth={BOARD_WIDTH}
+          saveState={practice.saveState}
           onFinished={recallView.finishDrill}
           onRetrySave={recallView.retrySave}
-          onNext={recallView.nextDrill}
-          onRetryQueue={recallView.retryQueue}
-          onEnd={recallView.endPractice}
+          onAgain={recallView.drillAgain}
+          onClose={recallView.endPractice}
         />
-      ) : practice?.kind === "drill" ? (
-        // The drill hides the gap's details, which would give the answer away
-        <section className="rv-detail">
-          <DrillBoard
-            key={practice.drillNumber}
-            gap={practice.gap}
-            boardWidth={BOARD_WIDTH}
-            saveState={practice.saveState}
+      </section>
+    ) : (
+      <GapDetail gap={gap} onDrill={recallView.startDrill} />
+    );
+
+  const closedToggle = {
+    closedCount,
+    showClosed,
+    onToggleClosed: recallView.toggleClosed,
+  };
+
+  function body() {
+    if (syncStatus && !syncStatus.cached_games)
+      return (
+        <EmptyCard icon={CloudDownload} title="No games yet">
+          {syncing
+            ? (syncStatus.progress ?? "Syncing…")
+            : "Sync to fetch your Chess.com games."}
+        </EmptyCard>
+      );
+    if (!view && error)
+      return (
+        <EmptyCard
+          icon={TriangleAlert}
+          tone="error"
+          title="Couldn't load your Recall Gaps"
+          actions={<Button onClick={recallView.retry}>Retry</Button>}
+        >
+          {error}
+        </EmptyCard>
+      );
+    if (!view) return <GapListSkeleton />;
+
+    return (
+      <>
+        {error && (
+          <Banner
+            tone="warning"
+            className={styles.banner}
+            actions={
+              <Button size="sm" onClick={recallView.retry}>
+                Retry
+              </Button>
+            }
+          >
+            {error}
+          </Banner>
+        )}
+        {practice?.kind === "session" ? (
+          <PracticeSession
+            session={practice}
             onFinished={recallView.finishDrill}
             onRetrySave={recallView.retrySave}
-            onAgain={recallView.drillAgain}
-            onClose={recallView.endPractice}
+            onNext={recallView.nextDrill}
+            onRetryQueue={recallView.retryQueue}
+            onEnd={recallView.endPractice}
           />
-        </section>
-      ) : progressOpen ? (
-        <ProgressPanel
-          trend={view?.totals.trend ?? []}
-          studyNames={(view?.studies ?? [])
-            .filter((study) => filters.studies.includes(study.id))
-            .map((study) => study.name)}
-          onClose={recallView.closeProgress}
-        />
-      ) : (
-        <GapDetail
-          key={selected?.position_key}
-          gap={selected}
-          onDrill={recallView.startDrill}
+        ) : tab === "progress" ? (
+          <ProgressPanel
+            trend={view.totals.trend}
+            studyNames={studies
+              .filter((study) => filters.studies.includes(study.id))
+              .map((study) => study.name)}
+            onClose={recallView.closeProgress}
+          />
+        ) : (
+          <>
+            {openCount === 0 &&
+              (slot.kind === "no-gaps-filtered" ? (
+                <GapTotalsRow
+                  kind="filtered"
+                  onClearFilters={() =>
+                    recallView.setFilters(clearGameFilters(filters))
+                  }
+                  {...closedToggle}
+                />
+              ) : (
+                <GapTotalsRow
+                  kind="empty"
+                  totals={view.totals}
+                  study={filters.studies.length === 1 ? title : null}
+                  onShowAllStudies={() =>
+                    recallView.setFilters(pickStudy(filters, null))
+                  }
+                  {...closedToggle}
+                />
+              ))}
+            {shownGaps.length > 0 && (
+              <GapList
+                gaps={shownGaps}
+                tags={tags}
+                due={due}
+                expandedKey={openKey}
+                onToggle={toggleRow}
+                detail={detail}
+                loading={loading}
+              />
+            )}
+            {openCount > 0 && (
+              <GapTotalsRow
+                kind="totals"
+                totals={view.totals}
+                {...closedToggle}
+              />
+            )}
+          </>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div className={styles.page}>
+      <RecallHeader
+        title={title}
+        totals={view?.totals ?? null}
+        slot={slot}
+        onPractise={recallView.startSession}
+        filters={filters}
+        onFiltersChange={recallView.setFilters}
+        practising={practising}
+        sinceSync={syncing ? null : sinceSyncText(sinceSync)}
+        onDismissSinceSync={recallView.dismissSinceSync}
+        tab={tab}
+        onTabChange={(next) =>
+          next === "progress"
+            ? recallView.openProgress()
+            : recallView.closeProgress()
+        }
+        phone={phone}
+      />
+      {phone && (
+        <PhoneDock
+          slot={slot}
+          onPractise={recallView.startSession}
+          filters={filters}
+          onFiltersChange={recallView.setFilters}
+          practising={practising}
         />
       )}
+      {body()}
     </div>
   );
 }

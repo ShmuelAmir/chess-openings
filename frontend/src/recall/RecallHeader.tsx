@@ -8,7 +8,7 @@ import { VisuallyHidden } from "../ui/VisuallyHidden";
 import { GameFiltersBar } from "./GameFilters";
 import { MissRateSpark } from "./MissRateSpark";
 import { PractiseSlot } from "./PractiseSlot";
-import { missRateTrend, type PractiseSlot as Slot } from "./recallHeader";
+import { missRateTrend, type PractiseSlot as Slot } from "./headerState";
 import styles from "./RecallHeader.module.css";
 
 export type RecallTab = "gaps" | "progress";
@@ -120,7 +120,8 @@ function MissRate({
       disabled={disabled}
       onClick={onOpen}
     >
-      Miss Rate <b className={styles.rate}>{formatMissRate(totals.miss_rate)}</b>
+      Miss Rate{" "}
+      <b className={styles.rate}>{formatMissRate(totals.miss_rate)}</b>
       <MissRateSpark trend={totals.trend} />
       {trend && trend.direction !== "flat" && (
         <span

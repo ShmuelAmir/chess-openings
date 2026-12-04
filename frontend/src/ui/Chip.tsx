@@ -23,12 +23,7 @@ export function Chip({
   children,
   ...rest
 }: ChipProps) {
-  const classes = [
-    styles.chip,
-    styles[size],
-    pressed && styles.on,
-    className,
-  ]
+  const classes = [styles.chip, styles[size], pressed && styles.on, className]
     .filter(Boolean)
     .join(" ");
   return (
