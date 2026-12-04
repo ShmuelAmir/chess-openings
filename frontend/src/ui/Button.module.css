@@ -44,6 +44,11 @@
   box-shadow: var(--shadow-primary);
 }
 
+/* index.css's button:hover would paint it green */
+.primary:hover:not(:disabled) {
+  background: var(--color-accent);
+}
+
 /* On an accent fill the ring sits outside a white gap (accessibility.md) */
 .primary:focus-visible {
   box-shadow:

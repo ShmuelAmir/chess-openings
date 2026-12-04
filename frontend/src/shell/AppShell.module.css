@@ -16,6 +16,11 @@
   padding: var(--pad-main);
 }
 
+.rebuilt {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
 .main:focus {
   outline: none;
 }
