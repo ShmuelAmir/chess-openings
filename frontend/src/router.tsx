@@ -2,14 +2,28 @@ import {
   createRouter,
   createRootRoute,
   createRoute,
+  Outlet,
+  useLocation,
 } from "@tanstack/react-router";
+import PageStructurePrototype from "./prototype/structure/PageStructurePrototype";
 import Layout from "./components/Layout";
 import RecallPage from "./pages/RecallPage";
 import OpeningDistributionPage from "./pages/OpeningDistributionPage";
 import SettingsPage from "./pages/SettingsPage";
 
+// PROTOTYPE (#138): the structure wireframes replace the whole site chrome, so they skip the Layout
+function Root() {
+  return useLocation().pathname.startsWith("/prototype") ? <Outlet /> : <Layout />;
+}
+
 const rootRoute = createRootRoute({
-  component: Layout,
+  component: Root,
+});
+
+const structurePrototypeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/prototype/structure",
+  component: PageStructurePrototype,
 });
 
 const recallRoute = createRoute({
@@ -34,6 +48,7 @@ const routeTree = rootRoute.addChildren([
   recallRoute,
   openingDistributionRoute,
   settingsRoute,
+  structurePrototypeRoute,
 ]);
 
 export const router = createRouter({ routeTree });
