@@ -168,3 +168,9 @@
 /* stub toast */
 .ds-toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 20; background: var(--ink); color: #fff; border-radius: 999px; padding: 10px 18px; box-shadow: 0 10px 30px #1b1d3a33; font-size: 14px; }
 .ds-note-foot { margin-top: 10px !important; opacity: 0.7; font-size: 12px; }
+
+/* D: A's cards in a grid, Studies left, Accounts and Sync right */
+.ds-setgrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: 14px; align-items: start; }
+.ds-setgrid > .ds-sec { order: 1; margin: 0; }
+.ds-setgrid-side { order: 2; display: flex; flex-direction: column; gap: 14px; }
+.ds-setgrid-side .ds-sec { margin: 0; }

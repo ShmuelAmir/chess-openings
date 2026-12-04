@@ -9,12 +9,13 @@ import "../visual/visual.css";
 import "./distset.css";
 import { PhTabbar, PhTop, Side, useDistribution, useSettings, type Page } from "./shared";
 import { DIST_ANSWERS, DistA, DistB, DistC } from "./Distribution";
-import { SET_ANSWERS, SetA, SetB, SetC } from "./Settings";
+import { SET_ANSWERS, SetA, SetB, SetC, SetD } from "./Settings";
 
-const KEYS = ["A", "B", "C"] as const;
+const KEYS = ["A", "B", "C", "D"] as const;
 type Key = (typeof KEYS)[number];
-const DIST = { A: DistA, B: DistB, C: DistC };
-const SET = { A: SetA, B: SetB, C: SetC };
+// D is the picked Settings mix; on the Opening Distribution it shows A, the pick there
+const DIST = { A: DistA, B: DistB, C: DistC, D: DistA };
+const SET = { A: SetA, B: SetB, C: SetC, D: SetD };
 
 function read(page: Page) {
   const sp = new URLSearchParams(window.location.search);
@@ -47,7 +48,7 @@ export default function DistSetPrototype({ page }: { page: Page }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const answers = (st.page === "openings" ? DIST_ANSWERS : SET_ANSWERS)[st.v]!;
+  const answers = (st.page === "openings" ? DIST_ANSWERS[st.v === "D" ? "A" : st.v] : SET_ANSWERS[st.v])!;
   const pane =
     st.page === "openings"
       ? (() => { const C = DIST[st.v]; return <C dist={dist} phone={st.phone} />; })()

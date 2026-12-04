@@ -25,6 +25,13 @@ export const SET_ANSWERS: Record<string, { name: string; notes: string[] }> = {
       "Phone: the sub-nav becomes a segmented control, and the two lists stack.",
     ],
   },
+  D: {
+    name: "Mix: A's cards in a grid, B on phone",
+    notes: [
+      "Desktop: A's cards laid out as a grid. Studies, the main job, takes the wide left column; Accounts and Sync stack in a narrower right column.",
+      "Phone: B. A segmented control (Studies · Accounts · Sync) shows one section at a time; the two Studies lists stack.",
+    ],
+  },
   C: {
     name: "Studies first",
     notes: [
@@ -66,14 +73,16 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: () => void; la
 
 // ---------- A: column of cards ----------
 
-export function SetA({ s, phone }: SetProps) {
+export function SetA({ s, phone, grid }: SetProps & { grid?: boolean }) {
   const { msg, stub } = useStub();
   const { linked, sync } = s;
   const c = count(s.studies);
   return (
-    <div className={phone ? "ds-ph-pad" : "ds-pane narrow"}>
+    <div className={phone ? "ds-ph-pad" : grid ? "ds-pane" : "ds-pane narrow"}>
       <StubToast msg={msg} />
       {!phone && <h1 className="vd-h1" style={{ marginBottom: 18 }}>Settings</h1>}
+      <div className={grid ? "ds-setgrid" : ""}>
+      <div className={grid ? "ds-setgrid-side" : ""}>
       <section className="ds-card ds-sec">
         <h2>Accounts</h2>
         <div className="ds-acct">
@@ -93,7 +102,7 @@ export function SetA({ s, phone }: SetProps) {
           <h2>Sync</h2>
           <button className="vd-btn primary" onClick={sync.startSync} disabled={sync.syncing}>{sync.syncing ? "Syncing…" : "⟳ Sync now"}</button>
         </div>
-        <div className={`ds-syncgrid ${phone ? "ph" : ""}`}>
+        <div className={`ds-syncgrid ${phone || grid ? "ph" : ""}`}>
           <div><span className="vd-eyebrow">Last Sync</span><b>{sync.syncing ? "Running…" : lastSynced(sync)}</b></div>
           <div><span className="vd-eyebrow">Games</span><b className="vd-num">{sync.cachedGames?.toLocaleString() ?? "—"}</b></div>
           <div><span className="vd-eyebrow">Chess.com</span>{srcState(sync.syncStatus?.sources.chess_com)}</div>
@@ -102,6 +111,7 @@ export function SetA({ s, phone }: SetProps) {
         {sync.syncError && <div className="ds-empty bad" style={{ marginTop: 10 }}>{sync.syncError}</div>}
         <p className="vd-muted" style={{ margin: "10px 0 0" }}>A Sync also runs when you open the app and the last one is stale.</p>
       </section>
+      </div>
 
       <section className="ds-card ds-sec">
         <div className="ds-card-head"><h2>Studies</h2>{c && <span className="vd-muted">{c.inRep} in Repertoire · {c.out} not repertoire</span>}</div>
@@ -118,8 +128,15 @@ export function SetA({ s, phone }: SetProps) {
           </ul>
         )}
       </section>
+      </div>
     </div>
   );
+}
+
+// ---------- D: the pick. Desktop is A's cards in a grid (Studies left, Accounts and Sync right); phone is B ----------
+
+export function SetD({ s, phone }: SetProps) {
+  return phone ? <SetB s={s} phone /> : <SetA s={s} phone={false} grid />;
 }
 
 // ---------- B: sections behind a sub-nav ----------
