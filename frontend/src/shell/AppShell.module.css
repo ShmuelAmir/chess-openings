@@ -16,15 +16,13 @@
   padding: var(--pad-main);
 }
 
-.main:focus {
-  outline: none;
-}
-
-.light {
+.rebuilt {
   background: var(--color-page);
   color: var(--color-ink);
-  font-size: var(--text-body-size);
-  line-height: var(--text-body-leading);
+}
+
+.main:focus {
+  outline: none;
 }
 
 .phone .main {

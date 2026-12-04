@@ -1,0 +1,84 @@
+.accounts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) 0;
+}
+
+.account + .account {
+  border-top: var(--border-hairline) solid var(--color-rule-soft);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  border-radius: var(--radius-inner);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-title-size);
+  font-weight: var(--weight-heavy);
+}
+
+.chesscom {
+  background: var(--color-brand-chesscom);
+  color: var(--color-on-accent);
+}
+
+.details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kind {
+  color: var(--color-ink-muted);
+  font-size: var(--text-eyebrow-size);
+  font-weight: var(--text-eyebrow-weight);
+  letter-spacing: var(--text-eyebrow-tracking);
+  text-transform: uppercase;
+}
+
+.name {
+  overflow: hidden;
+  font-weight: var(--weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  color: var(--color-ink-muted);
+  font-size: var(--text-label-size);
+}
+
+.large .account {
+  align-items: flex-start;
+  padding: var(--space-16) 0;
+}
+
+.large .name {
+  font-size: var(--text-page-title-size);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--tracking-tight);
+}
+
+.account:first-child,
+.large .account:first-child {
+  padding-top: 0;
+}
+
+.account:last-child,
+.large .account:last-child {
+  padding-bottom: 0;
+}

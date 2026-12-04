@@ -16,11 +16,10 @@ import styles from "./AppShell.module.css";
 const WIDE_PAGES = new Set(["/openings", "/settings"]);
 
 /**
- * The rebuilt pages, which the main pane paints on --color-page. The others
- * still sit on index.css's old dark body; once every page is rebuilt, paint
- * .shell instead and drop this.
+ * The rebuilt pages, whose pane takes --color-page; the rest stay on the old
+ * dark body until they are rebuilt.
  */
-const LIGHT_PAGES = new Set(["/"]);
+const REBUILT_PAGES = new Set(["/", "/settings"]);
 
 /**
  * The navigation around every page of a linked User: the sidebar on desktop,
@@ -51,7 +50,7 @@ export function AppShell() {
       >
         {phone ? <PhoneTopBar /> : desktop ? <Sidebar /> : <IconRail />}
         <main
-          className={`${styles.main} ${LIGHT_PAGES.has(pathname) ? styles.light : ""}`}
+          className={`${styles.main} ${REBUILT_PAGES.has(pathname) ? styles.rebuilt : ""}`}
           tabIndex={-1}
         >
           <div

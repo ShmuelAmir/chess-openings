@@ -1,53 +1,61 @@
 import { useId } from "react";
 import styles from "./SegmentedControl.module.css";
 
-export type Segment<V extends string> = { value: V; label: string };
+export type SegmentedOption<T extends string> = { value: T; label: string };
 
-export type SegmentedControlProps<V extends string> = {
-  /** The group's accessible name. */
+export type SegmentedControlProps<T extends string> = {
+  /** The group's accessible name ("Settings section"). */
   label: string;
-  segments: readonly Segment<V>[];
-  value: V;
-  onChange: (value: V) => void;
+  options: readonly SegmentedOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
   size?: "sm" | "md";
+  /** Stretch across the container, the segments sharing the width. */
+  fullWidth?: boolean;
   disabled?: boolean;
   className?: string;
 };
 
 /**
- * One choice of a few, as radio inputs in a pill track: arrow keys move
- * between segments, as in any radio group.
+ * A pill of mutually exclusive segments: native radio inputs, so arrow keys
+ * move the choice and Tab enters and leaves the group as one stop.
  */
-export function SegmentedControl<V extends string>({
+export function SegmentedControl<T extends string>({
   label,
-  segments,
+  options,
   value,
   onChange,
   size = "md",
+  fullWidth = false,
   disabled = false,
   className,
-}: SegmentedControlProps<V>) {
+}: SegmentedControlProps<T>) {
   const name = useId();
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className={[styles.track, styles[size], className]
+      className={[
+        styles.group,
+        styles[size],
+        fullWidth && styles.fullWidth,
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
     >
-      {segments.map((segment) => (
-        <label key={segment.value} className={styles.segment}>
+      {options.map((option) => (
+        <label key={option.value} className={styles.segment}>
           <input
             type="radio"
             className={styles.input}
             name={name}
-            value={segment.value}
-            checked={segment.value === value}
+            value={option.value}
+            checked={option.value === value}
             disabled={disabled}
-            onChange={() => onChange(segment.value)}
+            onChange={() => onChange(option.value)}
           />
-          <span className={styles.face}>{segment.label}</span>
+          <span className={styles.text}>{option.label}</span>
         </label>
       ))}
     </div>

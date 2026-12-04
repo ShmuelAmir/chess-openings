@@ -1,0 +1,44 @@
+.error {
+  margin: 0;
+  padding: var(--space-10) var(--space-14);
+  border-radius: var(--radius-inner);
+  background: var(--color-fail-tint);
+  color: var(--color-fail-text);
+  font-weight: var(--weight-semibold);
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-20) var(--space-14);
+  border-radius: var(--radius-inner);
+  background: var(--color-surface-inset);
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--color-accent);
+  font-weight: var(--weight-semibold);
+}
+
+.name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.opening {
+  font-weight: var(--weight-bold);
+}
+
+.studyName {
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: var(--text-label-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

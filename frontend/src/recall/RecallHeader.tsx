@@ -93,7 +93,7 @@ export function RecallHeader({
       <SegmentedControl
         label="Recall view"
         className={styles.tabs}
-        segments={TABS}
+        options={TABS}
         value={tab}
         disabled={practising}
         onChange={onTabChange}

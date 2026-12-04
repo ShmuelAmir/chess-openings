@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentPropsWithRef } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Icon } from "./Icon";
 import styles from "./Button.module.css";
@@ -6,7 +6,7 @@ import styles from "./Button.module.css";
 export type ButtonVariant = "primary" | "secondary" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
 
-export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+export type ButtonProps = ComponentPropsWithRef<"button"> & {
   /** One primary per screen: the next action (docs/design/visual-language.md). */
   variant?: ButtonVariant;
   size?: ButtonSize;
