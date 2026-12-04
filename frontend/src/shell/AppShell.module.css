@@ -20,11 +20,26 @@
   outline: none;
 }
 
+.light {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+}
+
 .phone .main {
-  /* Room for the bottom tabs */
+  /* Room for the fixed bottom bar: the tabs, and a page's dock above them */
   padding-bottom: calc(
-    var(--size-touch-big) + var(--pad-main) + env(safe-area-inset-bottom)
+    var(--shell-bottom, var(--size-touch-big)) + var(--pad-main)
   );
+}
+
+.bottom {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-sticky);
 }
 
 .pane {

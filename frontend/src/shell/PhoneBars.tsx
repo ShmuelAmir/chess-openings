@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import {
   ChartColumn,
   RefreshCw,
@@ -12,24 +12,20 @@ import { Icon } from "../ui/Icon";
 import { VisuallyHidden } from "../ui/VisuallyHidden";
 import { AccountMenu } from "./AccountMenu";
 import { Logo } from "./Logo";
-import { StudySwitcher } from "./StudySwitcher";
 import { useShellSync } from "./SyncFoot";
 import styles from "./PhoneBars.module.css";
 
 /**
- * The phone's top bar: the logo, the Study switcher on the Recall view, the
- * Sync chip ("⚠ Partial · Retry", "⚠ Sync failed · Retry", or the last Sync)
+ * The phone's top bar: the logo, the Sync chip ("⚠ Partial · Retry", "⚠ Sync failed · Retry", or the last Sync)
  * and the account menu.
  */
 export function PhoneTopBar() {
-  const { pathname } = useLocation();
   const { warning, lastSync, lastSyncShort, syncing, startSync } =
     useShellSync();
 
   return (
     <header className={styles.top}>
       <Logo />
-      {pathname === "/" && <StudySwitcher className={styles.switcher} />}
       <span className={styles.grow} />
       {warning ? (
         <button

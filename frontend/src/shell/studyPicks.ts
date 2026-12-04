@@ -40,6 +40,22 @@ export function studyLabel(study: Study): string {
 }
 
 /**
+ * What the Study filter is called: All Studies, the Study picked, or "N
+ * Studies" for a filter of several remembered from the old filter rail.
+ */
+export function pickedLabel(
+  filters: GameFilters,
+  studies: readonly Study[],
+): string {
+  const picked = filters.studies;
+  if (picked.length === 0) return "All Studies";
+  const only =
+    picked.length === 1 ? studies.find((s) => s.id === picked[0]) : undefined;
+  if (only) return studyLabel(only);
+  return picked.length === 1 ? "1 Study" : `${picked.length} Studies`;
+}
+
+/**
  * Picking a Study *is* the Study filter: that Study alone, or `null` for All
  * Studies, which clears it. The other Game Filters stay.
  */

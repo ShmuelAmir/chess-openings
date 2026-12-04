@@ -464,6 +464,18 @@ describe("recall view", () => {
       expect(view.getSnapshot().error).toBeNull();
     });
 
+    it("is run again on retry", async () => {
+      backend.on("loadRecallView").fail("Server unavailable");
+      await open();
+      expect(view.getSnapshot().error).toBe("Server unavailable");
+
+      backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
+      view.retry();
+      await settle();
+
+      expect(view.getSnapshot().error).toBeNull();
+      expect(shownKeys()).toEqual(["a"]);
+    });
     it("is ignored when a later load is under way", async () => {
       backend.on("loadRecallView").answer(recallView());
       await open();
@@ -819,6 +831,10 @@ describe("recall view", () => {
 
   describe("a practice session", () => {
     const YEAR: GameFilters = { ...DEFAULTS, dateRange: "year" };
+    // The view fetches the queue too, for its Due gaps
+    let queueCallsBefore = 0;
+    const sessionQueueCalls = () =>
+      backend.count("loadPracticeQueue") - queueCallsBefore;
 
     function session() {
       const { practice } = view.getSnapshot();
@@ -840,6 +856,7 @@ describe("recall view", () => {
         .answer(recallView({ gaps: [gap("a"), gap("b"), gap("c")] }));
       backend.on("recordDrillAttempt").answer({ recorded: true });
       await open();
+      queueCallsBefore = backend.count("loadPracticeQueue");
     });
 
     it("drills the first Recall Gap of its queue once the queue is loaded", async () => {
@@ -870,6 +887,7 @@ describe("recall view", () => {
       backend.on("loadPracticeQueue").answer([gap("a")]);
       view.setFilters(YEAR);
       await settle();
+      queueCallsBefore = backend.count("loadPracticeQueue");
       view.startSession();
       await settle();
 
@@ -877,7 +895,10 @@ describe("recall view", () => {
       view.nextDrill();
       await settle();
 
-      expect(backend.calls("loadPracticeQueue")).toEqual([[YEAR], [YEAR]]);
+      expect(backend.calls("loadPracticeQueue").slice(queueCallsBefore)).toEqual([
+        [YEAR],
+        [YEAR],
+      ]);
     });
 
     it("advances to the next Recall Gap only after the Drill Attempt is saved", async () => {
@@ -902,7 +923,7 @@ describe("recall view", () => {
         saveState: null,
       });
       expect(practice().drillNumber).not.toBe(first);
-      expect(backend.count("loadPracticeQueue")).toBe(1);
+      expect(sessionQueueCalls()).toBe(1);
     });
 
     it("does not advance while the Drill Attempt's save has failed", async () => {
@@ -951,7 +972,7 @@ describe("recall view", () => {
       view.nextDrill();
       await settle();
 
-      expect(backend.count("loadPracticeQueue")).toBe(2);
+      expect(sessionQueueCalls()).toBe(2);
       expect(view.getSnapshot().practice).toMatchObject({
         queue: [gap("b")],
         index: 0,
@@ -1016,7 +1037,7 @@ describe("recall view", () => {
         error: null,
         gap: gap("a"),
       });
-      expect(backend.count("loadPracticeQueue")).toBe(2);
+      expect(sessionQueueCalls()).toBe(2);
     });
 
     it('counts the last gap of its queue once, however often "Next" is asked before the queue arrives', async () => {
@@ -1032,7 +1053,7 @@ describe("recall view", () => {
       await vi.advanceTimersByTimeAsync(300);
 
       expect(session().drilled).toBe(1);
-      expect(backend.count("loadPracticeQueue")).toBe(2);
+      expect(sessionQueueCalls()).toBe(2);
     });
 
     it("has no Recall Gap to drill while its queue is fetched again", async () => {
@@ -1183,6 +1204,144 @@ describe("recall view", () => {
         kind: "session",
         gap: gap("b"),
       });
+    });
+  });
+
+  describe("the Due gaps", () => {
+    it("are the practice queue's, fetched under the same Game Filters as the view", async () => {
+      backend
+        .on("loadRecallView")
+        .answer(recallView({ gaps: [gap("a"), gap("b"), gap("c")] }));
+      backend.on("loadPracticeQueue").answer([gap("c"), gap("a")]);
+      await open();
+
+      expect(backend.calls("loadPracticeQueue")).toEqual([[DEFAULTS]]);
+      expect(view.getSnapshot().due).toEqual(["c", "a"]);
+    });
+
+    it("are unknown while the view loads, and when the queue fails to load", async () => {
+      backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
+      backend.on("loadPracticeQueue").fail("Could not load the queue");
+      view = createRecallView({ backend, syncClient });
+      expect(view.getSnapshot().due).toBeNull();
+      await settle();
+
+      expect(loaded().gaps).toEqual([gap("a")]);
+      expect(view.getSnapshot().due).toBeNull();
+    });
+
+    it("are fetched again with each reload", async () => {
+      backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
+      backend.on("loadPracticeQueue").answer([gap("a")]);
+      await open();
+
+      backend.on("loadPracticeQueue").answer([]);
+      view.setFilters(BULLET);
+      await settle();
+
+      expect(backend.calls("loadPracticeQueue").at(-1)).toEqual([BULLET]);
+      expect(view.getSnapshot().due).toEqual([]);
+    });
+
+    it("are fetched again when practice ends, since Drill Attempts change them", async () => {
+      backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
+      backend.on("loadPracticeQueue").answer([gap("a")]);
+      await open();
+      view.startDrill();
+
+      backend.on("loadPracticeQueue").answer([]);
+      view.endPractice();
+      await settle();
+
+      expect(view.getSnapshot().due).toEqual([]);
+    });
+  });
+
+  describe("what a Sync changed", () => {
+    const NEWS = syncResult({
+      games_changed: true,
+      new_games: 3,
+      new_gaps: 1,
+      reopened_gaps: 1,
+      closed_gaps: 1,
+    });
+
+    it("tags each gap it added, reopened or closed, against the view it replaced", async () => {
+      backend
+        .on("loadRecallView")
+        .answer(
+          recallView({
+            gaps: [gap("same"), gap("closing"), gap("reopening", "closed")],
+          }),
+        );
+      await open();
+
+      backend.on("loadRecallView").answer(
+        recallView({
+          gaps: [
+            gap("same"),
+            gap("closing", "closed"),
+            gap("reopening"),
+            gap("new"),
+          ],
+        }),
+      );
+      await finishSync(NEWS);
+
+      expect(view.getSnapshot().sinceSync).toEqual(NEWS);
+      expect(view.getSnapshot().tags).toEqual({
+        closing: "closed",
+        reopening: "reopened",
+        new: "new",
+      });
+    });
+
+    it("tags nothing when the Game Filters changed in between", async () => {
+      backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
+      await open();
+
+      backend
+        .on("loadRecallView")
+        .answer(recallView({ gaps: [gap("a"), gap("b")] }));
+      view.setFilters(BULLET);
+      await settle();
+
+      expect(view.getSnapshot().tags).toEqual({});
+    });
+
+    it("is tagged when practice ends, against the view held during it", async () => {
+      backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
+      await open();
+      view.startSession();
+
+      backend
+        .on("loadRecallView")
+        .answer(recallView({ gaps: [gap("a"), gap("new")] }));
+      await finishSync(NEWS);
+      view.endPractice();
+      await settle();
+
+      expect(view.getSnapshot().tags).toEqual({ new: "new" });
+    });
+
+    it("can be dismissed, which hides its tags too, until the next Sync changes something", async () => {
+      backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
+      await open();
+      backend
+        .on("loadRecallView")
+        .answer(recallView({ gaps: [gap("a"), gap("b")] }));
+      await finishSync(NEWS);
+
+      view.dismissSinceSync();
+      expect(view.getSnapshot().sinceSync).toBeNull();
+      expect(view.getSnapshot().tags).toEqual({});
+
+      backend
+        .on("loadRecallView")
+        .answer(recallView({ gaps: [gap("a"), gap("b"), gap("c")] }));
+      await finishSync(CHANGED);
+      expect(view.getSnapshot().sinceSync).toEqual(CHANGED);
+      expect(view.getSnapshot().tags).toEqual({ c: "new" });
     });
   });
 

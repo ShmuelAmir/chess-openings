@@ -1,6 +1,7 @@
 /* index.css styles bare buttons, so every state sets its own fill */
 .switcher,
-.switcher:hover {
+.switcher:hover,
+.switcher:disabled {
   display: inline-flex;
   align-items: center;
   gap: var(--space-6);
@@ -15,8 +16,13 @@
   font-weight: var(--weight-bold);
 }
 
-.switcher:hover {
+.switcher:hover:not(:disabled) {
   border-color: var(--color-accent-border);
+}
+
+.switcher:disabled {
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
 }
 
 .label {

@@ -1,0 +1,72 @@
+.track {
+  display: inline-flex;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+}
+
+.segment {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Hidden but still focusable and announced: the face shows its state */
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.face {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-muted);
+  font-weight: var(--text-label-weight);
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast);
+}
+
+.md .face {
+  padding: var(--space-6) var(--space-16);
+  font-size: var(--text-label-size);
+}
+
+.sm .face {
+  padding: var(--space-4) var(--space-12);
+  font-size: var(--text-caption-size);
+}
+
+.input:hover + .face {
+  color: var(--color-ink);
+}
+
+.input:checked + .face {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-accent);
+}
+
+.input:focus-visible + .face {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.input:disabled {
+  cursor: not-allowed;
+}
+
+.input:disabled + .face {
+  opacity: 0.55;
+}
+
+@media (max-width: 899.98px) {
+  .face {
+    min-height: calc(var(--size-touch) - 2 * var(--space-4));
+  }
+}

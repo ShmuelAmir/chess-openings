@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameFilters, Study } from "../backend/backend";
-import { isPicked, pickStudy, studyGroups } from "./studyPicks";
+import { isPicked, pickedLabel, pickStudy, studyGroups } from "./studyPicks";
 
 function study(id: string, color: Study["color"], gaps = 1): Study {
   return { id, name: id, opening_name: id, color, gaps };
@@ -12,6 +12,26 @@ const FILTERS: GameFilters = {
   ratedOnly: true,
   studies: [],
 };
+
+describe("the name of the Study picked", () => {
+  const studies = [study("italian", "white"), study("caro", "black")];
+
+  it("is All Studies when none is picked", () => {
+    expect(pickedLabel(FILTERS, studies)).toBe("All Studies");
+  });
+
+  it("is the Study's name when one is picked", () => {
+    expect(pickedLabel({ ...FILTERS, studies: ["caro"] }, studies)).toBe(
+      "caro",
+    );
+  });
+
+  it("counts several Studies remembered from the old filter rail", () => {
+    expect(
+      pickedLabel({ ...FILTERS, studies: ["caro", "italian"] }, studies),
+    ).toBe("2 Studies");
+  });
+});
 
 describe("studyGroups", () => {
   it("puts White Studies before Black ones and leaves out an empty color", () => {
