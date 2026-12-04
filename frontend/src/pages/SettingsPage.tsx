@@ -1,63 +1,36 @@
-import { useState, useEffect } from "react";
-import type { LichessBackend, OwnedStudy } from "../backend/backend";
+import { useSyncExternalStore } from "react";
 import { useLinked } from "../user/UserContext";
-import { errorMessage } from "../errorMessage";
+import { useDisposable } from "../useDisposable";
+import {
+  createNotRepertoire,
+  type NotRepertoireStore,
+} from "../settings/notRepertoire";
 import "../components/recall/recall.css";
 
-/** Remounted for each Lichess user, so one user's Studies never show for another. */
+/**
+ * A new list for each token, so one user's Studies never show for another,
+ * and an old token's answers are dropped with its list.
+ */
 export default function SettingsPage() {
-  const { lichessBackend, lichessUser } = useLinked();
+  const { lichessBackend } = useLinked();
+  const notRepertoire = useDisposable(
+    () => createNotRepertoire({ lichessBackend }),
+    [lichessBackend],
+  );
   return (
-    <NotRepertoireSettings
-      key={lichessUser.id}
-      lichessBackend={lichessBackend}
-    />
+    notRepertoire && <NotRepertoireSettings notRepertoire={notRepertoire} />
   );
 }
 
-type NotRepertoireSettingsProps = {
-  lichessBackend: LichessBackend;
-};
-
-function NotRepertoireSettings({ lichessBackend }: NotRepertoireSettingsProps) {
-  const [studies, setStudies] = useState<OwnedStudy[] | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Set by the cleanup once the token changes, so the old token's studies
-    // don't land after the new one's
-    let stale = false;
-    lichessBackend.notRepertoire().then(
-      (loaded) => {
-        if (!stale) setStudies(loaded);
-      },
-      (err: unknown) => {
-        if (!stale) setError(errorMessage(err));
-      },
-    );
-    return () => {
-      stale = true;
-    };
-  }, [lichessBackend]);
-
-  const toggle = async (id: string) => {
-    // The switches show only once the studies are loaded
-    if (!studies) return;
-    const excluded = studies
-      .filter((study) => (study.id === id ? !study.excluded : study.excluded))
-      .map((study) => study.id);
-
-    setSaving(true);
-    setError(null);
-    try {
-      setStudies(await lichessBackend.setNotRepertoire(excluded));
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setSaving(false);
-    }
-  };
+function NotRepertoireSettings({
+  notRepertoire,
+}: {
+  notRepertoire: NotRepertoireStore;
+}) {
+  const { studies, error } = useSyncExternalStore(
+    notRepertoire.subscribe,
+    notRepertoire.getSnapshot,
+  );
 
   return (
     <div className="rv-settings">
@@ -89,8 +62,7 @@ function NotRepertoireSettings({ lichessBackend }: NotRepertoireSettingsProps) {
                 <input
                   type="checkbox"
                   checked={study.excluded}
-                  disabled={saving}
-                  onChange={() => toggle(study.id)}
+                  onChange={() => notRepertoire.toggle(study.id)}
                 />
                 <span className="rv-switch-track" />
                 Not repertoire
