@@ -193,6 +193,7 @@
   --size-pane-wide: 1180px;
   --size-board-detail: 320px;
   --size-board-session: min(520px, 46vw);
+  --size-occurrence-list: 220px;
   --size-queue: 220px;
   --size-session-side: 300px;
   --size-results: 640px;

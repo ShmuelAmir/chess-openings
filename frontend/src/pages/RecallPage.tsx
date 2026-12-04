@@ -18,11 +18,11 @@ import {
   practiseSlot,
   sinceSyncText,
 } from "../recall/headerState";
-import GapDetail from "../components/recall/GapDetail";
+import { ExpandedGap } from "../recall/ExpandedGap";
 import DrillBoard from "../components/recall/DrillBoard";
 import PracticeSession from "../components/recall/PracticeSession";
 import ProgressPanel from "../components/recall/ProgressPanel";
-// The expanded gap, the Progress panel and the session keep their old look
+// The drill, the Progress panel and the session keep their old look
 // until their own issues rebuild them
 import "../components/recall/recall.css";
 import styles from "./RecallPage.module.css";
@@ -103,7 +103,7 @@ function Recall({ recallView }: { recallView: RecallViewStore }) {
         />
       </section>
     ) : (
-      <GapDetail gap={gap} onDrill={recallView.startDrill} />
+      <ExpandedGap gap={gap} due={due} onDrill={recallView.startDrill} />
     );
 
   const closedToggle = {

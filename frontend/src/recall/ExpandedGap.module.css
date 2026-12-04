@@ -1,0 +1,312 @@
+/* Board-led: the board, and a column exactly as tall beside it */
+.detail {
+  display: grid;
+  grid-template-columns: var(--size-board-detail) minmax(0, 1fr);
+  gap: var(--space-20);
+  color: var(--color-ink);
+  font-size: var(--text-body-size);
+}
+
+.board {
+  width: var(--size-board-detail);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  height: var(--size-board-detail);
+  min-width: 0;
+}
+
+.side > * {
+  flex: none;
+}
+
+.dim {
+  opacity: 0.35;
+}
+
+/* Moves row */
+.moves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* index.css styles bare buttons, so every state sets its own fill */
+.pillButton,
+.pillButton:hover,
+.pillButton:disabled {
+  display: inline-flex;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+  transition: opacity var(--motion-fast);
+}
+
+.pillButton[aria-pressed="true"] > * {
+  box-shadow: inset 0 0 0 var(--border-control) currentColor;
+}
+
+.count {
+  font-size: var(--text-caption-size);
+}
+
+.arrowText {
+  color: var(--color-ink-muted);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+/* When timeline */
+.eyebrow {
+  color: var(--color-ink-muted);
+  font-size: var(--text-eyebrow-size);
+  font-weight: var(--text-eyebrow-weight);
+  letter-spacing: var(--text-eyebrow-tracking);
+  text-transform: uppercase;
+}
+
+.line {
+  position: relative;
+  height: var(--space-10);
+  margin: 0 var(--space-6) var(--space-6);
+  padding: 0;
+  border-bottom: var(--border-control) solid var(--color-rule);
+  list-style: none;
+}
+
+/* Each dot sits on the line, centred on its date */
+.dotSlot {
+  display: flex;
+  position: absolute;
+  bottom: 0;
+  translate: -50% 50%;
+}
+
+.dot {
+  display: block;
+  width: var(--size-dot);
+  height: var(--size-dot);
+  border: var(--border-control) solid var(--color-surface);
+  border-radius: var(--radius-round);
+  box-shadow: var(--shadow-knob);
+  transition: opacity var(--motion-fast);
+}
+
+/* ● win, ◐ draw, ○ loss: shape as well as colour */
+.dot.win {
+  background: var(--color-result-win);
+}
+
+.dot.draw {
+  border-color: var(--color-result-draw);
+  background: linear-gradient(
+    90deg,
+    var(--color-result-draw) 50%,
+    var(--color-surface) 50%
+  );
+}
+
+.dot.loss {
+  border-color: var(--color-result-loss);
+  background: var(--color-surface);
+}
+
+.dot.unknown {
+  border-style: dashed;
+  border-color: var(--color-ink-muted);
+  background: var(--color-surface);
+}
+
+/* Occurrences: scrolls inside what's left, so the card never grows */
+.list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-2) var(--space-12);
+  border: var(--border-control) solid var(--color-rule);
+  border-radius: var(--radius-inner);
+  list-style: none;
+}
+
+.occurrence {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  border-bottom: var(--border-hairline) solid var(--color-rule);
+  transition: opacity var(--motion-fast);
+}
+
+.occurrence:last-child {
+  border-bottom: none;
+}
+
+.occurrenceButton,
+.occurrenceButton:hover,
+.occurrenceButton:disabled {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-10);
+  min-width: 0;
+  padding: var(--space-8) 0;
+  border: none;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-label-size);
+  text-align: left;
+  cursor: pointer;
+}
+
+.occurrenceButton:focus-visible,
+.gameLink:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.occurrenceButton[aria-pressed="true"] {
+  font-weight: var(--weight-bold);
+}
+
+.meta {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--color-ink-muted);
+}
+
+.result {
+  font-size: var(--text-caption-size);
+  font-weight: var(--weight-bold);
+  text-transform: capitalize;
+}
+
+.result.win {
+  color: var(--color-result-win-text);
+}
+
+.result.loss {
+  color: var(--color-result-loss-text);
+}
+
+.result.draw,
+.result.unknown {
+  color: var(--color-ink-muted);
+}
+
+.gameLink {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  margin-right: calc(-1 * var(--space-12));
+  border-radius: var(--radius-small);
+  color: var(--color-accent);
+}
+
+/* Close progress */
+.pips {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  color: var(--color-ink-muted);
+  font-size: var(--text-label-size);
+}
+
+.pipRow {
+  display: flex;
+  flex: none;
+  gap: var(--space-6);
+}
+
+.pip {
+  width: var(--size-pip-width);
+  height: var(--size-pip-height);
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+}
+
+.pip.on {
+  background: var(--color-pass-graphic);
+}
+
+/* Actions */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-14);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--color-accent);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* Mid-width: a 240px column holds the same things a little tighter */
+@media (min-width: 900px) and (max-width: 1099.98px) {
+  .detail {
+    gap: var(--space-16);
+  }
+
+  .side {
+    gap: var(--space-8);
+  }
+
+  .gameLink {
+    height: var(--space-32);
+  }
+}
+
+/* Phone: the same order, stacked, the board the card's full width */
+@media (max-width: 899.98px) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-14);
+  }
+
+  .board {
+    width: 100%;
+  }
+
+  .side {
+    height: auto;
+  }
+
+  .list {
+    flex: none;
+    max-height: var(--size-occurrence-list);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pillButton,
+  .dot,
+  .occurrence {
+    transition: none;
+  }
+}
