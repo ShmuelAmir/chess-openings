@@ -1,9 +1,14 @@
 #!/bin/sh
 # Screenshot the frontend in sample mode (no Lichess sign-in, no backend):
 #
-#   scripts/screenshot.sh <out.png> [page]     (page defaults to /, the Recall page)
+#   scripts/screenshot.sh <out.png> [page] [width]
 #
-# Run it through `make screenshot OUT=… [PAGE=…]`, which first makes sure
+# page defaults to /, the Recall page, and may carry a sample state
+# (/?sample=no-gaps; see docs/agents/environment.md). width is the viewport's
+# in CSS pixels, default 1440: 390 for phone, 1000 for mid-width. The
+# viewport is 844px tall at phone widths (under 900), 900px otherwise.
+#
+# Run it through `make screenshot OUT=… [PAGE=…] [WIDTH=…]`, which first makes sure
 # node_modules is usable. Serves on a free port, so it runs beside `make
 # dev-sample` and other worktrees doing the same, and stops the server after.
 set -eu
@@ -14,6 +19,11 @@ PLAYWRIGHT=playwright@1.57.0
 
 out=${1:?usage: scripts/screenshot.sh <out.png> [page]}
 page=${2:-/}
+width=${3:-1440}
+case $width in
+  '' | *[!0-9]*) echo "WIDTH must be a number of pixels, not '$width'" >&2; exit 1 ;;
+esac
+if [ "$width" -lt 900 ]; then height=844; else height=900; fi
 mkdir -p "$(dirname "$out")"
 out=$(cd "$(dirname "$out")" && pwd)/$(basename "$out")
 
@@ -46,7 +56,7 @@ done
 if [ "$page" = / ]; then selector=.rv-listhead; else selector='#root > *'; fi
 
 shoot() {
-  npx -y "$PLAYWRIGHT" screenshot --viewport-size=1440,900 --timeout=30000 \
+  npx -y "$PLAYWRIGHT" screenshot --viewport-size="$width,$height" --timeout=30000 \
     --wait-for-selector="$selector" --wait-for-timeout=500 "$url" "$out" >/dev/null
 }
 

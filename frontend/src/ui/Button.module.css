@@ -1,0 +1,90 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  border: var(--border-control) solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast);
+}
+
+.sm {
+  padding: var(--space-4) var(--space-12);
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-caption-weight);
+}
+
+.md {
+  padding: var(--space-8) var(--space-16);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+.lg {
+  padding: var(--space-14) var(--space-24);
+  font-size: var(--text-title-size);
+  font-weight: var(--text-title-weight);
+  letter-spacing: var(--text-title-tracking);
+}
+
+.fullWidth {
+  display: flex;
+  width: 100%;
+}
+
+.primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: var(--shadow-primary);
+}
+
+/* On an accent fill the ring sits outside a white gap (accessibility.md) */
+.primary:focus-visible {
+  box-shadow:
+    0 0 0 var(--focus-ring-offset) var(--color-surface),
+    var(--shadow-primary);
+}
+
+.secondary {
+  background: var(--color-surface);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--color-accent-tint);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--color-accent);
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--color-accent-tint);
+}
+
+.button:disabled {
+  background: var(--color-track);
+  border-color: transparent;
+  color: var(--color-ink-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* A tap target at least --size-touch tall on phone */
+@media (max-width: 899.98px) {
+  .button {
+    min-height: var(--size-touch);
+  }
+
+  .lg {
+    min-height: var(--size-touch-big);
+  }
+}

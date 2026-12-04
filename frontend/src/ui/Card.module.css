@@ -1,0 +1,36 @@
+.card {
+  display: block;
+  background: var(--color-surface);
+  border: var(--border-hairline) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  color: var(--color-ink);
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.row {
+  padding: var(--pad-gap-row);
+}
+
+.panel {
+  padding: var(--pad-card);
+}
+
+.open {
+  border-color: var(--color-accent-border);
+  box-shadow: var(--shadow-card-open);
+}
+
+.faded {
+  background: var(--color-surface-faded);
+  box-shadow: none;
+  color: var(--color-ink-muted);
+}
+
+.dashed {
+  background: transparent;
+  border: var(--border-control) dashed var(--color-control-border);
+  box-shadow: none;
+}

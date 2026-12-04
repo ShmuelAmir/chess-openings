@@ -311,7 +311,7 @@
   font-weight: 600;
 }
 .rv-line {
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: #ccc;
   font-size: 0.9em;
 }
@@ -367,7 +367,7 @@
   gap: 2.5rem;
 }
 .rv-move {
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 1.1rem;
 }
 .rv-move.bad {

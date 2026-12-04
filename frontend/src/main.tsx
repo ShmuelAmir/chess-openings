@@ -10,6 +10,17 @@ import {
 import { createUser, type UserDeps } from "./user/user";
 import { UserContext } from "./user/UserContext";
 import { errorMessage } from "./errorMessage";
+// The global CSS (ADR-0005): the font faces, for only the weights the type
+// scale uses, then the tokens and the reset. index.css stays until every
+// screen is rebuilt with CSS Modules.
+import "@fontsource/plus-jakarta-sans/400.css";
+import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/plus-jakarta-sans/800.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/600.css";
+import "./tokens.css";
+import "./reset.css";
 import "./index.css";
 
 const rootElement = document.getElementById("root");
@@ -35,7 +46,12 @@ function start(deps: UserDeps) {
 // this import, so the sample data never reaches the production bundle
 if (import.meta.env.MODE === "sample") {
   import("./sample/sampleAccount")
-    .then(({ createSampleAccount }) => start(createSampleAccount().userDeps))
+    .then(({ createSampleAccount, sampleStateFrom }) =>
+      start(
+        createSampleAccount({ state: sampleStateFrom(window.location.search) })
+          .userDeps,
+      ),
+    )
     // Otherwise a chunk that fails to load leaves a blank page
     .catch((err: unknown) => {
       console.error(err);
