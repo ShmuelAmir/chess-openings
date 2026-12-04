@@ -77,7 +77,7 @@ Custom properties can't go in `@media`, so breakpoints aren't tokens:
 | `--color-chart-bar-hot` | `#ff6b4a` (earliest misses, named in a legend) |
 | `--color-series-1` … `-8` | `#4f46e5` indigo, `#ff6b4a` coral, `#0f9e74` mint, `#f5a524` amber, `#a855f7` violet, `#0ea5e9` sky, `#94a3b8` slate, `#e879f9` pink |
 
-JS-only numbers, such as the Miss Rate stroke width (3.5px), are custom properties too (ADR-0005).
+JS-only numbers, such as the Miss Rate stroke width (3.5px, `--size-chart-line-stroke`) and the other lines in Top 5 over time (2.25px, `--size-chart-series-stroke`), are custom properties too (ADR-0005).
 
 ## Type
 
@@ -167,3 +167,4 @@ Phone sizes override the property in a `PHONE_QUERY` block, not with `clamp()`, 
 | `--size-dot` | 12px |
 | `--size-pip` | 22×8px |
 | `--size-meter` | 10px |
+| `--size-donut` | 200px (phone 150px): the Opening families donut |

@@ -1,0 +1,72 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.rule {
+  align-self: stretch;
+  width: var(--border-control);
+  margin: var(--space-4) var(--space-4);
+  background: var(--color-rule);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.eyebrow {
+  color: var(--color-ink-muted);
+  font-size: var(--text-eyebrow-size);
+  font-weight: var(--text-eyebrow-weight);
+  letter-spacing: var(--text-eyebrow-tracking);
+  text-transform: uppercase;
+}
+
+.months {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+  color: var(--color-ink-muted);
+  font-size: var(--text-label-size);
+}
+
+/* index.css drops the outline on every focused input; this puts the ring back */
+.month,
+.month:focus {
+  padding: var(--space-4) var(--space-10);
+  border: var(--border-control) solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-label-size);
+}
+
+.month:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (max-width: 899.98px) {
+  .month {
+    min-height: var(--size-touch);
+  }
+}

@@ -38,11 +38,17 @@ export const boardTheme = {
 export const chartTheme = {
   line: ref("color-chart-line"),
   lineStroke: ref("size-chart-line-stroke"),
+  /** The other lines beside the top one (Top 5 over time). */
+  seriesStroke: ref("size-chart-series-stroke"),
   area: ref("color-chart-area"),
   areaEnd: ref("color-chart-area-end"),
   grid: ref("color-chart-grid"),
   axis: ref("color-chart-axis"),
   bar: ref("color-chart-bar"),
+  win: ref("color-result-win"),
+  draw: ref("color-result-draw"),
+  loss: ref("color-result-loss"),
+  ink: ref("color-ink"),
   barHot: ref("color-chart-bar-hot"),
   barRadius: ref("radius-bar"),
   dotFill: ref("color-surface"),

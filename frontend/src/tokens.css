@@ -94,6 +94,7 @@
   --color-series-8: #e879f9;
   /* JS-only numbers */
   --size-chart-line-stroke: 3.5px;
+  --size-chart-series-stroke: 2.25px;
 
   /* Type */
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
@@ -207,6 +208,7 @@
   --size-pip-width: 22px;
   --size-pip-height: 8px;
   --size-meter: 10px;
+  --size-donut: 200px;
   --size-icon-sm: 16px;
   --size-icon-md: 20px;
   --size-icon-lg: 24px;
@@ -229,6 +231,7 @@
     --text-headline-size: 36px;
     --pad-main: 16px;
     --size-board-session: min(100vw, 600px);
+    --size-donut: 150px;
   }
 }
 

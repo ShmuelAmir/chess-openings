@@ -1,33 +1,23 @@
-import type { ButtonHTMLAttributes, Ref } from "react";
+import type { ButtonHTMLAttributes } from "react";
 import styles from "./Chip.module.css";
-
-export type ChipSize = "md" | "lg";
 
 export type ChipProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
-  "aria-pressed"
+  "type" | "aria-pressed"
 > & {
-  /** On or off. Leave it out for a chip that opens something (give it `aria-expanded`). */
-  pressed?: boolean;
-  /** lg: the big chips of a phone sheet, at least --size-touch tall. */
-  size?: ChipSize;
-  ref?: Ref<HTMLButtonElement>;
+  /** On: accent tint and border, `aria-pressed="true"`. */
+  pressed: boolean;
 };
 
-/** A Game Filter chip: a toggle with `aria-pressed`, or a chip-shaped menu button. */
-export function Chip({
-  pressed,
-  size = "md",
-  className,
-  type = "button",
-  children,
-  ...rest
-}: ChipProps) {
-  const classes = [styles.chip, styles[size], pressed && styles.on, className]
-    .filter(Boolean)
-    .join(" ");
+/** A toggle pill: a Game Filter chip such as a time control or "Rated only". */
+export function Chip({ pressed, className, children, ...rest }: ChipProps) {
   return (
-    <button type={type} className={classes} aria-pressed={pressed} {...rest}>
+    <button
+      type="button"
+      aria-pressed={pressed}
+      className={[styles.chip, className].filter(Boolean).join(" ")}
+      {...rest}
+    >
       {children}
     </button>
   );

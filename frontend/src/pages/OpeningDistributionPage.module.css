@@ -1,0 +1,95 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-section);
+  color: var(--color-ink);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.eyebrow {
+  color: var(--color-ink-muted);
+  font-size: var(--text-eyebrow-size);
+  font-weight: var(--text-eyebrow-weight);
+  letter-spacing: var(--text-eyebrow-tracking);
+  text-transform: uppercase;
+}
+
+/* index.css still styles bare h1s */
+.title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-page-title-size);
+  font-weight: var(--text-page-title-weight);
+  letter-spacing: var(--text-page-title-tracking);
+  line-height: var(--text-page-title-leading);
+  text-align: left;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-section);
+  transition: opacity var(--motion-fast);
+}
+
+/* While the next filters load, the last result stays, dimmed */
+.loading {
+  opacity: 0.55;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-section);
+  align-items: start;
+}
+
+/* The pane step: one chart card per row from here down */
+@media (max-width: 999.98px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 899.98px) {
+  .grid,
+  .dashboard {
+    gap: var(--gap-cards);
+  }
+}
+
+.status {
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+.status strong {
+  color: var(--color-ink);
+}
+
+.alert {
+  border-color: transparent;
+  background: var(--color-fail-tint);
+  box-shadow: none;
+  color: var(--color-fail-text);
+}
+
+.alert strong {
+  color: inherit;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-ink-muted);
+}

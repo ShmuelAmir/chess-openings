@@ -2,7 +2,7 @@ import { useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { DateRange, GameFilters, TimeClass } from "../backend/backend";
 import { Button } from "../ui/Button";
-import { Chip, type ChipSize } from "../ui/Chip";
+import { Chip } from "../ui/Chip";
 import { Icon } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
 import { Sheet } from "../ui/Sheet";
@@ -26,6 +26,9 @@ const TIME_CLASS_LABELS: Record<TimeClass, string> = {
   rapid: "Rapid",
   daily: "Daily",
 };
+
+/** md: the header's chip row. lg: the phone sheet's big chips. */
+type ChipSize = "md" | "lg";
 
 function periodLabel(range: DateRange): string {
   return DATE_RANGES.find((r) => r.id === range)?.label ?? range;
@@ -53,7 +56,7 @@ function TimeClassChips({
       {TIME_CLASSES.map((tc) => (
         <Chip
           key={tc}
-          size={size}
+          className={size === "lg" ? styles.big : undefined}
           pressed={filters.timeClasses.includes(tc)}
           disabled={disabled}
           onClick={() => onChange(toggleTimeClass(filters, tc))}
@@ -73,7 +76,7 @@ function RatedChip({
 }: FiltersProps & { size: ChipSize }) {
   return (
     <Chip
-      size={size}
+      className={size === "lg" ? styles.big : undefined}
       pressed={filters.ratedOnly}
       disabled={disabled}
       onClick={() => onChange({ ...filters, ratedOnly: !filters.ratedOnly })}
@@ -131,9 +134,10 @@ export function GameFiltersBar(props: FiltersProps) {
     <div className={styles.bar}>
       <TimeClassChips {...props} size="md" />
       <span className={styles.period}>
-        <Chip
+        <button
           ref={periodChip}
-          className={props.filters.dateRange !== "all" ? styles.set : ""}
+          type="button"
+          className={`${styles.trigger} ${props.filters.dateRange !== "all" ? styles.set : ""}`}
           aria-expanded={periodOpen}
           aria-label={`Period: ${periodLabel(props.filters.dateRange)}`}
           disabled={props.disabled}
@@ -141,7 +145,7 @@ export function GameFiltersBar(props: FiltersProps) {
         >
           {periodLabel(props.filters.dateRange)}
           <Icon icon={ChevronDown} size={16} />
-        </Chip>
+        </button>
         <Popover
           open={periodOpen && !props.disabled}
           onClose={() => setPeriodOpen(false)}

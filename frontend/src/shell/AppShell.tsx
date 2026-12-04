@@ -19,7 +19,7 @@ const WIDE_PAGES = new Set(["/openings", "/settings"]);
  * The rebuilt pages, whose pane takes --color-page; the rest stay on the old
  * dark body until they are rebuilt.
  */
-const REBUILT_PAGES = new Set(["/", "/settings"]);
+const REBUILT_PAGES = new Set(["/", "/openings", "/settings"]);
 
 /**
  * The navigation around every page of a linked User: the sidebar on desktop,

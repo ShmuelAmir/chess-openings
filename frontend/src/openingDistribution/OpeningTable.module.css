@@ -1,0 +1,16 @@
+/* One line per opening: on phone the table scrolls sideways instead */
+.opening {
+  white-space: nowrap;
+}
+
+.win {
+  color: var(--color-result-win-text);
+}
+
+.draw {
+  color: var(--color-ink-muted);
+}
+
+.loss {
+  color: var(--color-result-loss-text);
+}
