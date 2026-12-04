@@ -50,7 +50,8 @@ export default function GapList({
     <>
       <div className="rv-listhead">
         <span className="rv-listtitle">
-          <strong>
+          {/* The Recall view's title: the Studies flyout focuses it after a pick */}
+          <strong data-page-title tabIndex={-1}>
             {openCount} open Recall {openCount === 1 ? "Gap" : "Gaps"}
           </strong>
           <span className="rv-listactions">

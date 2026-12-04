@@ -7,17 +7,17 @@
   stroke-width: var(--size-icon-stroke);
 }
 
-.sm {
+.size16 {
   width: var(--size-icon-sm);
   height: var(--size-icon-sm);
 }
 
-.md {
+.size20 {
   width: var(--size-icon-md);
   height: var(--size-icon-md);
 }
 
-.lg {
+.size24 {
   width: var(--size-icon-lg);
   height: var(--size-icon-lg);
 }

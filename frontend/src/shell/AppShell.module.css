@@ -1,0 +1,36 @@
+/* The shell paints only its navigation. The main pane stays on index.css's
+   old dark body until each page is rebuilt (the old pages are drawn for it);
+   once the last one is, paint --color-page here and drop the body rule. */
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.phone {
+  flex-direction: column;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--pad-main);
+}
+
+.main:focus {
+  outline: none;
+}
+
+.phone .main {
+  /* Room for the bottom tabs */
+  padding-bottom: calc(
+    var(--size-touch-big) + var(--pad-main) + env(safe-area-inset-bottom)
+  );
+}
+
+.pane {
+  max-width: var(--size-main-max);
+}
+
+.wide {
+  max-width: var(--size-pane-wide);
+}

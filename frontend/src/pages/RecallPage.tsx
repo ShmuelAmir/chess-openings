@@ -1,31 +1,25 @@
 import { useSyncExternalStore } from "react";
 import { useSync } from "../user/UserContext";
-import { useDisposable } from "../useDisposable";
-import { createRecallView } from "../recall/recallView";
 import type { RecallViewStore } from "../recall/recallView";
+import { useRecallView } from "../shell/RecallViewContext";
 import FilterRail from "../components/recall/FilterRail";
 import GapList from "../components/recall/GapList";
 import GapDetail from "../components/recall/GapDetail";
 import DrillBoard from "../components/recall/DrillBoard";
 import PracticeSession from "../components/recall/PracticeSession";
-import SyncBar from "../components/recall/SyncBar";
 import ProgressPanel from "../components/recall/ProgressPanel";
 import "../components/recall/recall.css";
 
 const BOARD_WIDTH = 306;
 
+/** The recall view is the shell's, so the Studies list in the navigation sets its Study filter. */
 export default function RecallPage() {
-  const { backend, syncClient } = useSync();
-  const recallView = useDisposable(
-    () => createRecallView({ backend, syncClient }),
-    [backend, syncClient],
-  );
-
+  const recallView = useRecallView();
   return recallView && <Recall recallView={recallView} />;
 }
 
 function Recall({ recallView }: { recallView: RecallViewStore }) {
-  const { syncStatus, syncing, syncError, startSync } = useSync();
+  const { syncStatus, syncing } = useSync();
   const {
     filters,
     view,
@@ -44,19 +38,12 @@ function Recall({ recallView }: { recallView: RecallViewStore }) {
     <div className="rv">
       <FilterRail
         filters={filters}
-        studies={view?.studies ?? []}
         disabled={Boolean(practice)}
         onChange={recallView.setFilters}
       />
 
       <section className="rv-list">
-        <SyncBar
-          status={syncStatus}
-          syncing={syncing}
-          error={syncError}
-          onSync={startSync}
-        />
-
+        {/* Last Sync, Sync now and Sync warnings are the shell's */}
         {error && <div className="error">{error}</div>}
 
         {syncStatus && !syncStatus.cached_games ? (

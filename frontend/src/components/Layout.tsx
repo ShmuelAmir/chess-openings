@@ -1,6 +1,5 @@
-import { useState, useEffect } from "react";
-import { Outlet, Link, useLocation } from "@tanstack/react-router";
-import { useSync, useUser, type LinkedUser } from "../user/UserContext";
+import { useUser } from "../user/UserContext";
+import { AppShell } from "../shell/AppShell";
 import type { User, UserState } from "../user/user";
 import LichessAuth from "./LichessAuth";
 
@@ -35,7 +34,7 @@ export default function Layout() {
     case "signedIn":
       return <Welcome user={user} state={state} />;
     case "linked":
-      return <LinkedLayout user={user} linked={state} />;
+      return <AppShell />;
   }
 }
 
@@ -136,139 +135,6 @@ function Welcome({ user, state }: WelcomeProps) {
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-type LinkedLayoutProps = {
-  user: User;
-  linked: LinkedUser;
-};
-
-function LinkedLayout({ user, linked }: LinkedLayoutProps) {
-  const location = useLocation();
-  const { lichessUser, chessComUsername } = linked;
-  const { syncStatus, syncing, syncError, startSync } = useSync();
-
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      // A click's target is always the element clicked
-      const target = e.target as Element;
-      if (showProfileMenu && !target.closest(".profile-menu-container")) {
-        setShowProfileMenu(false);
-      }
-    };
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
-  }, [showProfileMenu]);
-
-  return (
-    <div className="app">
-      <header className="app-header">
-        <div className="header-left">
-          <h1>♟️ Chess Opening Analyzer</h1>
-          <nav className="header-nav">
-            <Link
-              to="/"
-              className={`nav-link ${location.pathname === "/" ? "active" : ""}`}
-            >
-              Recall Gaps
-            </Link>
-            <Link
-              to="/openings"
-              className={`nav-link ${location.pathname === "/openings" ? "active" : ""}`}
-            >
-              Opening Distribution
-            </Link>
-            <Link
-              to="/settings"
-              className={`nav-link ${location.pathname === "/settings" ? "active" : ""}`}
-            >
-              Settings
-            </Link>
-          </nav>
-        </div>
-
-        <div className="profile-menu-container">
-          <button
-            className="profile-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowProfileMenu(!showProfileMenu);
-            }}
-          >
-            <span className="avatar">
-              {lichessUser.username.charAt(0).toUpperCase()}
-            </span>
-          </button>
-
-          {showProfileMenu && (
-            <div className="profile-dropdown">
-              <div className="profile-dropdown-header">Connected Accounts</div>
-
-              <div className="profile-account">
-                <img
-                  src="https://lichess1.org/assets/logo/lichess-white.svg"
-                  alt="Lichess"
-                  className="account-icon"
-                />
-                <div className="account-details">
-                  <span className="account-name">{lichessUser.username}</span>
-                  <span className="account-type">Lichess</span>
-                </div>
-                <button className="text-btn small" onClick={user.signOut}>
-                  Disconnect
-                </button>
-              </div>
-
-              <div className="profile-account">
-                <span className="account-icon chess-com-icon">♟</span>
-                <div className="account-details">
-                  <span className="account-name">{chessComUsername}</span>
-                  <span className="account-type">Chess.com</span>
-                  {syncStatus && (
-                    <span className="cache-info">
-                      {syncStatus.cached_games.toLocaleString()} games
-                      {syncStatus.last_synced_at && (
-                        <>
-                          {" "}
-                          · last synced{" "}
-                          {new Date(
-                            syncStatus.last_synced_at * 1000,
-                          ).toLocaleDateString()}
-                        </>
-                      )}
-                    </span>
-                  )}
-                </div>
-                <div className="account-actions">
-                  <button
-                    className="text-btn small"
-                    onClick={user.unlinkChessCom}
-                  >
-                    Change
-                  </button>
-                  <button
-                    className="text-btn small sync"
-                    onClick={startSync}
-                    disabled={syncing}
-                  >
-                    {syncing ? "Syncing..." : "Sync"}
-                  </button>
-                </div>
-              </div>
-
-              {syncError && (
-                <div className="profile-sync-error">{syncError}</div>
-              )}
-            </div>
-          )}
-        </div>
-      </header>
-
-      <Outlet />
     </div>
   );
 }

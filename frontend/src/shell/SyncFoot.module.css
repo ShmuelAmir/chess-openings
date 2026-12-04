@@ -1,0 +1,100 @@
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: 0 var(--space-8);
+}
+
+.last {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-caption-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* index.css styles bare buttons, so every state sets its own fill */
+.sync,
+.sync:hover,
+.sync:disabled,
+.retry,
+.retry:hover {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-8);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-accent);
+  font-size: var(--text-caption-size);
+  font-weight: var(--weight-bold);
+}
+
+.sync:hover {
+  background: var(--color-accent-tint);
+}
+
+.sync:disabled {
+  color: var(--color-ink-muted);
+  cursor: default;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+.warning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-inner);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+}
+
+.warningLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--text-label-size);
+  font-weight: var(--weight-bold);
+}
+
+.warningLabel {
+  white-space: nowrap;
+}
+
+.retry,
+.retry:hover {
+  padding: 0;
+  color: var(--color-warning-text);
+  text-decoration: underline;
+}
+
+.detail {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--text-caption-size);
+  font-weight: var(--weight-regular);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}

@@ -1,0 +1,18 @@
+.popover {
+  position: absolute;
+  z-index: var(--z-popover);
+  padding: var(--space-12);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--text-label-size);
+  line-height: var(--text-body-leading);
+  animation: appear var(--motion-base);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

@@ -16,9 +16,9 @@ export type IconProps = {
 };
 
 const SIZE_CLASS: Record<IconSize, string | undefined> = {
-  16: styles.sm,
-  20: styles.md,
-  24: styles.lg,
+  16: styles.size16,
+  20: styles.size20,
+  24: styles.size24,
 };
 
 /** A lucide-react icon: 1.5px stroke, `currentColor`, 16 · 20 · 24. */

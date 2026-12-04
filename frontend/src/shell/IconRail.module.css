@@ -1,0 +1,109 @@
+.rail {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-16);
+  width: var(--size-rail);
+  height: 100vh;
+  padding: var(--space-16) var(--space-6);
+  border-right: var(--border-hairline) solid var(--color-rule);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.items,
+.foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+  list-style: none;
+}
+
+.foot {
+  margin-top: auto;
+  gap: var(--space-12);
+}
+
+/* index.css styles bare buttons, so every state sets its own fill */
+.item,
+.item:hover,
+.item:disabled {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  width: calc(var(--size-rail) - var(--space-12));
+  padding: var(--space-8) 0 var(--space-6);
+  border: none;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--color-ink-muted);
+  text-decoration: none;
+  transition: background-color var(--motion-fast);
+}
+
+.item:hover {
+  background: var(--color-surface-hover);
+}
+
+.item:disabled {
+  cursor: default;
+}
+
+.item.active,
+.item.active:hover {
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+/* The spec's 10.5px rail label: the eyebrow size, without its caps */
+.label {
+  font-size: var(--text-eyebrow-size);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+.badge {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-4);
+}
+
+.warning {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-8);
+  display: grid;
+  place-items: center;
+  padding: var(--space-2);
+  border-radius: var(--radius-round);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+/* No tooltip over the open flyout */
+.quiet [role="tooltip"] {
+  display: none;
+}
