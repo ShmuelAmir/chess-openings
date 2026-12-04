@@ -19,8 +19,8 @@ import styles from "./ExpandedGap.module.css";
 const ISOLATE = "data-isolate";
 
 /**
- * Hover, keyboard focus or a tap on a move isolates its arrow (accessibility.md,
- * "Hover to isolate"). Hover and focus last while they do; a tap (or a
+ * Hover, keyboard focus or a tap on a move isolates its arrow
+ * (docs/design/accessibility.md, "Hover to isolate"). Hover and focus last while they do; a tap (or a
  * click, or Enter) pins it until the same item is pressed again, a press
  * lands elsewhere, or focus leaves the isolate items.
  */
