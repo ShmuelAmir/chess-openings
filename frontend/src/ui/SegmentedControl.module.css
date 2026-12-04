@@ -1,0 +1,75 @@
+.track {
+  display: inline-flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+  min-width: 0;
+}
+
+.track legend {
+  padding: 0;
+}
+
+.segment {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+/* The radio stays in the accessibility tree and takes focus; the face shows it */
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-muted);
+  font-family: var(--font-sans);
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast);
+}
+
+.md .face {
+  padding: var(--space-4) var(--space-12);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+.sm .face {
+  padding: var(--space-2) var(--space-10);
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-caption-weight);
+}
+
+.segment:hover .face {
+  color: var(--color-ink);
+}
+
+.input:checked + .face {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-accent);
+}
+
+.input:focus-visible + .face {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (max-width: 899.98px) {
+  .face {
+    min-height: var(--size-touch);
+  }
+}

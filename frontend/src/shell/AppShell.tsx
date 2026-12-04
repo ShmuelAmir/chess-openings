@@ -14,6 +14,12 @@ import styles from "./AppShell.module.css";
 const WIDE_PAGES = new Set(["/openings", "/settings"]);
 
 /**
+ * The rebuilt pages, whose main pane takes the page colour; the others are
+ * still drawn for index.css's dark body.
+ */
+const REBUILT_PAGES = new Set(["/openings"]);
+
+/**
  * The navigation around every page of a linked User: the sidebar on desktop,
  * the icon rail at mid-width, the top bar and bottom tabs on phone. It owns
  * the recall view, whose Studies the navigation lists and whose Study filter
@@ -33,7 +39,10 @@ export function AppShell() {
     <RecallViewContext.Provider value={recallView}>
       <div className={`${styles.shell} ${phone ? styles.phone : ""}`}>
         {phone ? <PhoneTopBar /> : desktop ? <Sidebar /> : <IconRail />}
-        <main className={styles.main} tabIndex={-1}>
+        <main
+          className={`${styles.main} ${REBUILT_PAGES.has(pathname) ? styles.rebuilt : ""}`}
+          tabIndex={-1}
+        >
           <div
             className={`${styles.pane} ${WIDE_PAGES.has(pathname) ? styles.wide : ""}`}
           >

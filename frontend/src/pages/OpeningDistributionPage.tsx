@@ -1,91 +1,182 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import type {
-  OpeningDistribution,
-  OpeningDistributionFilters,
-} from "../backend/backend";
-import { useSync } from "../user/UserContext";
-import { errorMessage } from "../errorMessage";
-import OpeningDistributionFilterForm from "../components/OpeningDistributionFilterForm";
-import OpeningCharts from "../components/OpeningCharts";
-import { defaultOpeningDistributionFilters } from "../openingDistribution/openingDistribution";
+import { useState, type ReactNode } from "react";
+import type { OpeningDistribution } from "../backend/backend";
+import { ChartCard } from "../openingDistribution/ChartCard";
+import { DistributionFilters } from "../openingDistribution/DistributionFilters";
+import { DEFAULT_DISTRIBUTION_FILTERS } from "../openingDistribution/gameFilters";
+import { FamiliesDonut } from "../openingDistribution/FamiliesDonut";
+import { HeadlineTiles } from "../openingDistribution/HeadlineTiles";
+import { MostPlayedChart } from "../openingDistribution/MostPlayedChart";
+import { OpeningTable } from "../openingDistribution/OpeningTable";
+import { ResultsByOpeningChart } from "../openingDistribution/ResultsByOpeningChart";
+import { TopFiveOverTimeChart } from "../openingDistribution/TopFiveOverTimeChart";
+import {
+  useOpeningDistribution,
+  type OpeningDistributionLoad,
+} from "../openingDistribution/useOpeningDistribution";
+import { useMediaQuery } from "../shell/useMediaQuery";
+import { PHONE_QUERY } from "../tokens";
+import { Card } from "../ui/Card";
+import { SegmentedControl } from "../ui/SegmentedControl";
+import styles from "./OpeningDistributionPage.module.css";
 
+/** How many openings the charts and table show before "All N". */
+const TOP_N = 10;
+
+type Shown = "top" | "all";
+
+/**
+ * The Opening Distribution "Dashboard": Game Filters that apply at once, four
+ * headline tiles, four chart cards and "Every opening".
+ */
 export default function OpeningDistributionPage() {
-  const { backend, cachedGames } = useSync();
-
-  const [data, setData] = useState<OpeningDistribution | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [activeFilters, setActiveFilters] =
-    useState<OpeningDistributionFilters | null>(null);
-
-  const loadStats = useCallback(
-    async (filters: OpeningDistributionFilters | null = null) => {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const shownFilters =
-          filters || activeFilters || defaultOpeningDistributionFilters();
-        setData(await backend.loadOpeningDistribution(shownFilters));
-        setActiveFilters(shownFilters);
-      } catch (err) {
-        setError(errorMessage(err));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [backend, activeFilters],
-  );
-
-  // Auto-load once, when there are cached games and nothing loaded yet.
-  // The ref keeps it to once: a failed load leaves no data, and must not retry.
-  const autoLoaded = useRef(false);
-  useEffect(() => {
-    // cachedGames is null before the first Sync state arrives
-    if (autoLoaded.current || !cachedGames || data || loading) return;
-    autoLoaded.current = true;
-    void loadStats();
-  }, [cachedGames, data, loading, loadStats]);
-
-  const handleApplyFilters = (filters: OpeningDistributionFilters) => {
-    void loadStats(filters);
-  };
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [filters, setFilters] = useState(DEFAULT_DISTRIBUTION_FILTERS);
+  const load = useOpeningDistribution(filters);
+  const [shown, setShown] = useState<Shown>("top");
 
   return (
-    <>
-      {error && <div className="error">{error}</div>}
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <span className={styles.eyebrow}>By Chess.com opening label</span>
+        <h1 className={styles.title} data-page-title tabIndex={-1}>
+          Opening Distribution
+        </h1>
+      </header>
+      <DistributionFilters
+        filters={filters}
+        onChange={setFilters}
+        phone={phone}
+      />
+      <Body load={load} shown={shown} setShown={setShown} />
+    </div>
+  );
+}
 
-      <div className="main-layout opening-layout">
-        <div className="setup-panel opening-filters">
-          <div className="section">
-            <h2>Filters</h2>
-            <OpeningDistributionFilterForm
-              onApply={handleApplyFilters}
-              loading={loading}
+function Body({
+  load,
+  shown,
+  setShown,
+}: {
+  load: OpeningDistributionLoad;
+  shown: Shown;
+  setShown: (shown: Shown) => void;
+}) {
+  const { data, loading, error, problem, hasGames } = load;
+
+  if (problem) return <Status>{problem}</Status>;
+  if (!hasGames)
+    return (
+      <Status>Sync your Chess.com games first to see your openings.</Status>
+    );
+  if (error)
+    return (
+      <Status alert>
+        <strong>The Opening Distribution didn't load.</strong> {error}
+      </Status>
+    );
+  if (!data) return <Status>Loading the Opening Distribution…</Status>;
+  if (data.total_games === 0)
+    return (
+      <Status dimmed={loading}>
+        <strong>No games in these Game Filters.</strong> Try a longer date range
+        or more time controls.
+      </Status>
+    );
+
+  return (
+    <Dashboard
+      data={data}
+      loading={loading}
+      shown={shown}
+      setShown={setShown}
+    />
+  );
+}
+
+function Dashboard({
+  data,
+  loading,
+  shown,
+  setShown,
+}: {
+  data: OpeningDistribution;
+  loading: boolean;
+  shown: Shown;
+  setShown: (shown: Shown) => void;
+}) {
+  const rows =
+    shown === "all" ? data.top_openings : data.top_openings.slice(0, TOP_N);
+  const toggle = data.top_openings.length > TOP_N && (
+    <SegmentedControl
+      label="Openings shown"
+      size="sm"
+      segments={[
+        { value: "top", label: `Top ${TOP_N}` },
+        { value: "all", label: `All ${data.top_openings.length}` },
+      ]}
+      value={shown}
+      onChange={setShown}
+    />
+  );
+
+  return (
+    <div
+      className={`${styles.dashboard} ${loading ? styles.loading : ""}`}
+      aria-busy={loading}
+    >
+      <HeadlineTiles data={data} />
+      <div className={styles.grid}>
+        <ChartCard title="Most played" action={toggle}>
+          <MostPlayedChart rows={rows} />
+        </ChartCard>
+        <ChartCard title="Results by opening">
+          <ResultsByOpeningChart rows={rows} />
+        </ChartCard>
+        <ChartCard title="Opening families">
+          <FamiliesDonut
+            categories={data.categories}
+            totalGames={data.total_games}
+          />
+        </ChartCard>
+        <ChartCard title="Top 5 over time">
+          {data.trends.length > 0 ? (
+            <TopFiveOverTimeChart
+              trends={data.trends}
+              names={data.top_opening_names}
             />
-          </div>
-        </div>
-
-        <div className="results-panel opening-results">
-          {!cachedGames && (
-            <div className="empty-state">
-              <p>Sync your Chess.com games first to see opening statistics</p>
-            </div>
+          ) : (
+            <p className={styles.note}>Not enough months for a trend.</p>
           )}
-
-          {loading && (
-            <div className="section">
-              <div className="loading">Fetching opening statistics...</div>
-            </div>
-          )}
-
-          {!loading && data && (
-            <div className="section">
-              <OpeningCharts data={data} />
-            </div>
-          )}
-        </div>
+        </ChartCard>
       </div>
-    </>
+      <ChartCard title="Every opening" action={toggle}>
+        <OpeningTable rows={rows} />
+      </ChartCard>
+    </div>
+  );
+}
+
+function Status({
+  alert = false,
+  dimmed = false,
+  children,
+}: {
+  alert?: boolean;
+  dimmed?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Card
+      className={[
+        styles.status,
+        alert && styles.alert,
+        dimmed && styles.loading,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      role={alert ? "alert" : "status"}
+    >
+      {children}
+    </Card>
   );
 }

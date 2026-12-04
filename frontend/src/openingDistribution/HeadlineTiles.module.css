@@ -1,0 +1,18 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+
+/* The pane step: tiles 2×2 from here down, phone included */
+@media (max-width: 999.98px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899.98px) {
+  .tiles {
+    gap: var(--space-8);
+  }
+}
