@@ -416,6 +416,18 @@ describe("sample account's states", () => {
     expect(view.totals.miss_rate).toBe(0);
   });
 
+  it("has games from last month only, so the trend has one month with a Miss Rate", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const { backend } = createSampleAccount({ state: "one-month" });
+
+    const view = await backend.loadRecallView(ALL_GAMES);
+    vi.useRealTimers();
+    const rated = view.totals.trend.filter((m) => m.miss_rate !== null);
+    expect(rated.map((m) => m.month)).toEqual(["2026-09"]);
+    expect(view.totals.analysed).toBeGreaterThan(0);
+  });
+
   it("has open Recall Gaps but an empty practice queue when nothing is Due", async () => {
     const { backend } = createSampleAccount({ state: "nothing-due" });
 

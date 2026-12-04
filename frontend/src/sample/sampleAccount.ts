@@ -83,6 +83,11 @@ export const SAMPLE_STATES = [
    * Sync" banner and the New row tag.
    */
   "since-sync",
+  /**
+   * Analysed games from last month only: the Progress panel's trend has one
+   * month with a Miss Rate, so it shows a single point and no line.
+   */
+  "one-month",
 ] as const;
 
 export type SampleState = (typeof SAMPLE_STATES)[number];
@@ -725,7 +730,9 @@ export function createSampleAccount({
             ? { ...game, outcome: "in_book", depth: null }
             : game,
         )
-      : allGames;
+      : state === "one-month"
+        ? allGames.filter((game) => monthOf(game.date) === monthBefore(now, 1))
+        : allGames;
   const excluded = new Set<string>(
     state === "all-not-repertoire" ? ownedStudies.map((study) => study.id) : [],
   );
