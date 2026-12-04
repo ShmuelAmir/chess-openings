@@ -46,3 +46,9 @@
 .wide {
   max-width: var(--size-pane-wide);
 }
+
+/* Kept mounted under the full-screen Practice session, so the Recall view
+   comes back as it was */
+.shell.away {
+  display: none;
+}

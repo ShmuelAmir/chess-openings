@@ -23,14 +23,7 @@ import {
 } from "../recall/headerState";
 import { DATE_RANGES } from "../recall/storedFilters";
 import { ExpandedGap } from "../recall/ExpandedGap";
-import DrillBoard from "../components/recall/DrillBoard";
-import PracticeSession from "../components/recall/PracticeSession";
-// The drill and the session keep their old look
-// until their own issues rebuild them
-import "../components/recall/recall.css";
 import styles from "./RecallPage.module.css";
-
-const BOARD_WIDTH = 306;
 
 /** The recall view is the shell's, so the Studies list in the navigation sets its Study filter. */
 export default function RecallPage() {
@@ -77,14 +70,9 @@ function Recall({ recallView }: { recallView: RecallViewStore }) {
   const title = pickedLabel(filters, studies);
   const tab: RecallTab = progressOpen ? "progress" : "gaps";
   const openCount = view?.gaps.filter((g) => g.status === "open").length ?? 0;
-  // A drilled gap's row stays open, whoever opened it
-  const openKey =
-    practice?.kind === "drill" ? practice.gap.position_key : expandedKey;
-
   const toggleRow = (positionKey: string) => {
-    if (positionKey === openKey) {
+    if (positionKey === expandedKey) {
       setExpandedKey(null);
-      if (practice?.kind === "drill") recallView.endPractice();
       return;
     }
     setExpandedKey(positionKey);
@@ -92,25 +80,10 @@ function Recall({ recallView }: { recallView: RecallViewStore }) {
     recallView.selectGap(positionKey);
   };
 
-  const detail = (gap: RecallGap) =>
-    practice?.kind === "drill" &&
-    practice.gap.position_key === gap.position_key ? (
-      // The drill hides the gap's details, which would give the answer away
-      <section className="rv-detail">
-        <DrillBoard
-          key={practice.drillNumber}
-          gap={practice.gap}
-          boardWidth={BOARD_WIDTH}
-          saveState={practice.saveState}
-          onFinished={recallView.finishDrill}
-          onRetrySave={recallView.retrySave}
-          onAgain={recallView.drillAgain}
-          onClose={recallView.endPractice}
-        />
-      </section>
-    ) : (
-      <ExpandedGap gap={gap} due={due} onDrill={recallView.startDrill} />
-    );
+  // Practice runs full screen in place of the shell (session/SessionScreen)
+  const detail = (gap: RecallGap) => (
+    <ExpandedGap gap={gap} due={due} onDrill={recallView.startDrill} />
+  );
 
   const closedToggle = {
     closedCount,
@@ -156,16 +129,7 @@ function Recall({ recallView }: { recallView: RecallViewStore }) {
             {error}
           </Banner>
         )}
-        {practice?.kind === "session" ? (
-          <PracticeSession
-            session={practice}
-            onFinished={recallView.finishDrill}
-            onRetrySave={recallView.retrySave}
-            onNext={recallView.nextDrill}
-            onRetryQueue={recallView.retryQueue}
-            onEnd={recallView.endPractice}
-          />
-        ) : tab === "progress" ? (
+        {tab === "progress" ? (
           <ProgressPanel
             totals={view.totals}
             period={
@@ -201,7 +165,7 @@ function Recall({ recallView }: { recallView: RecallViewStore }) {
                 gaps={shownGaps}
                 tags={tags}
                 due={due}
-                expandedKey={openKey}
+                expandedKey={expandedKey}
                 onToggle={toggleRow}
                 detail={detail}
                 loading={loading}

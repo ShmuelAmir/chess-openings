@@ -1,6 +1,8 @@
-import { Chessboard } from "react-chessboard";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { Chessboard, type ChessboardOptions } from "react-chessboard";
 import type { Color } from "../backend/backend";
 import { boardTheme } from "../tokens";
+import { VisuallyHidden } from "./VisuallyHidden";
 import styles from "./Board.module.css";
 
 export type BoardArrow = {
@@ -21,7 +23,21 @@ export type BoardProps = {
   /** What the board shows, in words. */
   label: string;
   className?: string;
+  /** By square: the last move, a selected piece, its targets, a wrong move. */
+  squareStyles?: Record<string, CSSProperties>;
+  /**
+   * Makes the board playable by pointer (drag, or click a piece then its
+   * square). Keyboard play goes through the "Type a move" field instead.
+   */
+  play?: BoardPlay;
+  /** Pieces slide into place; leave it off under reduced motion. */
+  animate?: boolean;
 };
+
+export type BoardPlay = Pick<
+  ChessboardOptions,
+  "onPieceDrop" | "onSquareClick" | "onPieceDrag" | "canDragPiece"
+>;
 
 const FILES = "abcdefgh";
 
@@ -77,27 +93,61 @@ export function Board({
   shown = () => true,
   label,
   className,
+  squareStyles,
+  play,
+  animate = false,
 }: BoardProps) {
+  const squares = useRef<HTMLDivElement>(null);
+  const playable = Boolean(play);
+  // A playable board can't be inert, which blocks the pointer too. It is
+  // hidden from assistive tech instead, and its pieces leave the Tab order
+  useLayoutEffect(() => {
+    const root = squares.current;
+    if (!playable || !root) return;
+    const untab = () =>
+      root
+        .querySelectorAll<HTMLElement>("[tabindex]:not([tabindex='-1'])")
+        .forEach((el) => el.setAttribute("tabindex", "-1"));
+    untab();
+    const observer = new MutationObserver(untab);
+    observer.observe(root, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["tabindex"],
+    });
+    return () => observer.disconnect();
+  }, [playable]);
   // A position key has no move counters; react-chessboard wants a full FEN
   const fen = position.split(" ").length === 4 ? `${position} 0 1` : position;
   return (
     <div
       className={[styles.board, className].filter(Boolean).join(" ")}
-      // A board drawn from many parts has no native element; role="img" names it whole
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-      role="img"
-      aria-label={label}
+      // A board drawn from many parts has no native element; role="img" names
+      // it whole. A playable board holds the pieces' buttons, which an img
+      // can't, so it gives its label as text instead
+      role={playable ? undefined : "img"}
+      aria-label={playable ? undefined : label}
     >
+      {playable && <VisuallyHidden>{label}</VisuallyHidden>}
       {/* react-chessboard makes every piece a draggable button even with
           dragging off; inert keeps a picture out of the Tab order */}
-      <div inert className={styles.squares}>
+      <div
+        ref={squares}
+        inert={!playable}
+        aria-hidden={playable || undefined}
+        className={styles.squares}
+      >
         <Chessboard
           options={{
+            ...play,
             position: fen,
             boardOrientation: orientation,
-            allowDragging: false,
+            allowDragging: playable,
             allowDrawingArrows: false,
-            showAnimations: false,
+            showAnimations: animate,
+            animationDurationInMs: 200,
+            squareStyles,
             boardStyle: { borderRadius: 0 },
             darkSquareStyle: { backgroundColor: boardTheme.dark },
             lightSquareStyle: { backgroundColor: boardTheme.light },

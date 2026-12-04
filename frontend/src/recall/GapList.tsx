@@ -67,7 +67,7 @@ export function GapList({
   );
 }
 
-function gapName(gap: RecallGap): string {
+export function gapName(gap: RecallGap): string {
   return gap.studies.map((s) => s.name).join(", ") || "Recall Gap";
 }
 

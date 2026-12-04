@@ -548,6 +548,29 @@ describe("recall view", () => {
       expect(view.getSnapshot().syncResult).toEqual(FIRST);
     });
 
+    it("is shown as having finished during practice, until practice ends", async () => {
+      backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
+      await open();
+      view.startSession();
+      expect(view.getSnapshot().syncedDuringPractice).toBeNull();
+
+      await finishSync(CHANGED);
+      expect(view.getSnapshot().syncedDuringPractice).toEqual(CHANGED);
+
+      view.endPractice();
+      expect(view.getSnapshot().syncedDuringPractice).toBeNull();
+    });
+
+    it("is not shown as having finished during practice when it changed nothing", async () => {
+      backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
+      await open();
+      view.startSession();
+
+      await finishSync(UNCHANGED);
+
+      expect(view.getSnapshot().syncedDuringPractice).toBeNull();
+    });
+
     it('is applied, with its "what changed" line, when practice ends', async () => {
       backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
       await open();
@@ -679,6 +702,73 @@ describe("recall view", () => {
 
       expect(selected().position_key).toBe("a");
       expect(practice().gap).toMatchObject({ position_key: "b" });
+    });
+
+    it("is Due-scheduled when its gap is Due, and has no results page", async () => {
+      backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
+      backend.on("loadPracticeQueue").answer([gap("a")]);
+      backend.on("recordDrillAttempt").answer({ recorded: true });
+      await open();
+
+      view.startDrill();
+      view.finishDrill(PASS);
+      await settle();
+      view.nextDrill();
+
+      expect(view.getSnapshot().practice).toMatchObject({
+        kind: "drill",
+        offSchedule: false,
+        finished: false,
+        saveState: "saved",
+      });
+    });
+
+    it("is off-schedule when its gap isn't Due, and ends on a one-row results page once saved", async () => {
+      backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
+      backend.on("loadPracticeQueue").answer([]);
+      backend.on("recordDrillAttempt").delay(200).answer({ recorded: true });
+      await open();
+
+      view.startDrill();
+      view.finishDrill(FAIL);
+      view.nextDrill();
+      expect(practice()).toMatchObject({ offSchedule: true, finished: false });
+      await vi.advanceTimersByTimeAsync(200);
+      view.nextDrill();
+
+      expect(view.getSnapshot().practice).toMatchObject({
+        kind: "drill",
+        offSchedule: true,
+        finished: true,
+        attempt: FAIL,
+      });
+    });
+
+    it("is off-schedule when its gap is Closed", async () => {
+      backend
+        .on("loadRecallView")
+        .answer(recallView({ gaps: [gap("a", "closed")] }));
+      backend.on("loadPracticeQueue").answer([]);
+      await open();
+      view.toggleClosed();
+
+      view.startDrill();
+
+      expect(practice()).toMatchObject({ offSchedule: true });
+    });
+
+    it("ends without a results page when stopped", async () => {
+      backend.on("loadRecallView").answer(recallView({ gaps: [gap("a")] }));
+      backend.on("loadPracticeQueue").answer([]);
+      backend.on("recordDrillAttempt").answer({ recorded: true });
+      await open();
+      view.startDrill();
+      view.finishDrill(PASS);
+      await settle();
+
+      view.stop();
+
+      expect(view.getSnapshot().practice).toBeNull();
     });
 
     it("does not start when no Recall Gap is shown", async () => {
@@ -870,7 +960,7 @@ describe("recall view", () => {
         kind: "session",
         queue: null,
         error: null,
-        drilled: 0,
+        finished: false,
       });
       expect(practice().gap).toBeUndefined();
       await vi.advanceTimersByTimeAsync(300);
@@ -883,7 +973,7 @@ describe("recall view", () => {
       });
     });
 
-    it("fetches its queue under the Game Filters, each time it fetches it", async () => {
+    it("fetches its queue under the Game Filters", async () => {
       backend.on("loadPracticeQueue").answer([gap("a")]);
       view.setFilters(YEAR);
       await settle();
@@ -891,13 +981,9 @@ describe("recall view", () => {
       view.startSession();
       await settle();
 
-      await finishAndSave();
-      view.nextDrill();
-      await settle();
-
       expect(
         backend.calls("loadPracticeQueue").slice(queueCallsBefore),
-      ).toEqual([[YEAR], [YEAR]]);
+      ).toEqual([[YEAR]]);
     });
 
     it("advances to the next Recall Gap only after the Drill Attempt is saved", async () => {
@@ -918,7 +1004,7 @@ describe("recall view", () => {
       expect(view.getSnapshot().practice).toMatchObject({
         index: 1,
         gap: gap("b"),
-        drilled: 1,
+        finished: false,
         saveState: null,
       });
       expect(practice().drillNumber).not.toBe(first);
@@ -937,7 +1023,6 @@ describe("recall view", () => {
 
       expect(view.getSnapshot().practice).toMatchObject({
         index: 0,
-        drilled: 0,
         saveState: "failed",
       });
     });
@@ -958,46 +1043,82 @@ describe("recall view", () => {
       ).toEqual(["a", "b"]);
     });
 
-    it("fetches the queue again when it runs out, so gaps failed on the way come back", async () => {
+    it("ends on the results page after the last gap of its queue, with each gap's Drill Attempt", async () => {
       backend.on("loadPracticeQueue").answer([gap("a"), gap("b")]);
       view.startSession();
       await settle();
       await finishAndSave();
       view.nextDrill();
-      await finishAndSave();
-      const last = practice().drillNumber;
+      view.finishDrill({ ...FAIL, gap_position_key: "b" });
+      await settle();
 
-      backend.on("loadPracticeQueue").answer([gap("b")]);
       view.nextDrill();
       await settle();
 
-      expect(sessionQueueCalls()).toBe(2);
       expect(view.getSnapshot().practice).toMatchObject({
-        queue: [gap("b")],
-        index: 0,
-        gap: gap("b"),
-        drilled: 2,
-        saveState: null,
+        kind: "session",
+        finished: true,
+        queue: [gap("a"), gap("b")],
+        attempts: {
+          a: { ...PASS, gap_position_key: "a" },
+          b: { ...FAIL, gap_position_key: "b" },
+        },
       });
-      expect(practice().drillNumber).not.toBe(last);
+      expect(practice().gap).toBeUndefined();
+      expect(sessionQueueCalls()).toBe(1);
     });
 
-    it("reports nothing due, and how many gaps were drilled, when the queue comes back empty", async () => {
+    it("records no Drill Attempt on the results page", async () => {
       backend.on("loadPracticeQueue").answer([gap("a")]);
       view.startSession();
       await settle();
       await finishAndSave();
-
-      backend.on("loadPracticeQueue").answer([]);
       view.nextDrill();
+
+      view.finishDrill(PASS);
       await settle();
 
+      expect(backend.count("recordDrillAttempt")).toBe(1);
+    });
+
+    it("shows the results page when stopped after an attempt finished, the gaps not reached without one", async () => {
+      backend.on("loadPracticeQueue").answer([gap("a"), gap("b"), gap("c")]);
+      view.startSession();
+      await settle();
+      await finishAndSave();
+      view.nextDrill();
+
+      view.stop();
+
       expect(view.getSnapshot().practice).toMatchObject({
-        queue: [],
-        drilled: 1,
-        error: null,
+        finished: true,
+        attempts: { a: { ...PASS, gap_position_key: "a" } },
       });
-      expect(practice().gap).toBeUndefined();
+    });
+
+    it("counts a finished attempt whose save is still under way when stopped", async () => {
+      backend.on("loadPracticeQueue").answer([gap("a"), gap("b")]);
+      backend.on("recordDrillAttempt").delay(300).answer({ recorded: true });
+      view.startSession();
+      await settle();
+      view.finishDrill(PASS);
+
+      view.stop();
+
+      expect(view.getSnapshot().practice).toMatchObject({
+        finished: true,
+        attempts: { a: PASS },
+      });
+    });
+
+    it("goes straight back to the Recall view when stopped before any attempt finished", async () => {
+      backend.on("loadPracticeQueue").answer([gap("a"), gap("b")]);
+      view.startSession();
+      await settle();
+
+      view.stop();
+
+      expect(view.getSnapshot().practice).toBeNull();
     });
 
     it("reports nothing due at once when nothing is due at its start", async () => {
@@ -1008,7 +1129,7 @@ describe("recall view", () => {
 
       expect(view.getSnapshot().practice).toMatchObject({
         queue: [],
-        drilled: 0,
+        finished: false,
       });
       expect(practice().gap).toBeUndefined();
     });
@@ -1037,110 +1158,6 @@ describe("recall view", () => {
         gap: gap("a"),
       });
       expect(sessionQueueCalls()).toBe(2);
-    });
-
-    it('counts the last gap of its queue once, however often "Next" is asked before the queue arrives', async () => {
-      backend.on("loadPracticeQueue").answer([gap("a")]);
-      view.startSession();
-      await settle();
-      await finishAndSave();
-
-      backend.on("loadPracticeQueue").delay(300).answer([]);
-      view.nextDrill();
-      view.nextDrill();
-      view.nextDrill();
-      await vi.advanceTimersByTimeAsync(300);
-
-      expect(session().drilled).toBe(1);
-      expect(sessionQueueCalls()).toBe(2);
-    });
-
-    it("has no Recall Gap to drill while its queue is fetched again", async () => {
-      backend.on("loadPracticeQueue").answer([gap("a")]);
-      view.startSession();
-      await settle();
-      await finishAndSave();
-
-      backend
-        .on("loadPracticeQueue")
-        .delay(300)
-        .answer([gap("a")]);
-      view.nextDrill();
-
-      expect(view.getSnapshot().practice).toMatchObject({
-        queue: null,
-        error: null,
-        drilled: 1,
-      });
-      expect(practice().gap).toBeUndefined();
-    });
-
-    it("has no Recall Gap to drill after its queue failed to load again, nor during the retry", async () => {
-      backend.on("loadPracticeQueue").answer([gap("a")]);
-      view.startSession();
-      await settle();
-      await finishAndSave();
-
-      backend
-        .on("loadPracticeQueue")
-        .fail("Could not load the practice session");
-      view.nextDrill();
-      await settle();
-      expect(view.getSnapshot().practice).toMatchObject({
-        error: "Could not load the practice session",
-        queue: null,
-      });
-      expect(practice().gap).toBeUndefined();
-
-      backend
-        .on("loadPracticeQueue")
-        .delay(300)
-        .answer([gap("b")]);
-      view.retryQueue();
-      expect(view.getSnapshot().practice).toMatchObject({
-        error: null,
-        queue: null,
-      });
-      expect(practice().gap).toBeUndefined();
-      await vi.advanceTimersByTimeAsync(300);
-
-      expect(view.getSnapshot().practice).toMatchObject({
-        gap: gap("b"),
-        drilled: 1,
-        saveState: null,
-      });
-      await finishAndSave();
-      expect(
-        backend
-          .calls("recordDrillAttempt")
-          .map(([attempt]) => attempt.gap_position_key),
-      ).toEqual(["a", "b"]);
-    });
-
-    it("records no second Drill Attempt for the last gap of the queue that ran out", async () => {
-      backend.on("loadPracticeQueue").answer([gap("a")]);
-      view.startSession();
-      await settle();
-      await finishAndSave();
-
-      backend
-        .on("loadPracticeQueue")
-        .fail("Could not load the practice session");
-      view.nextDrill();
-      view.finishDrill(PASS);
-      await settle();
-      view.finishDrill(PASS);
-      backend
-        .on("loadPracticeQueue")
-        .delay(300)
-        .fail("Could not load the practice session");
-      view.retryQueue();
-      view.finishDrill(PASS);
-      await vi.advanceTimersByTimeAsync(300);
-      view.finishDrill(PASS);
-      await settle();
-
-      expect(backend.count("recordDrillAttempt")).toBe(1);
     });
 
     it("records no Drill Attempt while it has no Recall Gap to drill", async () => {

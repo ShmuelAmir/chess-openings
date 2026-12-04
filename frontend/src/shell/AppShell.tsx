@@ -1,9 +1,17 @@
-import { useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Outlet, useLocation } from "@tanstack/react-router";
 import { useLinked } from "../user/UserContext";
 import { useDisposable } from "../useDisposable";
-import { createRecallView } from "../recall/recallView";
+import { createRecallView, type RecallViewStore } from "../recall/recallView";
+import { SessionScreen } from "../session/SessionScreen";
 import { DESKTOP_QUERY, PHONE_QUERY } from "../tokens";
+import { focusPageTitle } from "./focusPageTitle";
 import { IconRail } from "./IconRail";
 import { PhoneTabBar, PhoneTopBar } from "./PhoneBars";
 import { PhoneDockSlotContext, useHeightProperty } from "./PhoneDockSlot";
@@ -41,12 +49,14 @@ export function AppShell() {
   const [dockSlot, setDockSlot] = useState<HTMLDivElement | null>(null);
   // The main pane's bottom padding makes room for the dock and the tabs
   useHeightProperty(bottom, shell, "--shell-bottom");
+  const practising = usePractising(recallView, shell);
 
   return (
     <RecallViewContext.Provider value={recallView}>
+      {practising && recallView && <SessionScreen recallView={recallView} />}
       <div
         ref={setShell}
-        className={`${styles.shell} ${phone ? styles.phone : ""}`}
+        className={`${styles.shell} ${phone ? styles.phone : ""} ${practising ? styles.away : ""}`}
       >
         {phone ? <PhoneTopBar /> : desktop ? <Sidebar /> : <IconRail />}
         <main
@@ -71,4 +81,42 @@ export function AppShell() {
       </div>
     </RecallViewContext.Provider>
   );
+}
+
+const NO_STORE = () => () => {};
+
+/**
+ * Whether practice (a session or a drill) is on: the shell steps aside for
+ * the full-screen session. Focus returns to what started it when it ends.
+ */
+function usePractising(
+  recallView: RecallViewStore | null,
+  shell: HTMLElement | null,
+): boolean {
+  const practising = useSyncExternalStore(
+    recallView?.subscribe ?? NO_STORE,
+    () => Boolean(recallView?.getSnapshot().practice),
+  );
+  // The last element focused in the shell: the button that started practice
+  const lastFocused = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!shell) return;
+    const track = (event: FocusEvent) => {
+      if (event.target instanceof HTMLElement)
+        lastFocused.current = event.target;
+    };
+    shell.addEventListener("focusin", track);
+    return () => shell.removeEventListener("focusin", track);
+  }, [shell]);
+  const wasPractising = useRef(false);
+  useLayoutEffect(() => {
+    if (wasPractising.current && !practising) {
+      // The Practise button is gone during practice: then the page title
+      const element = lastFocused.current;
+      if (element?.isConnected) element.focus();
+      else focusPageTitle();
+    }
+    wasPractising.current = practising;
+  }, [practising]);
+  return practising;
 }

@@ -6,8 +6,7 @@
 
 body {
   font-family: var(--font-sans);
-  /* Every screen is rebuilt on the page colours; the old dark boxes left
-     (recall.css's .rv-detail) paint their own */
+  /* Every screen is rebuilt on the page colours */
   background: var(--color-page);
   color: var(--color-ink);
   min-height: 100vh;

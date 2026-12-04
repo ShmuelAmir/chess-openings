@@ -87,9 +87,14 @@ export function drillLabel(
   gap: RecallGap,
   due: readonly string[] | null,
 ): "Drill this gap" | "Drill off-schedule" {
-  const isDue =
-    gap.status === "open" && (due === null || due.includes(gap.position_key));
-  return isDue ? "Drill this gap" : "Drill off-schedule";
+  return isDue(gap, due) ? "Drill this gap" : "Drill off-schedule";
+}
+
+/** Open and Due; Due unknown counts as Due. */
+export function isDue(gap: RecallGap, due: readonly string[] | null): boolean {
+  return (
+    gap.status === "open" && (due === null || due.includes(gap.position_key))
+  );
 }
 
 /**

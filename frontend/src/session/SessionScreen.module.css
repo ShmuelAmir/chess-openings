@@ -1,0 +1,290 @@
+.screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-24);
+  background: var(--color-surface);
+  box-shadow: 0 var(--border-hairline) 0 var(--color-rule);
+}
+
+.barTitle {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-bold);
+}
+
+.barPosition {
+  font-weight: var(--weight-regular);
+  color: var(--color-ink-muted);
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.main:focus {
+  outline: none;
+}
+
+.center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-24);
+}
+
+/* Desktop: queue | board | side column */
+.body {
+  display: grid;
+  grid-template-columns: var(--size-queue) var(--size-board-session) var(
+      --size-session-side
+    );
+  grid-template-areas: "queue board side";
+  gap: var(--space-28);
+  justify-content: center;
+  align-items: start;
+  padding: var(--space-28) var(--space-24);
+}
+
+.queue {
+  grid-area: queue;
+}
+
+.boardArea {
+  grid-area: board;
+  min-width: 0;
+}
+
+.side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.board {
+  width: 100%;
+}
+
+/* index.css styles a bare h1 */
+.name,
+h1.name {
+  margin: 0;
+  font-size: var(--text-title-size);
+  font-weight: var(--text-title-weight);
+  letter-spacing: var(--text-title-tracking);
+  text-align: left;
+  color: var(--color-ink);
+}
+
+.name:focus {
+  outline: none;
+}
+
+.name:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.linePanel {
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.eyebrow {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-eyebrow-size);
+  font-weight: var(--text-eyebrow-weight);
+  letter-spacing: var(--text-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.line {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-label-size);
+  color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.loading {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+/* Mid-width: the queue chips above the board and the side column */
+.mid .body {
+  grid-template-columns: var(--size-board-session) var(--size-session-side);
+  grid-template-areas:
+    "chips chips"
+    "board side";
+  row-gap: var(--space-16);
+}
+
+.chipsArea {
+  grid-area: chips;
+  min-width: 0;
+}
+
+/* A drill on demand has no queue */
+.desktop .body:not(:has(.queue)) {
+  grid-template-columns: var(--size-board-session) var(--size-session-side);
+  grid-template-areas: "board side";
+}
+
+.mid .body:not(:has(.chipsArea)) {
+  grid-template-areas: "board side";
+}
+
+/* Phone: status line, chips, line, prompt, then the board edge to edge */
+.phone .bar {
+  padding: var(--space-10) var(--space-12) var(--space-4);
+  background: none;
+  box-shadow: none;
+}
+
+.phone .barTitle {
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.phone .barPosition {
+  color: inherit;
+}
+
+.stopLink,
+.stopLink:hover,
+.stopLink:disabled {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: var(--space-2);
+  cursor: pointer;
+}
+
+.phoneBody {
+  display: flex;
+  flex-direction: column;
+  /* Room for the verdict tray over the board's foot */
+  padding-bottom: var(--space-16);
+}
+
+/* The gap's name is the drill's focus target; on phone the chips name it */
+.phoneName {
+  position: absolute;
+  width: var(--border-hairline);
+  height: var(--border-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.phoneLine {
+  margin: 0;
+  padding: var(--space-4) var(--space-12);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--text-label-size);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+  mask-image: linear-gradient(to right, black 85%, transparent);
+}
+
+.prompt {
+  padding: var(--space-6) var(--space-12) var(--space-10);
+}
+
+.promptTitle,
+.promptDetail,
+.promptNote {
+  margin: 0;
+}
+
+.promptTitle {
+  font-size: var(--text-title-size);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-stat-leading);
+}
+
+.prompt.fail {
+  background: var(--color-fail-tint);
+}
+
+.prompt.fail .promptTitle {
+  color: var(--color-fail-text);
+}
+
+.promptNote {
+  margin-top: var(--space-4);
+  color: var(--color-book-text);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+.phone .boardArea {
+  width: var(--size-board-session);
+  margin: 0 auto;
+}
+
+/* Edge to edge: square corners, no shadow */
+.phone .board {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.trayText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.trayText.pass > :first-child {
+  color: var(--color-pass-text);
+}
+
+.trayText.fail > :first-child {
+  color: var(--color-fail-text);
+}
+
+.phone .body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: 0;
+}
+
+.phone .side {
+  padding: 0 var(--space-12);
+}
+
+.phone .center {
+  align-items: flex-start;
+  padding: var(--space-16);
+}
