@@ -14,17 +14,18 @@ import { EmptyCard } from "../ui/EmptyCard";
 import { GapList, GapListSkeleton, GapTotalsRow } from "../recall/GapList";
 import { EmptyRepertoire } from "../recall/EmptyRepertoire";
 import { PhoneDock } from "../recall/PhoneDock";
+import { ProgressPanel } from "../recall/ProgressPanel";
 import { RecallHeader, type RecallTab } from "../recall/RecallHeader";
 import {
   clearGameFilters,
   practiseSlot,
   sinceSyncText,
 } from "../recall/headerState";
-import GapDetail from "../components/recall/GapDetail";
+import { DATE_RANGES } from "../recall/storedFilters";
+import { ExpandedGap } from "../recall/ExpandedGap";
 import DrillBoard from "../components/recall/DrillBoard";
 import PracticeSession from "../components/recall/PracticeSession";
-import ProgressPanel from "../components/recall/ProgressPanel";
-// The expanded gap, the Progress panel and the session keep their old look
+// The drill and the session keep their old look
 // until their own issues rebuild them
 import "../components/recall/recall.css";
 import styles from "./RecallPage.module.css";
@@ -108,7 +109,7 @@ function Recall({ recallView }: { recallView: RecallViewStore }) {
         />
       </section>
     ) : (
-      <GapDetail gap={gap} onDrill={recallView.startDrill} />
+      <ExpandedGap gap={gap} due={due} onDrill={recallView.startDrill} />
     );
 
   const closedToggle = {
@@ -166,11 +167,12 @@ function Recall({ recallView }: { recallView: RecallViewStore }) {
           />
         ) : tab === "progress" ? (
           <ProgressPanel
-            trend={view.totals.trend}
-            studyNames={studies
-              .filter((study) => filters.studies.includes(study.id))
-              .map((study) => study.name)}
-            onClose={recallView.closeProgress}
+            totals={view.totals}
+            period={
+              DATE_RANGES.find((range) => range.id === filters.dateRange)
+                ?.label ?? ""
+            }
+            phone={phone}
           />
         ) : (
           <>

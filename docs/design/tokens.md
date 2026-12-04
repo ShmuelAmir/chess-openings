@@ -156,6 +156,7 @@ Phone sizes override the property in a `PHONE_QUERY` block, not with `clamp()`, 
 | `--size-pane-wide` | 1180px (Opening Distribution, Settings) |
 | `--size-board-detail` | 320px (expanded gap; 240px at mid-width) |
 | `--size-board-session` | min(520px, 46vw) (mid-width up to 560px; phone full width, tablet capped at 600px) |
+| `--size-occurrence-list` | 220px (the expanded gap's occurrences list, phone) |
 | `--size-queue` | 220px |
 | `--size-session-side` | 300px (mid-width 280px) |
 | `--size-results` | 640px |

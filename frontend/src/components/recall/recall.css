@@ -25,62 +25,14 @@
   color: #ccc;
   font-size: 0.9em;
 }
-.rv-line.big {
-  font-size: 1rem;
-  margin: 0.6rem 0;
-}
-.rv-status {
-  font-size: 0.85rem;
-  margin-bottom: 0.6rem;
-  color: #e0b44c;
-}
-.rv-status.closed {
-  color: #81b64c;
-}
 
-/* The old detail pane, now inside an expanded gap row, the Progress tab and
-   the session until their own issues rebuild them */
+/* The old detail pane, now around the drill and the session until their
+   own issues rebuild them */
 .rv-detail {
   background: #22223a;
   color: #eee;
   border-radius: 8px;
   padding: 1rem;
-}
-.rv-compare {
-  display: flex;
-  gap: 2.5rem;
-}
-.rv-move {
-  font-family: var(--font-mono);
-  font-size: 1.1rem;
-}
-.rv-move.bad {
-  color: #e06c6c;
-}
-.rv-move.good {
-  color: #81b64c;
-}
-.rv-games {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: 0.85rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-.rv-games a {
-  color: #81b64c;
-}
-.rv-result.win {
-  color: #81b64c;
-}
-.rv-result.loss {
-  color: #e06c6c;
-}
-.rv-practice {
-  width: 100%;
-  margin-bottom: 0.6rem;
 }
 .rv-drill-msg {
   font-size: 0.9rem;
@@ -97,22 +49,6 @@
   gap: 0.5rem;
   margin-bottom: 0.6rem;
 }
-.rv-studylinks {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid #34345a;
-  font-size: 0.8rem;
-}
-.rv-studylinks a {
-  color: #8a8aa0;
-}
-.rv-studylinks a:hover {
-  color: #ddd;
-}
-
 .rv-link:disabled {
   color: #8a8aa0;
   cursor: default;
@@ -120,74 +56,4 @@
 }
 .rv-session-head {
   margin-bottom: 0.6rem;
-}
-
-/* Progress panel: the monthly Miss Rate and Miss Depth */
-.rv-progress-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.2rem;
-}
-.rv-progress-chart {
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.rv-progress-chart polyline {
-  fill: none;
-  stroke: #e0b44c;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-.rv-progress-chart circle {
-  fill: #e0b44c;
-  stroke: #22223a;
-  stroke-width: 2;
-}
-.rv-progress-grid line {
-  stroke: #34345a;
-  stroke-width: 1;
-}
-.rv-progress-grid text {
-  fill: #8a8aa0;
-  font-size: 9px;
-}
-.rv-depth {
-  display: grid;
-  gap: 2px;
-  font-size: 0.7rem;
-}
-.rv-depth-label {
-  color: #8a8aa0;
-  display: flex;
-  align-items: center;
-}
-.rv-depth-month {
-  color: #8a8aa0;
-  text-align: center;
-}
-.rv-depth-cell {
-  aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 3px;
-  background: #2a2a45;
-  color: #ddd;
-}
-.rv-depth-cell.hit {
-  background: rgba(224, 180, 76, var(--heat));
-  color: #fff;
-  font-weight: 600;
-}
-.rv-depth-cell.strong {
-  color: #1a1a2e;
-}
-.rv-depth-cell.median {
-  outline: 2px solid #ddd;
-  outline-offset: -2px;
-}
-.rv-progress-note {
-  margin-top: 0.6rem;
 }
