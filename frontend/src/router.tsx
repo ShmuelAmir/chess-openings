@@ -10,14 +10,24 @@ import RecallLoopPrototype from "./prototype/recall-loop/RecallLoopPrototype";
 import PhonePrototype from "./prototype/phone/PhonePrototype";
 import VisualPrototype from "./prototype/visual/VisualPrototype";
 import EmptyPrototype from "./prototype/empty/EmptyPrototype";
+import DistSetPrototype from "./prototype/distset/DistSetPrototype";
+import { useUser } from "./user/UserContext";
 import Layout from "./components/Layout";
 import RecallPage from "./pages/RecallPage";
 import OpeningDistributionPage from "./pages/OpeningDistributionPage";
 import SettingsPage from "./pages/SettingsPage";
 
 // PROTOTYPE (#138): the structure wireframes replace the whole site chrome, so they skip the Layout
+// PROTOTYPE (#144): /openings and /settings with ?variant= show the new panes in the approved shell, on live data
 function Root() {
-  return useLocation().pathname.startsWith("/prototype") ? <Outlet /> : <Layout />;
+  const { pathname } = useLocation();
+  const { state } = useUser();
+  if (pathname.startsWith("/prototype")) return <Outlet />;
+  const variant = new URLSearchParams(window.location.search).has("variant");
+  if (variant && state.status === "linked" && (pathname === "/openings" || pathname === "/settings")) {
+    return <DistSetPrototype page={pathname === "/openings" ? "openings" : "settings"} />;
+  }
+  return <Layout />;
 }
 
 const rootRoute = createRootRoute({
