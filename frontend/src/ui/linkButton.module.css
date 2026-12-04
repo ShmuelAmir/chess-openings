@@ -1,0 +1,5 @@
+/* Button.module.css draws the rest; a link adds no underline */
+.link,
+.link:hover {
+  text-decoration: none;
+}

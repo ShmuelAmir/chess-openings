@@ -809,7 +809,7 @@ export function createSampleAccount({
       };
       return {
         running: true,
-        progress: "Chess.com 2025-12 (14/36)",
+        progress: "Fetching games… 2025-12 (14/36)",
         sources: { chess_com: never, lichess: never },
         last_synced_at: null,
         runs: 0,

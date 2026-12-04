@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SyncSourceStatus, SyncState } from "../backend/backend";
 import type { SyncSnapshot } from "../sync/syncClient";
-import { syncWarning } from "./syncStatus";
+import { missingMonths, syncWarning } from "./syncStatus";
 
 const OK: SyncSourceStatus = { status: "ok", error: null, last_success_at: 1 };
 const failed = (error: string): SyncSourceStatus => ({
@@ -72,6 +72,36 @@ describe("syncWarning", () => {
     expect(
       syncWarning(
         snapshot({ chess_com: failed("timeout") }, { syncing: true }),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("missingMonths", () => {
+  it("counts the Chess.com months the server couldn't fetch", () => {
+    expect(
+      missingMonths(
+        snapshot({
+          chess_com: failed("Could not fetch 2025-03, 2025-07, 2025-08"),
+        }),
+      ),
+    ).toBe(3);
+  });
+
+  it("is none when Chess.com went through, or failed without naming months", () => {
+    expect(missingMonths(snapshot({}))).toBeNull();
+    expect(
+      missingMonths(snapshot({ chess_com: failed("Chess.com didn't answer") })),
+    ).toBeNull();
+  });
+
+  it("is none while a Sync runs", () => {
+    expect(
+      missingMonths(
+        snapshot(
+          { chess_com: failed("Could not fetch 2025-03") },
+          { syncing: true },
+        ),
       ),
     ).toBeNull();
   });

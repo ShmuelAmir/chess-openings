@@ -47,7 +47,7 @@ make screenshot WIDTH=390 PAGE='/?sample=no-gaps' OUT=/abs/path/no-gaps-phone.pn
 | -------------------- | --------------------------------------------------------------------------------------------------- |
 | `signed-out`         | Setup page, step 1: no Lichess token. Signing in lands on step 2                                    |
 | `unlinked`           | Setup page, step 2: signed in, no Chess.com account linked. Linking any username lands on the app   |
-| `first-sync`         | Setup page, step 3: linked, never synced, the first Sync running ("Chess.com 2025-12 (14/36)", 412 games) and never ending |
+| `first-sync`         | Setup page, step 3: linked, never synced, the first Sync running ("Fetching games… 2025-12 (14/36)", 412 games) and never ending |
 | `empty-repertoire`   | No Studies in the Repertoire: the user owns no Lichess Study                                        |
 | `all-not-repertoire` | No Studies in the Repertoire: every Study the user owns is marked not repertoire                   |
 | `no-gaps`            | Studies and analysed games, no Recall Gaps, Miss Rate 0%                                            |

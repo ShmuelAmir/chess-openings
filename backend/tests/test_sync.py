@@ -60,7 +60,7 @@ def chess_com_sync(tmp_path, account, now=datetime(2024, 3, 15)):
     return cache, ChessComSync(cache, client=lambda: account, now=lambda: now)
 
 
-def sync_games(games_sync, on_month=lambda year, month: None):
+def sync_games(games_sync, on_month=lambda year, month, number, total: None):
     return asyncio.run(games_sync.sync("magnus", on_month))
 
 
@@ -74,14 +74,14 @@ def test_the_first_sync_fetches_every_month(tmp_path):
     assert cache.count_games("magnus") == 4
 
 
-def test_progress_names_each_month_being_fetched(tmp_path):
+def test_progress_names_each_month_being_fetched_and_counts_them(tmp_path):
     account = FakeChessCom({(2023, 4): ["a"], (2023, 5): ["b"]})
     _, games_sync = chess_com_sync(tmp_path, account)
     seen = []
 
-    sync_games(games_sync, lambda year, month: seen.append((year, month)))
+    sync_games(games_sync, lambda *month: seen.append(month))
 
-    assert seen == [(2023, 4), (2023, 5)]
+    assert seen == [(2023, 4, 1, 2), (2023, 5, 2, 2)]
 
 
 def test_a_later_sync_refetches_only_from_the_month_of_the_last_sync(tmp_path):
@@ -414,8 +414,8 @@ class Watched(FakeChessCom):
         return await super().get_all_games_for_month(username, year, month)
 
 
-def test_progress_names_the_month_being_fetched(tmp_path):
-    account = Watched({(2023, 4): [game("a")]})
+def test_progress_names_the_month_being_fetched_of_how_many(tmp_path):
+    account = Watched({(2023, 4): [game("a")], (2023, 5): [game("b")]})
     world = World(tmp_path, account=account)
     sync = account.sync = world.sync()
 
@@ -425,7 +425,10 @@ def test_progress_names_the_month_being_fetched(tmp_path):
 
     asyncio.run(started())
 
-    assert account.progress == ["Fetching games… 2023-04"]
+    assert account.progress == [
+        "Fetching games… 2023-04 (1/2)",
+        "Fetching games… 2023-05 (2/2)",
+    ]
     assert sync.status("magnus")["progress"] is None
     assert sync.status("magnus")["running"] is False
 

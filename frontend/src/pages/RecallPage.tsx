@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import { CloudDownload, TriangleAlert } from "lucide-react";
 import type { RecallGap } from "../backend/backend";
 import { useSync } from "../user/UserContext";
+import { useShellSync } from "../shell/SyncFoot";
 import type { RecallViewStore } from "../recall/recallView";
 import { useRecallView } from "../shell/RecallViewContext";
 import { pickedLabel, pickStudy } from "../shell/studyPicks";
@@ -11,6 +12,7 @@ import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
 import { EmptyCard } from "../ui/EmptyCard";
 import { GapList, GapListSkeleton, GapTotalsRow } from "../recall/GapList";
+import { EmptyRepertoire } from "../recall/EmptyRepertoire";
 import { PhoneDock } from "../recall/PhoneDock";
 import { RecallHeader, type RecallTab } from "../recall/RecallHeader";
 import {
@@ -37,6 +39,7 @@ export default function RecallPage() {
 
 function Recall({ recallView }: { recallView: RecallViewStore }) {
   const { syncStatus, syncing } = useSync();
+  const { missingMonths } = useShellSync();
   const phone = useMediaQuery(PHONE_QUERY);
   const snapshot = useSyncExternalStore(
     recallView.subscribe,
@@ -68,6 +71,8 @@ function Recall({ recallView }: { recallView: RecallViewStore }) {
     practising,
   });
   const studies = view?.studies ?? [];
+  // No Study in the Repertoire: none owned, or every one not repertoire
+  const emptyRepertoire = Boolean(view) && studies.length === 0;
   const title = pickedLabel(filters, studies);
   const tab: RecallTab = progressOpen ? "progress" : "gaps";
   const openCount = view?.gaps.filter((g) => g.status === "open").length ?? 0;
@@ -133,6 +138,7 @@ function Recall({ recallView }: { recallView: RecallViewStore }) {
         </EmptyCard>
       );
     if (!view) return <GapListSkeleton />;
+    if (emptyRepertoire) return <EmptyRepertoire />;
 
     return (
       <>
@@ -231,8 +237,10 @@ function Recall({ recallView }: { recallView: RecallViewStore }) {
             : recallView.closeProgress()
         }
         phone={phone}
+        emptyRepertoire={emptyRepertoire}
+        missingMonths={missingMonths}
       />
-      {phone && (
+      {phone && !emptyRepertoire && (
         <PhoneDock
           slot={slot}
           onPractise={recallView.startSession}

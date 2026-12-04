@@ -1,0 +1,78 @@
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-cards);
+  margin: var(--space-24) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  gap: var(--space-14);
+  padding: var(--space-14) var(--space-16);
+  border: var(--border-hairline) solid transparent;
+  border-radius: var(--radius-card);
+}
+
+.now {
+  border-color: var(--color-rule);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* Faded, but its text keeps contrast through the muted ink, not opacity */
+.later {
+  color: var(--color-ink-muted);
+}
+
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+  border-radius: var(--radius-small);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-weight: var(--weight-heavy);
+}
+
+.now .number {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.done .number {
+  background: var(--color-pass-tint);
+  color: var(--color-pass-text);
+}
+
+.later .number {
+  background: var(--color-track);
+  color: var(--color-ink-muted);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* index.css styles bare headings */
+.title {
+  margin: 0;
+  padding: 0;
+  border: none;
+  color: inherit;
+  font-size: var(--text-body-size);
+  font-weight: var(--weight-bold);
+  text-align: left;
+}
+
+.description {
+  color: var(--color-ink-muted);
+}
+
+.action {
+  margin-top: var(--space-12);
+}

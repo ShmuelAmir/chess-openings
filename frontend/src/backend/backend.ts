@@ -46,6 +46,7 @@ export type SyncResult = {
 
 export type SyncState = {
   running: boolean;
+  /** "Fetching games… 2023-04 (14/36)", "Syncing studies…", or "Waiting for another Sync…"; null when not running. */
   progress: string | null;
   sources: { chess_com: SyncSourceStatus; lichess: SyncSourceStatus };
   /** The older source's last success; null if either never synced. */

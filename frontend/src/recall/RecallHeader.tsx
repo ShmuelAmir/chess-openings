@@ -35,6 +35,10 @@ type RecallHeaderProps = {
   onTabChange: (tab: RecallTab) => void;
   /** On phone the dock holds the Practise slot and the Game Filters, and the title is for assistive tech only. */
   phone: boolean;
+  /** No Study in the Repertoire: no Miss Rate, Practise slot, chips or tabs. */
+  emptyRepertoire?: boolean;
+  /** Chess.com months the last Sync couldn't fetch: "· N months missing". */
+  missingMonths?: number | null;
 };
 
 /**
@@ -55,6 +59,8 @@ export function RecallHeader({
   tab,
   onTabChange,
   phone,
+  emptyRepertoire = false,
+  missingMonths = null,
 }: RecallHeaderProps) {
   return (
     <header className={styles.header}>
@@ -68,17 +74,24 @@ export function RecallHeader({
           >
             {title}
           </h1>
-          {totals && (
-            <MissRate
-              totals={totals}
-              disabled={practising}
-              onOpen={() => onTabChange("progress")}
-            />
+          {emptyRepertoire ? (
+            <p className={styles.muted}>No Repertoire to check games against</p>
+          ) : (
+            totals && (
+              <MissRate
+                totals={totals}
+                missingMonths={missingMonths}
+                disabled={practising}
+                onOpen={() => onTabChange("progress")}
+              />
+            )
           )}
         </div>
-        {!phone && <PractiseSlot slot={slot} onPractise={onPractise} />}
+        {!phone && !emptyRepertoire && (
+          <PractiseSlot slot={slot} onPractise={onPractise} />
+        )}
       </div>
-      {!phone && (
+      {!phone && !emptyRepertoire && (
         <GameFiltersBar
           filters={filters}
           disabled={practising}
@@ -90,14 +103,16 @@ export function RecallHeader({
           <strong>Since last Sync:</strong> {sinceSync}
         </Banner>
       )}
-      <SegmentedControl
-        label="Recall view"
-        className={styles.tabs}
-        options={TABS}
-        value={tab}
-        disabled={practising}
-        onChange={onTabChange}
-      />
+      {!emptyRepertoire && (
+        <SegmentedControl
+          label="Recall view"
+          className={styles.tabs}
+          options={TABS}
+          value={tab}
+          disabled={practising}
+          onChange={onTabChange}
+        />
+      )}
     </header>
   );
 }
@@ -105,10 +120,12 @@ export function RecallHeader({
 /** "Miss Rate 24% ↗ ↓ from 29% · 76 games", a button to the Progress tab. */
 function MissRate({
   totals,
+  missingMonths,
   disabled,
   onOpen,
 }: {
   totals: RecallTotals;
+  missingMonths: number | null;
   disabled: boolean;
   onOpen: () => void;
 }) {
@@ -140,6 +157,11 @@ function MissRate({
       <span className={styles.muted}>
         · {totals.analysed} {totals.analysed === 1 ? "game" : "games"}
       </span>
+      {missingMonths !== null && (
+        <span className={styles.missing}>
+          · {missingMonths} {missingMonths === 1 ? "month" : "months"} missing
+        </span>
+      )}
       <VisuallyHidden>. Show Progress</VisuallyHidden>
     </button>
   );

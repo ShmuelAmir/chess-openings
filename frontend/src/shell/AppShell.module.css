@@ -1,6 +1,5 @@
-/* The shell paints only its navigation. The main pane stays on index.css's
-   old dark body until each page is rebuilt (the old pages are drawn for it);
-   once the last one is, paint --color-page here and drop the body rule. */
+/* index.css's body now paints --color-page; .rebuilt (and AppShell's
+   REBUILT_PAGES) can go once no page needs the old dark pane. */
 .shell {
   display: flex;
   min-height: 100vh;

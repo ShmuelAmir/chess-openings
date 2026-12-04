@@ -1,0 +1,127 @@
+.page {
+  min-height: 100vh;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+}
+
+/* Desktop and mid-width: the copy and steps beside the board, centred */
+.main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-48);
+  min-height: 100vh;
+  padding: var(--space-48) var(--space-32);
+}
+
+.copy {
+  flex: 0 1 var(--size-setup-copy);
+  min-width: 0;
+}
+
+/* index.css styles bare headings */
+.title {
+  margin: var(--space-24) 0 var(--space-8);
+  padding: 0;
+  border: none;
+  color: var(--color-ink);
+  font-size: var(--text-page-title-size);
+  font-weight: var(--text-page-title-weight);
+  letter-spacing: var(--text-page-title-tracking);
+  line-height: var(--text-page-title-leading);
+  text-align: left;
+}
+
+.intro {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.muted {
+  margin: var(--space-8) 0 0;
+  color: var(--color-ink-muted);
+}
+
+.error {
+  margin: var(--space-8) 0 0;
+  color: var(--color-fail-text);
+}
+
+.strong {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.signedIn {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-8);
+}
+
+.form {
+  margin: 0;
+}
+
+.field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.label {
+  color: var(--color-ink);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+/* index.css paints every text input dark and drops its focus outline */
+.input,
+.input:focus {
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: var(--space-8) var(--space-14);
+  border: var(--border-control) solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-size);
+}
+
+.input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--color-fail-text);
+}
+
+.submit {
+  min-height: var(--size-touch);
+}
+
+/* Phone: the steps stack, with no board */
+@media (max-width: 899.98px) {
+  .main {
+    display: block;
+    min-height: 0;
+    padding: var(--space-24) var(--space-16);
+  }
+
+  .submit {
+    flex: 1 0 100%;
+  }
+}

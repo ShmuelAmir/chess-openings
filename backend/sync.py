@@ -53,9 +53,12 @@ class ChessComSync:
     async def sync(
         self,
         username: str,
-        on_month: Callable[[int, int], None],
+        on_month: Callable[[int, int, int, int], None],
     ) -> GamesSyncResult:
         """
+        Calls `on_month(year, month, number, total)` before fetching each
+        month: the month's place in this Sync's fetches, and how many there are.
+
         Raises whatever the archive listing raises (ChessComAccountNotFoundError
         for an unknown account).
         """
@@ -86,8 +89,8 @@ class ChessComSync:
 
             games_before = self.cache.count_games(username)
             failed: list[Month] = []
-            for year, month in to_fetch:
-                on_month(year, month)
+            for number, (year, month) in enumerate(to_fetch, start=1):
+                on_month(year, month, number, len(to_fetch))
                 try:
                     games = await client.get_all_games_for_month(username, year, month)
                 except Exception as e:
@@ -276,8 +279,8 @@ class Sync:
         try:
             games = await self.games.sync(
                 chess_com_username,
-                lambda year, month: self._set_progress(
-                    f"Fetching games… {year}-{month:02d}"
+                lambda year, month, number, total: self._set_progress(
+                    f"Fetching games… {year}-{month:02d} ({number}/{total})"
                 ),
             )
             new_games = games.new_games

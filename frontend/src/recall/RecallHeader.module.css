@@ -103,6 +103,11 @@
   color: var(--color-ink-muted);
 }
 
+/* Partial Sync: the Miss Rate leaves out the months it couldn't fetch */
+.missing {
+  color: var(--color-warning-text);
+}
+
 .tabs {
   align-self: flex-start;
 }

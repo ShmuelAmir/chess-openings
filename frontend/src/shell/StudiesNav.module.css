@@ -5,6 +5,12 @@
   list-style: none;
 }
 
+.none {
+  padding: var(--space-6) var(--space-10);
+  color: var(--color-ink-muted);
+  font-size: var(--text-label-size);
+}
+
 .group {
   display: flex;
   flex-direction: column;

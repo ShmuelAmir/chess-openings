@@ -39,6 +39,18 @@ export function syncWarning(snapshot: SyncSnapshot): SyncWarning | null {
     : { kind: "partial", label: "Partial Sync", detail };
 }
 
+/**
+ * How many Chess.com months the last Sync couldn't fetch, for the Miss Rate
+ * line's "· N months missing"; null when none or unknown, and while a Sync
+ * runs. The server names them in its error ("Could not fetch 2025-03, …").
+ */
+export function missingMonths(snapshot: SyncSnapshot): number | null {
+  const chessCom = snapshot.status?.sources.chess_com;
+  if (snapshot.syncing || chessCom?.status !== "failed") return null;
+  const months = chessCom.error?.match(/\b\d{4}-\d{2}\b/g)?.length ?? 0;
+  return months > 0 ? months : null;
+}
+
 /** "Syncing…" (or its progress), "Last Sync 5 min ago", or "Not synced yet". */
 export function lastSyncText(snapshot: SyncSnapshot): string {
   if (snapshot.syncing) return snapshot.status?.progress ?? "Syncing…";

@@ -70,6 +70,10 @@ export function StudiesNav({ onPicked, touch = false }: StudiesNavProps) {
     );
   };
 
+  // The Repertoire is empty: the Recall view says why
+  if (snapshot?.view && studies.length === 0)
+    return <p className={styles.none}>No Studies</p>;
+
   return (
     <ul
       className={[styles.list, touch && styles.touch].filter(Boolean).join(" ")}

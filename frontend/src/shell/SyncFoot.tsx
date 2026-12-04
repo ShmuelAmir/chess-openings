@@ -2,7 +2,12 @@ import { RefreshCw, TriangleAlert } from "lucide-react";
 import { useSync } from "../user/UserContext";
 import { Icon } from "../ui/Icon";
 import { formatAgo } from "../components/recall/format";
-import { lastSyncText, syncWarning, type SyncWarning } from "./syncStatus";
+import {
+  lastSyncText,
+  missingMonths,
+  syncWarning,
+  type SyncWarning,
+} from "./syncStatus";
 import styles from "./SyncFoot.module.css";
 
 export type ShellSync = {
@@ -12,6 +17,8 @@ export type ShellSync = {
   /** The chip's short form: "5 min ago", "Syncing…", or "Never synced". */
   lastSyncShort: string;
   syncing: boolean;
+  /** Chess.com months a Partial Sync couldn't fetch, if it says. */
+  missingMonths: number | null;
   /** Sync now, or Retry after a warning. */
   startSync: () => void;
 };
@@ -34,6 +41,7 @@ export function useShellSync(): ShellSync {
         ? formatAgo(syncStatus.last_synced_at)
         : "Never synced",
     syncing,
+    missingMonths: missingMonths(snapshot),
     startSync,
   };
 }
