@@ -19,6 +19,7 @@ const REFUSED = "Lichess no longer accepts your sign-in. Connect again.";
 const SYNCED: SyncState = {
   running: false,
   progress: null,
+  month_progress: null,
   sources: {
     chess_com: { status: "ok", error: null, last_success_at: NOW_SECONDS },
     lichess: { status: "ok", error: null, last_success_at: NOW_SECONDS },

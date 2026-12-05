@@ -1,0 +1,17 @@
+.figure {
+  flex: none;
+  margin: 0;
+}
+
+/* The board fills its container's width */
+.board {
+  width: var(--size-board-detail);
+}
+
+.caption {
+  max-width: var(--size-board-detail);
+  margin-top: var(--space-10);
+  color: var(--color-ink-muted);
+  font-size: var(--text-label-size);
+  text-align: center;
+}

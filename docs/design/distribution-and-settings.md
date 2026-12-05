@@ -32,7 +32,7 @@ Desktop-first. On phone nothing may break, but it needn't be tuned.
 | --- | --- |
 | 1000–1099px (mid-width) | As desktop, beside the icon rail |
 | 900–999px | Tiles 2×2, **one chart card per row**; the table stays full width |
-| < 900px (phone) | One column. The filter row folds into one full-width "Filters · N" button that opens the controls inline. Tiles 2×2. The table scrolls sideways |
+| < 900px (phone) | One column. The filter row folds into one full-width "Filters · N" button that opens the controls in a Sheet ("Game Filters"); each change still applies at once. Tiles 2×2. The table scrolls sideways |
 
 ## Settings
 

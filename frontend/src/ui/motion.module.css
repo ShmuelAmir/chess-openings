@@ -1,0 +1,40 @@
+/* The shared animations, each held once here: a module takes one with
+   `composes: spin from "../ui/motion.module.css"` */
+
+/* The Sync icon's turn while a Sync runs; still under reduced motion */
+.spin {
+  animation: spin var(--motion-spin);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A Tray or Sheet coming up from the bottom edge; a fade under reduced motion */
+.rise {
+  animation: rise var(--motion-base);
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+
+  .rise {
+    animation: fade var(--motion-fast);
+  }
+}

@@ -8,6 +8,7 @@ import type {
 } from "../backend/backend";
 import type { SyncClient } from "../sync/syncClient";
 import { errorMessage } from "../errorMessage";
+import { isDue } from "./detailState";
 import { loadFilters, saveFilters } from "./storedFilters";
 
 /** The Drill Attempt's save; null until the drill is finished. */
@@ -23,6 +24,15 @@ export type DrillProgress = {
 export type SingleDrill = {
   kind: "drill";
   gap: RecallGap;
+  /**
+   * "Drill off-schedule": the gap wasn't Due, or is Closed. It ends on a
+   * one-row results page; "Drill this gap" offers Drill again instead.
+   */
+  offSchedule: boolean;
+  /** The finished drill's, until the next drill starts. */
+  attempt: DrillAttempt | null;
+  /** On the results page. */
+  finished: boolean;
 } & DrillProgress;
 
 export type PracticeSessionState = {
@@ -30,19 +40,27 @@ export type PracticeSessionState = {
   /** null while it loads. */
   queue: RecallGap[] | null;
   index: number;
-  drilled: number;
+  /** By position key: the finished Drill Attempts, for the results page. */
+  attempts: Record<string, DrillAttempt>;
+  /** On the results page: the queue ran out, or the user stopped. */
+  finished: boolean;
   /** Why the queue failed to load, until it loads again. */
   error: string | null;
 } & DrillProgress;
 
 export type Practice = SingleDrill | PracticeSessionState;
 
-/** No `gap` while the queue loads, or once nothing is Due. */
+/** No `gap` while the queue loads, when nothing is Due, or on the results page. */
 export type ShownSession =
   | (PracticeSessionState & { queue: RecallGap[]; gap: RecallGap })
   | (PracticeSessionState & { gap: undefined });
 
 export type ShownPractice = SingleDrill | ShownSession;
+
+type DueGap = { positionKey: string; studies: string[] };
+
+/** How the last Sync changed a gap, against the view it replaced. */
+export type GapTag = "new" | "reopened" | "closed";
 
 type RecallViewState = {
   filters: GameFilters;
@@ -57,6 +75,22 @@ type RecallViewState = {
   practice: Practice | null;
   /** For the "what changed" line: held during practice with the analysis it describes. */
   syncResult: SyncResult | null;
+  /** The "what changed" line the user dismissed. */
+  dismissedResult: SyncResult | null;
+  /** By position key: the gaps the last Sync that changed something added, reopened or closed. */
+  tags: Record<string, GapTag>;
+  /**
+   * The practice queue under every Game Filter but the Study filter, in queue
+   * order, so each Study's Due count is known whichever Study is picked; null
+   * while unknown.
+   */
+  dueQueue: DueGap[] | null;
+  /** The filters `dueQueue` was loaded under, its Study filter cleared. */
+  dueFilters: GameFilters | null;
+  /** The filters the view on screen was loaded under. */
+  viewFilters: GameFilters | null;
+  /** What a Sync that finished during practice changed, for the results page. */
+  syncedDuringPractice: SyncResult | null;
 };
 
 export type RecallViewSnapshot = {
@@ -65,12 +99,40 @@ export type RecallViewSnapshot = {
   closedCount: number;
   /** The selected gap if it is still shown, else the first. */
   selected: RecallGap | undefined;
-} & Omit<RecallViewState, "selectedKey" | "practice">;
+  /** What the last Sync changed, until dismissed; null if nothing to show. */
+  sinceSync: SyncResult | null;
+  /** Only while `sinceSync` is shown. */
+  tags: Record<string, GapTag>;
+} & DueCounts &
+  Omit<
+    RecallViewState,
+    | "selectedKey"
+    | "practice"
+    | "dismissedResult"
+    | "viewFilters"
+    | "tags"
+    | "dueQueue"
+    | "dueFilters"
+  >;
+
+/** What is Due; each null while unknown. */
+export type DueCounts = {
+  /** The Due gaps' position keys under the filters, in queue order. */
+  due: string[] | null;
+  /** By Study id, under every Game Filter but the Study filter; a Study with none is absent. */
+  dueByStudy: Record<string, number> | null;
+  /** Across every Study, a gap in two Studies counted once. */
+  dueTotal: number | null;
+};
 
 export type RecallViewStore = {
   getSnapshot: () => RecallViewSnapshot;
   /** Returns the unsubscribe. */
   subscribe: (listener: () => void) => () => void;
+  /** Loads the view again, after a load failed. */
+  retry: () => void;
+  /** Hides what the last Sync changed, and its tags, until the next Sync changes something. */
+  dismissSinceSync: () => void;
   /** Remembered in the browser. Ignored during practice. */
   setFilters: (filters: GameFilters) => void;
   /** Ends a drill of another gap. */
@@ -79,14 +141,19 @@ export type RecallViewStore = {
   openProgress: () => void;
   closeProgress: () => void;
   toggleClosed: () => void;
+  /** Off-schedule when the selected gap isn't Due or is Closed. */
   startDrill: () => void;
   startSession: () => void;
   /**
-   * Only once the Drill Attempt is saved. A queue that has run out is fetched
-   * again, so gaps failed on the way come back; until it arrives there is no
-   * drill to move on from.
+   * Only once the Drill Attempt is saved. After the last gap of a session's
+   * queue, or an off-schedule drill, it shows the results page.
    */
   nextDrill: () => void;
+  /**
+   * Stop: a session with a finished Drill Attempt shows the results page;
+   * otherwise practice ends.
+   */
+  stop: () => void;
   /** After the queue failed to load. */
   retryQueue: () => void;
   /**
@@ -125,6 +192,12 @@ export function createRecallView({
     progressOpen: false,
     practice: null,
     syncResult: syncClient.getSnapshot().result,
+    dismissedResult: null,
+    tags: {},
+    dueQueue: null,
+    dueFilters: null,
+    viewFilters: null,
+    syncedDuringPractice: null,
   };
   let snapshot = derive(state);
   const listeners = new Set<() => void>();
@@ -132,6 +205,10 @@ export function createRecallView({
   let latestLoad = 0;
   // A load dropped or kept back during practice, to run when practice ends
   let loadOwed = false;
+  // A Sync changed something since the last load: tag what it changed
+  let tagOwed = false;
+  // Only the latest Due gaps' load may update them
+  let latestDueLoad = 0;
   let drillsStarted = 0;
   // The drill on the board's, once it is finished
   let attempt: DrillAttempt | null = null;
@@ -145,10 +222,45 @@ export function createRecallView({
     listeners.forEach((listener) => listener());
   }
 
+  async function loadDue() {
+    const request = ++latestDueLoad;
+    const filters = allStudies(state.filters);
+    setState({ dueQueue: null, dueFilters: filters });
+    try {
+      const queue = await backend.loadPracticeQueue(filters);
+      if (request === latestDueLoad && !disposed)
+        setState({
+          dueQueue: queue.map((gap) => ({
+            positionKey: gap.position_key,
+            studies: gap.studies.map((study) => study.id),
+          })),
+        });
+    } catch {
+      // Unknown: the Practise slot and the badges do without the counts. The
+      // next filter change, a Study pick included, tries again
+      if (request === latestDueLoad && !disposed)
+        setState({ dueFilters: null });
+    }
+  }
+
   async function load() {
     const request = ++latestLoad;
     const filters = state.filters;
+    const tag = tagOwed;
+    tagOwed = false;
     setState({ loading: true, error: null });
+    void loadDue();
+    await loadView(request, filters, tag);
+  }
+
+  // Picking another Study keeps the Due gaps: they are across every Study
+  async function loadStudyPick() {
+    const request = ++latestLoad;
+    setState({ loading: true, error: null });
+    await loadView(request, state.filters, false);
+  }
+
+  async function loadView(request: number, filters: GameFilters, tag: boolean) {
     try {
       const view = await backend.loadRecallView(filters);
       if (request !== latestLoad) return;
@@ -162,7 +274,14 @@ export function createRecallView({
         });
         return;
       }
-      setState({ view, loading: false });
+      const changes: Partial<RecallViewState> = {
+        view,
+        loading: false,
+        viewFilters: filters,
+      };
+      if (tag && state.view && sameFilters(state.viewFilters, filters))
+        changes.tags = gapTags(state.view.gaps, view.gaps);
+      setState(changes);
     } catch (err) {
       if (request === latestLoad)
         setState({ error: errorMessage(err), loading: false });
@@ -172,9 +291,11 @@ export function createRecallView({
   function changeFilters(filters: GameFilters) {
     if (disposed) return;
     saveFilters(filters);
+    const studyPick =
+      !tagOwed && sameFilters(state.dueFilters, allStudies(filters));
     // The load publishes the new filters with its own snapshot
     state = { ...state, filters };
-    void load();
+    void (studyPick ? loadStudyPick() : load());
   }
 
   // Only called during practice: the drill on the board moves on
@@ -192,6 +313,13 @@ export function createRecallView({
   function newDrill(): DrillProgress {
     attempt = null;
     return { drillNumber: ++drillsStarted, saveState: null };
+  }
+
+  // The results page: no queue answer may change the session any more
+  function finish() {
+    latestQueueLoad++;
+    if (state.practice)
+      setState({ practice: { ...state.practice, finished: true } });
   }
 
   async function saveAttempt() {
@@ -232,6 +360,7 @@ export function createRecallView({
     const changes: Partial<RecallViewState> = {
       practice: { ...practice, ...newDrill() },
       progressOpen: false,
+      syncedDuringPractice: null,
     };
     if (state.loading) {
       latestLoad++;
@@ -246,17 +375,26 @@ export function createRecallView({
   function endPractice() {
     if (disposed || !state.practice) return;
     latestQueueLoad++;
-    setState({ practice: null, syncResult: syncClient.getSnapshot().result });
+    setState({
+      practice: null,
+      syncResult: syncClient.getSnapshot().result,
+      syncedDuringPractice: null,
+    });
     if (loadOwed) {
       loadOwed = false;
       void load();
+    } else {
+      void loadDue();
     }
   }
 
   const stopListening = [
     syncClient.onChanged(() => {
-      if (state.practice) loadOwed = true;
-      else void load();
+      tagOwed = true;
+      if (state.practice) {
+        loadOwed = true;
+        setState({ syncedDuringPractice: syncClient.getSnapshot().result });
+      } else void load();
     }),
     syncClient.subscribe(() => {
       const { result } = syncClient.getSnapshot();
@@ -274,6 +412,14 @@ export function createRecallView({
       return () => {
         listeners.delete(listener);
       };
+    },
+    retry() {
+      if (disposed) return;
+      void load();
+    },
+    dismissSinceSync() {
+      if (disposed) return;
+      setState({ dismissedResult: state.syncResult });
     },
     setFilters(filters) {
       if (disposed || state.practice) return;
@@ -304,7 +450,13 @@ export function createRecallView({
     startDrill() {
       const { selected } = snapshot;
       if (disposed || !selected) return;
-      startPractice({ kind: "drill", gap: selected });
+      startPractice({
+        kind: "drill",
+        gap: selected,
+        offSchedule: !isDue(selected, snapshot.due),
+        attempt: null,
+        finished: false,
+      });
     },
     startSession() {
       if (disposed) return;
@@ -312,22 +464,35 @@ export function createRecallView({
         kind: "session",
         queue: null,
         index: 0,
-        drilled: 0,
+        attempts: {},
+        finished: false,
         error: null,
       });
       void loadQueue();
     },
     nextDrill() {
       const { practice } = state;
-      if (disposed || practice?.kind !== "session" || !practice.queue) return;
+      if (disposed || !practice || practice.finished) return;
       if (practice.saveState !== "saved") return;
-      const drilled = practice.drilled + 1;
-      if (practice.index + 1 < practice.queue.length) {
-        setSession({ drilled, index: practice.index + 1, ...newDrill() });
-      } else {
-        setSession({ drilled });
-        void loadQueue();
+      if (practice.kind === "drill") {
+        if (practice.offSchedule) finish();
+        return;
       }
+      if (!practice.queue) return;
+      if (practice.index + 1 < practice.queue.length)
+        setSession({ index: practice.index + 1, ...newDrill() });
+      else finish();
+    },
+    stop() {
+      const { practice } = state;
+      if (disposed || !practice) return;
+      if (
+        practice.kind === "session" &&
+        !practice.finished &&
+        Object.keys(practice.attempts).length > 0
+      )
+        finish();
+      else endPractice();
     },
     retryQueue() {
       if (
@@ -339,8 +504,18 @@ export function createRecallView({
       void loadQueue();
     },
     finishDrill(finished) {
-      if (disposed || !snapshot.practice?.gap || attempt) return;
+      const shown = snapshot.practice;
+      if (disposed || !shown?.gap || shown.finished || attempt) return;
       attempt = finished;
+      if (state.practice?.kind === "session")
+        setSession({
+          attempts: {
+            ...state.practice.attempts,
+            [shown.gap.position_key]: finished,
+          },
+        });
+      else if (state.practice)
+        setState({ practice: { ...state.practice, attempt: finished } });
       void saveAttempt();
     },
     retrySave() {
@@ -349,13 +524,21 @@ export function createRecallView({
     },
     drillAgain() {
       if (disposed || state.practice?.kind !== "drill") return;
-      setPractice(newDrill());
+      setState({
+        practice: {
+          ...state.practice,
+          ...newDrill(),
+          attempt: null,
+          finished: false,
+        },
+      });
     },
     endPractice,
     dispose() {
       disposed = true;
       latestLoad++;
       latestQueueLoad++;
+      latestDueLoad++;
       stopListening.forEach((stop) => stop());
       listeners.clear();
     },
@@ -363,26 +546,96 @@ export function createRecallView({
 }
 
 function shownSession(session: PracticeSessionState): ShownSession {
-  const gap = session.queue?.[session.index];
+  const gap = session.finished ? undefined : session.queue?.[session.index];
   return session.queue && gap
     ? { ...session, queue: session.queue, gap }
     : { ...session, gap: undefined };
 }
 
+function allStudies(filters: GameFilters): GameFilters {
+  return { ...filters, studies: [] };
+}
+
+// Recomputed only when the queue or the Study filter changes, so `due` keeps
+// its identity across other changes
+let lastDue: {
+  queue: DueGap[] | null;
+  studies: string[];
+  counts: DueCounts;
+} | null = null;
+
+function dueCounts(queue: DueGap[] | null, studies: string[]): DueCounts {
+  if (lastDue?.queue === queue && lastDue.studies === studies)
+    return lastDue.counts;
+  let counts: DueCounts = { due: null, dueByStudy: null, dueTotal: null };
+  if (queue) {
+    const dueByStudy: Record<string, number> = {};
+    for (const gap of queue)
+      for (const id of gap.studies) dueByStudy[id] = (dueByStudy[id] ?? 0) + 1;
+    const picked = new Set(studies);
+    counts = {
+      due: queue
+        .filter(
+          (gap) =>
+            picked.size === 0 || gap.studies.some((id) => picked.has(id)),
+        )
+        .map((gap) => gap.positionKey),
+      dueByStudy,
+      dueTotal: queue.length,
+    };
+  }
+  lastDue = { queue, studies, counts };
+  return counts;
+}
+
+function sameFilters(a: GameFilters | null, b: GameFilters): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** The gaps `after` added, reopened or closed since `before`. */
+function gapTags(
+  before: readonly RecallGap[],
+  after: readonly RecallGap[],
+): Record<string, GapTag> {
+  const was = new Map(before.map((gap) => [gap.position_key, gap.status]));
+  const tags: Record<string, GapTag> = {};
+  for (const gap of after) {
+    const status = was.get(gap.position_key);
+    if (status === undefined) {
+      if (gap.status === "open") tags[gap.position_key] = "new";
+    } else if (status !== gap.status) {
+      tags[gap.position_key] = gap.status === "open" ? "reopened" : "closed";
+    }
+  }
+  return tags;
+}
+
 function derive({
   selectedKey,
   practice,
+  dismissedResult,
+  viewFilters: _viewFilters,
+  tags,
+  dueQueue,
+  dueFilters: _dueFilters,
   ...state
 }: RecallViewState): RecallViewSnapshot {
+  const sinceSync =
+    state.syncResult && state.syncResult !== dismissedResult
+      ? state.syncResult
+      : null;
   const gaps = state.view?.gaps ?? [];
   const shownGaps = gaps.filter(
     (gap) => state.showClosed || gap.status === "open",
   );
   return {
     ...state,
+    ...dueCounts(dueQueue, state.filters.studies),
     practice: practice?.kind === "session" ? shownSession(practice) : practice,
     shownGaps,
     closedCount: gaps.filter((gap) => gap.status === "closed").length,
+    sinceSync,
+    tags: sinceSync ? tags : {},
     selected:
       shownGaps.find((gap) => gap.position_key === selectedKey) ?? shownGaps[0],
   };

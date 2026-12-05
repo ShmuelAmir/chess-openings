@@ -1,0 +1,142 @@
+.wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-width: 0;
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+}
+
+.trigger:hover .avatar {
+  background: var(--color-accent-border);
+}
+
+.withName,
+.withName:hover {
+  width: 100%;
+  padding: var(--space-4) var(--space-8) var(--space-4) var(--space-4);
+  border-radius: var(--radius-inner);
+}
+
+.withName:hover {
+  background: var(--color-surface-hover);
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+  border-radius: var(--radius-round);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-label-size);
+  font-weight: var(--weight-bold);
+  transition: background-color var(--motion-fast);
+}
+
+.name {
+  overflow: hidden;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: var(--size-flyout);
+}
+
+.up {
+  bottom: calc(100% + var(--space-8));
+  left: 0;
+}
+
+.right {
+  bottom: 0;
+  left: calc(100% + var(--space-12));
+}
+
+.down {
+  top: calc(100% + var(--space-8));
+  right: 0;
+}
+
+.heading {
+  color: var(--color-ink-muted);
+  font-size: var(--text-eyebrow-size);
+  font-weight: var(--text-eyebrow-weight);
+  letter-spacing: var(--text-eyebrow-tracking);
+  text-transform: uppercase;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+  border-radius: var(--radius-small);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-weight: var(--weight-bold);
+}
+
+.chesscom {
+  background: var(--color-brand-chesscom);
+  color: var(--color-on-accent);
+}
+
+.details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.accountName {
+  overflow: hidden;
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountKind {
+  color: var(--color-ink-muted);
+  font-size: var(--text-caption-size);
+}
+
+.action,
+.action:hover {
+  flex: none;
+  padding: var(--space-4) var(--space-10);
+  border: var(--border-control) solid var(--color-accent-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-caption-weight);
+}
+
+.action:hover {
+  background: var(--color-accent-tint);
+}

@@ -1,0 +1,252 @@
+/*
+ * Design tokens: the only place a raw value is written (ADR-0005,
+ * docs/design/tokens.md). One tier, named by role. Light theme only.
+ * tokens.ts exports typed var() references to these for react-chessboard
+ * and recharts.
+ *
+ * Breakpoints can't be custom properties, so CSS writes them literally:
+ *   phone        @media (max-width: 899.98px)   PHONE_QUERY in tokens.ts
+ *   desktop      @media (min-width: 1100px)     DESKTOP_QUERY in tokens.ts
+ *   mid-width is the range between them.
+ *   pane step    @media (max-width: 999.98px)   Opening Distribution and
+ *                                               Settings modules only
+ */
+
+:root {
+  /* Colour: surfaces and text */
+  --color-page: #f4f5fb;
+  --color-surface: #ffffff;
+  --color-surface-hover: #fafaff;
+  --color-surface-inset: #f4f5fb;
+  --color-surface-faded: #f8f8fc;
+  --color-ink: #1b1d3a;
+  --color-ink-muted: #666a8e;
+  --color-rule: #e4e6f3;
+  --color-rule-soft: #f0f1f9;
+  --color-control-border: #868aad;
+  --color-track: #e9eaf5;
+  --color-skeleton: #e9eaf5;
+  --color-scrim: rgba(27, 29, 58, 0.35);
+
+  /* Colour: accent */
+  --color-accent: #4f46e5;
+  --color-on-accent: #ffffff;
+  --color-accent-tint: #ecebfd;
+  --color-accent-border: #c9c6fb;
+  --color-accent-bright: #6d64ff;
+  --color-focus: #4f46e5;
+
+  /* Colour: domain (glossary names) */
+  --color-due-fill: #ff6b4a;
+  --color-due-on: #1b1d3a;
+  --color-pass-text: #0b7a5a;
+  --color-pass-tint: #e3f8f0;
+  --color-pass-graphic: #0f9e74;
+  --color-fail-text: #c92a2a;
+  --color-fail-tint: #ffe9e6;
+  --color-fail-graphic: #e8453c;
+  --color-book-text: #0b7a5a;
+  --color-book-tint: #e3f8f0;
+  --color-wrong-text: #c92a2a;
+  --color-wrong-tint: #ffe9e6;
+  --color-result-win: #0f9e74;
+  --color-result-draw: #868aad;
+  --color-result-loss: #ff6b4a;
+  --color-result-win-text: #0b7a5a;
+  --color-result-win-tint: #e3f8f0;
+  --color-result-loss-text: #c2410c;
+  --color-result-loss-tint: #fff1ec;
+  --color-warning-text: #8a2a17;
+  --color-warning-tint: #fff1ec;
+  --color-notice-tint: #fff4e5;
+  --color-notice-border: #ffd9a8;
+  --color-brand-chesscom: #5d9948;
+
+  /* Colour: board (boardTheme) */
+  --color-board-light: #eceeff;
+  --color-board-dark: #8f97e0;
+  --color-board-coord-on-light: #5c64b8;
+  --color-board-coord-on-dark: #1b1d3a;
+  --color-board-piece-white: #ffffff;
+  --color-board-last-move: rgba(255, 196, 0, 0.5);
+  --color-board-selected: rgba(255, 196, 0, 0.65);
+  --color-board-target: rgba(79, 70, 229, 0.45);
+  --color-board-wrong-square: rgba(250, 82, 82, 0.55);
+  --color-board-arrow-book: #12b886;
+  --color-board-arrow-wrong: rgba(232, 69, 60, 0.85);
+  --color-board-arrow-outline: #ffffff;
+
+  /* Colour: charts (chartTheme) */
+  --color-chart-line: #4f46e5;
+  --color-chart-area: rgba(79, 70, 229, 0.2);
+  --color-chart-area-end: rgba(79, 70, 229, 0);
+  --color-chart-grid: #eef0fb;
+  --color-chart-axis: #666a8e;
+  --color-chart-bar: #7c83d9;
+  --color-chart-bar-hot: #ff6b4a;
+  --color-series-1: #4f46e5;
+  --color-series-2: #ff6b4a;
+  --color-series-3: #0f9e74;
+  --color-series-4: #f5a524;
+  --color-series-5: #a855f7;
+  --color-series-6: #0ea5e9;
+  --color-series-7: #94a3b8;
+  --color-series-8: #e879f9;
+  /* JS-only numbers */
+  --size-chart-line-stroke: 3.5px;
+  --size-chart-series-stroke: 2.25px;
+  --size-spark-stroke: 2px;
+
+  /* Type */
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
+  --tracking-tight: -0.02em;
+
+  --text-eyebrow-size: 11px;
+  --text-eyebrow-weight: var(--weight-bold);
+  --text-eyebrow-tracking: 0.08em;
+  --text-caption-size: 12px;
+  --text-caption-weight: var(--weight-semibold);
+  --text-label-size: 13px;
+  --text-label-weight: var(--weight-semibold);
+  --text-body-size: 14px;
+  --text-body-weight: var(--weight-regular);
+  --text-body-leading: 1.45;
+  --text-title-size: 17px;
+  --text-title-weight: var(--weight-heavy);
+  --text-title-tracking: var(--tracking-tight);
+  --text-stat-size: 24px;
+  --text-stat-weight: var(--weight-heavy);
+  --text-stat-tracking: var(--tracking-tight);
+  --text-stat-leading: 1.1;
+  --text-page-title-size: 28px;
+  --text-page-title-weight: var(--weight-heavy);
+  --text-page-title-tracking: var(--tracking-tight);
+  --text-page-title-leading: 1.15;
+  --text-headline-size: 48px;
+  --text-headline-weight: var(--weight-heavy);
+  --text-headline-tracking: var(--tracking-tight);
+  --text-headline-leading: 1;
+
+  /* Spacing: a 2px grid, then composite roles */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --pad-main: 28px 36px;
+  --pad-gap-row: 14px 18px;
+  --pad-card: 16px;
+  --gap-cards: 10px;
+  --gap-section: 14px;
+
+  /* Radius */
+  --radius-pill: 999px;
+  --radius-card: 16px;
+  --radius-sheet: 20px;
+  --radius-board: 14px;
+  --radius-inner: 12px;
+  --radius-small: 8px;
+  --radius-bar: 6px;
+  --radius-round: 50%;
+
+  /* Border and focus */
+  --border-control: 1.5px;
+  --border-hairline: 1px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* Shadow */
+  --shadow-card: 0 2px 10px rgba(27, 29, 58, 0.06);
+  --shadow-card-open: 0 8px 24px rgba(79, 70, 229, 0.12);
+  --shadow-raised: 0 1px 4px rgba(27, 29, 58, 0.12);
+  --shadow-primary: 0 8px 20px rgba(79, 70, 229, 0.35);
+  --shadow-board: 0 10px 30px rgba(79, 70, 229, 0.18);
+  --shadow-popover: 0 12px 30px rgba(27, 29, 58, 0.18);
+  --shadow-dock: 0 -6px 20px rgba(27, 29, 58, 0.06);
+  --shadow-sheet: 0 -10px 30px rgba(27, 29, 58, 0.15);
+  --shadow-knob: 0 1px 3px rgba(27, 29, 58, 0.25);
+
+  /* Motion and layers */
+  --motion-fast: 150ms ease;
+  --motion-base: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-spin: 1s linear infinite;
+  --motion-pulse: 1.4s ease-in-out infinite;
+  --z-sticky: 10;
+  --z-popover: 20;
+  --z-toast: 30;
+
+  /* Opacity */
+  --opacity-loading: 0.55;
+  --opacity-disabled: 0.6;
+  --opacity-isolate-dim: 0.35;
+
+  /* Size */
+  --size-sidebar: 248px;
+  --size-rail: 72px;
+  --size-flyout: 270px;
+  --size-main-max: 1080px;
+  --size-pane-wide: 1180px;
+  --size-board-detail: 320px;
+  --size-board-session: min(520px, 46vw);
+  --size-occurrence-list: 220px;
+  --size-queue: 220px;
+  --size-session-side: 300px;
+  --size-results: 640px;
+  --size-settings-side: 320px;
+  --size-empty-card: 620px;
+  --size-setup-copy: 480px;
+  --size-touch: 44px;
+  --size-touch-big: 52px;
+  --size-avatar: 32px;
+  --size-switch-width: 38px;
+  --size-switch-height: 22px;
+  --size-switch-knob: 16px;
+  --size-dot: 12px;
+  --size-pip-width: 22px;
+  --size-pip-height: 8px;
+  --size-meter: 10px;
+  --size-donut: 200px;
+  --size-icon-sm: 16px;
+  --size-icon-md: 20px;
+  --size-icon-lg: 24px;
+  --size-icon-stroke: 1.5px;
+}
+
+/* Mid-width */
+@media (min-width: 900px) and (max-width: 1099.98px) {
+  :root {
+    --size-board-detail: 240px;
+    --size-board-session: min(560px, 46vw);
+    --size-session-side: 280px;
+  }
+}
+
+/* Phone */
+@media (max-width: 899.98px) {
+  :root {
+    --text-page-title-size: 22px;
+    --text-headline-size: 36px;
+    --pad-main: 16px;
+    --size-board-session: min(100vw, 600px);
+    --size-donut: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-base: 150ms ease;
+  }
+}

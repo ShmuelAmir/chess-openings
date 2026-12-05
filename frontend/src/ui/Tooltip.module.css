@@ -1,0 +1,45 @@
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.tip {
+  position: absolute;
+  z-index: var(--z-popover);
+  display: none;
+  width: max-content;
+  max-width: var(--size-flyout);
+  padding: var(--space-6) var(--space-10);
+  border-radius: var(--radius-inner);
+  background: var(--color-ink);
+  color: var(--color-on-accent);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-caption-weight);
+  line-height: var(--text-body-leading);
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.open {
+  display: block;
+}
+
+.right {
+  top: 50%;
+  left: calc(100% + var(--space-8));
+  transform: translateY(-50%);
+}
+
+.top {
+  bottom: calc(100% + var(--space-8));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.bottom {
+  top: calc(100% + var(--space-8));
+  left: 50%;
+  transform: translateX(-50%);
+}

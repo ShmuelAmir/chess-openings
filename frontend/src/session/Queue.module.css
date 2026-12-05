@@ -1,0 +1,121 @@
+.eyebrow {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-eyebrow-size);
+  font-weight: var(--text-eyebrow-weight);
+  letter-spacing: var(--text-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-label-size);
+}
+
+.item {
+  display: flex;
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-inner);
+  color: var(--color-ink-muted);
+}
+
+.item.current {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-accent);
+  font-weight: var(--weight-semibold);
+}
+
+.item.pass {
+  color: var(--color-pass-text);
+}
+
+.item.fail {
+  color: var(--color-fail-text);
+}
+
+.mark {
+  flex: none;
+  width: var(--space-14);
+  font-weight: var(--weight-bold);
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chipsRow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phone .chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: var(--space-6) var(--space-12);
+  scrollbar-width: none;
+}
+
+.phone .chips:focus-visible {
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+/* Relative, so its hidden words stay inside the scrolling row */
+.chip {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: var(--space-4) var(--space-12);
+  border: var(--border-control) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.chip.current {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.chip.pass {
+  color: var(--color-pass-text);
+}
+
+.chip.fail {
+  color: var(--color-fail-text);
+}
+
+.chip.grey {
+  width: var(--space-48);
+  height: var(--size-icon-lg);
+  border-color: transparent;
+  background: var(--color-skeleton);
+}

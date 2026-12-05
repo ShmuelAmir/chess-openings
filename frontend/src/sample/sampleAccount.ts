@@ -54,6 +54,50 @@ export type SampleAccount = {
   userDeps: UserDeps;
 };
 
+/**
+ * The states a screen can be shown in, picked with `?sample=<name>` on any
+ * sample-mode URL (read once, when the page loads). Without one, the account
+ * is signed in, linked and synced, with Due gaps.
+ */
+export const SAMPLE_STATES = [
+  /** The setup page's first step: no Lichess token. */
+  "signed-out",
+  /** The setup page's second step: signed in, no Chess.com account linked. */
+  "unlinked",
+  /** The setup page's third step: linked, the first Sync running and never ending. */
+  "first-sync",
+  /** The user owns no Lichess Study. */
+  "empty-repertoire",
+  /** Every Study the user owns is marked not repertoire. */
+  "all-not-repertoire",
+  /** Studies, games and no Recall Gaps. */
+  "no-gaps",
+  /** Recall Gaps, none of them Due. */
+  "nothing-due",
+  /** Chess.com's last Sync failed for some months; Lichess's went through. */
+  "partial-sync",
+  /** The last Sync failed for both sources. */
+  "sync-failed",
+  /**
+   * The next Sync (Sync now) brings 3 new games and a new gap: the "Since last
+   * Sync" banner and the New row tag.
+   */
+  "since-sync",
+  /**
+   * Analysed games from last month only: the Progress panel's trend has one
+   * month with a Miss Rate, so it shows a single point and no line.
+   */
+  "one-month",
+] as const;
+
+export type SampleState = (typeof SAMPLE_STATES)[number];
+
+/** The state named by a URL search string's `sample` parameter, or null. */
+export function sampleStateFrom(search: string): SampleState | null {
+  const name = new URLSearchParams(search).get("sample");
+  return SAMPLE_STATES.find((state) => state === name) ?? null;
+}
+
 /** Stands in for a Lichess token: the sample adapters never read it. */
 const SAMPLE_TOKEN = "sample";
 
@@ -664,14 +708,38 @@ function openingDistribution(
   };
 }
 
-export function createSampleAccount(): SampleAccount {
+export function createSampleAccount({
+  state = null,
+}: { state?: SampleState | null } = {}): SampleAccount {
   const now = Math.floor(Date.now() / 1000);
-  const gaps = buildGaps(now);
-  const games = buildGames(now);
-  const distribution = distributionGames(games);
-  const excluded = new Set<string>();
+  const allGames = buildGames(now);
+  // The Opening Distribution counts every game, Repertoire or not
+  const distribution = distributionGames(allGames);
+  // With no Studies in the Repertoire, no game is analysed and no gap found
+  const noRepertoire =
+    state === "empty-repertoire" || state === "all-not-repertoire";
+  const studies = noRepertoire ? [] : STUDIES;
+  const ownedStudies = state === "empty-repertoire" ? [] : OWNED_STUDIES;
+  const gaps = noRepertoire || state === "no-gaps" ? [] : buildGaps(now);
+  // No Recall Gaps means no game left the book by the user's own move
+  const games: AnalysedGame[] = noRepertoire
+    ? []
+    : state === "no-gaps"
+      ? allGames.map((game) =>
+          game.outcome === "miss"
+            ? { ...game, outcome: "in_book", depth: null }
+            : game,
+        )
+      : state === "one-month"
+        ? allGames.filter((game) => monthOf(game.date) === monthBefore(now, 1))
+        : allGames;
+  const excluded = new Set<string>(
+    state === "all-not-repertoire" ? ownedStudies.map((study) => study.id) : [],
+  );
   const due = new Set(
-    gaps.filter((gap) => gap.due).map((gap) => gap.position_key),
+    gaps
+      .filter((gap) => gap.due && state !== "nothing-due")
+      .map((gap) => gap.position_key),
   );
   let runs = 0;
 
@@ -682,8 +750,10 @@ export function createSampleAccount(): SampleAccount {
 
   function recallView(filters: GameFilters): RecallView {
     const since = sinceOf(filters);
+    // Before its Sync, "since-sync" hasn't found the top gap yet
+    const found = state === "since-sync" && runs === 0 ? gaps.slice(1) : gaps;
     // The gaps under every Game Filter but the Study filter, ranked
-    const unfiltered = gaps
+    const unfiltered = found
       .map((gap) => shownGap(gap, filters, since))
       .filter((gap) => gap !== null)
       .sort(byRanking);
@@ -712,7 +782,7 @@ export function createSampleAccount(): SampleAccount {
     });
 
     return {
-      studies: [...STUDIES]
+      studies: [...studies]
         .sort((a, b) => a.opening_name.localeCompare(b.opening_name))
         .map((study) => ({
           ...study,
@@ -738,29 +808,77 @@ export function createSampleAccount(): SampleAccount {
   }
 
   const syncState = (): SyncState => {
+    if (state === "first-sync") {
+      const never: SyncSourceStatus = {
+        status: "never",
+        error: null,
+        last_success_at: null,
+      };
+      return {
+        running: true,
+        progress: "Fetching games… 2025-12 (14/36)",
+        month_progress: { month: "2025-12", number: 14, total: 36 },
+        sources: { chess_com: never, lichess: never },
+        last_synced_at: null,
+        runs: 0,
+        cached_games: 412,
+        result: null,
+      };
+    }
     const lastSync: SyncSourceStatus = {
       status: "ok",
       error: null,
       last_success_at: now - 5 * 60,
     };
+    // A failed source's last success is as recent as the other's, so the app
+    // doesn't Sync on open (it does when the last Sync is old) and clear the
+    // warning before it's seen; a Retry clears it
+    const failed = (error: string): SyncSourceStatus => ({
+      ...lastSync,
+      status: "failed",
+      error,
+    });
+    const retried = runs > 0;
+    const chessCom =
+      !retried && (state === "partial-sync" || state === "sync-failed")
+        ? failed(
+            state === "partial-sync"
+              ? "3 months couldn't be fetched (2025-03, 2025-07, 2025-08)"
+              : "Chess.com didn't answer",
+          )
+        : lastSync;
+    const lichess =
+      !retried && state === "sync-failed"
+        ? failed("Lichess didn't answer")
+        : lastSync;
     return {
       running: false,
       progress: null,
-      sources: { chess_com: lastSync, lichess: lastSync },
+      month_progress: null,
+      sources: { chess_com: chessCom, lichess },
       last_synced_at: lastSync.last_success_at,
       runs,
-      cached_games: games.length,
+      cached_games: allGames.length,
       result:
         runs === 0
           ? null
-          : {
-              games_changed: false,
-              repertoire_changed: false,
-              new_games: 0,
-              new_gaps: 0,
-              closed_gaps: 0,
-              reopened_gaps: 0,
-            },
+          : state === "since-sync"
+            ? {
+                games_changed: true,
+                repertoire_changed: false,
+                new_games: 3,
+                new_gaps: 1,
+                closed_gaps: 0,
+                reopened_gaps: 0,
+              }
+            : {
+                games_changed: false,
+                repertoire_changed: false,
+                new_games: 0,
+                new_gaps: 0,
+                closed_gaps: 0,
+                reopened_gaps: 0,
+              },
     };
   };
 
@@ -790,7 +908,7 @@ export function createSampleAccount(): SampleAccount {
 
   const lichessUser: LichessUser = { id: "sample", username: "SampleUser" };
   const notRepertoire = (): OwnedStudy[] =>
-    OWNED_STUDIES.map((study) => ({
+    ownedStudies.map((study) => ({
       ...study,
       excluded: excluded.has(study.id),
     }));
@@ -801,7 +919,7 @@ export function createSampleAccount(): SampleAccount {
   lichessBackend.on("setNotRepertoire").reply((ids) => {
     excluded.clear();
     ids
-      .filter((id) => OWNED_STUDIES.some((study) => study.id === id))
+      .filter((id) => ownedStudies.some((study) => study.id === id))
       .forEach((id) => excluded.add(id));
     return notRepertoire();
   });
@@ -820,10 +938,16 @@ export function createSampleAccount(): SampleAccount {
     lichessBackend,
     backend,
     userDeps: {
-      storage: createMemoryStorage({
-        lichess_token: SAMPLE_TOKEN,
-        chess_com_username: chessComUsername,
-      }),
+      storage: createMemoryStorage(
+        state === "signed-out"
+          ? {}
+          : state === "unlinked"
+            ? { lichess_token: SAMPLE_TOKEN }
+            : {
+                lichess_token: SAMPLE_TOKEN,
+                chess_com_username: chessComUsername,
+              },
+      ),
       sessionStorage: createMemoryStorage(),
       signIn,
       lichessBackend: () => lichessBackend,
