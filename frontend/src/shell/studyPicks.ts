@@ -20,20 +20,6 @@ export function studyGroups(studies: readonly Study[]): StudyGroup[] {
   })).filter((group) => group.studies.length > 0);
 }
 
-/**
- * A Study's badge count. The API has no Due count per Study yet, so this is
- * its gap count under the other Game Filters (`Study.gaps`), as the old
- * filter rail showed. Swap it here once the API sends a Due count.
- */
-export function studyBadge(study: Study): number {
-  return study.gaps;
-}
-
-/** The badge on All Studies and on the rail's Recall button. */
-export function totalBadge(studies: readonly Study[]): number {
-  return studies.reduce((sum, study) => sum + studyBadge(study), 0);
-}
-
 /** The name a Study goes by in the list. */
 export function studyLabel(study: Study): string {
   return study.opening_name || study.name;

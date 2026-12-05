@@ -15,7 +15,6 @@ import { DueBadge } from "./DueBadge";
 import { Logo } from "./Logo";
 import { useRecallViewSnapshot } from "./RecallViewContext";
 import { StudiesFlyout } from "./StudiesFlyout";
-import { totalBadge } from "./studyPicks";
 import { useShellSync } from "./SyncFoot";
 import styles from "./IconRail.module.css";
 
@@ -29,7 +28,7 @@ export function IconRail() {
   const recallButton = useRef<HTMLButtonElement>(null);
 
   const onRecall = pathname === "/";
-  const due = totalBadge(snapshot?.view?.studies ?? []);
+  const due = snapshot?.dueTotal ?? 0;
   const recallName = due > 0 ? `Recall, ${due} Due` : "Recall";
   const { warning } = sync;
   const syncName = warning

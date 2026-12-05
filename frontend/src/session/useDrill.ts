@@ -1,4 +1,10 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Chess, type Square } from "chess.js";
 import type {
   PieceDataType,
@@ -72,9 +78,18 @@ export function useDrill(
     return () => clearTimeout(timer);
   }, [drill, turn]);
 
+  // The attempt is reported once, when the drill ends: a new `onFinished`
+  // after that (a parent re-rendering) must not report it again
+  const latestOnFinished = useRef(onFinished);
+  useLayoutEffect(() => {
+    latestOnFinished.current = onFinished;
+  });
+  const reported = useRef(false);
   useEffect(() => {
-    if (drill.done) onFinished(drillAttempt(drill));
-  }, [drill, onFinished]);
+    if (!drill.done || reported.current) return;
+    reported.current = true;
+    latestOnFinished.current(drillAttempt(drill));
+  }, [drill]);
 
   const tryMove = (move: BoardMove) => {
     setSelected(null);
@@ -101,6 +116,8 @@ export function useDrill(
     sourceSquare,
     targetSquare,
   }: PieceDropHandlerArgs) => {
+    // react-chessboard types squares as strings, but on its 8×8 board they
+    // are always a1–h8, so a chess.js Square (here and in onSquareClick)
     const move = targetSquare
       ? movesFrom(drill, sourceSquare as Square).find(
           (m) => m.to === targetSquare,

@@ -4,14 +4,24 @@ import { createPortal } from "react-dom";
 /**
  * The phone's dock slot: an element just above the bottom tabs, inside the
  * shell's fixed bottom bar, so the main pane's bottom padding grows with it.
- * Null outside the phone layout.
+ * `slot` is null outside the phone layout (and until the element mounts),
+ * which is a different thing from no provider at all.
  */
-export const PhoneDockSlotContext = createContext<HTMLElement | null>(null);
+export type PhoneDockHold = { slot: HTMLElement | null };
 
-/** Renders its children into the phone dock slot; nothing outside the phone layout. */
+export const PhoneDockSlotContext = createContext<PhoneDockHold | null>(null);
+
+/**
+ * Renders its children into the phone dock slot; nothing outside the phone
+ * layout. Throws outside the shell.
+ */
 export function PhoneDockPortal({ children }: { children: ReactNode }) {
-  const slot = useContext(PhoneDockSlotContext);
-  return slot ? createPortal(children, slot) : null;
+  const hold = useContext(PhoneDockSlotContext);
+  if (!hold)
+    throw new Error(
+      "PhoneDockPortal must be used within a PhoneDockSlotContext",
+    );
+  return hold.slot ? createPortal(children, hold.slot) : null;
 }
 
 /**

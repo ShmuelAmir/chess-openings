@@ -131,7 +131,7 @@ function SignedIn({
       <span>
         Signed in as{" "}
         <strong className={styles.strong}>{state.lichessUser.username}</strong>
-        {owned && <> · {studiesFound(owned)}</>}
+        {owned.status === "loaded" && <> · {studiesFound(owned.studies)}</>}
       </span>
       {canSignOut && (
         <Button variant="ghost" size="sm" onClick={user.signOut}>

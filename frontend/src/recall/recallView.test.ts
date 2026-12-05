@@ -30,6 +30,7 @@ function syncState(overrides: Partial<SyncState> = {}): SyncState {
     running: false,
     runs: 0,
     progress: null,
+    month_progress: null,
     last_synced_at: NOW.getTime() / 1000,
     cached_games: 120,
     sources: { chess_com: SOURCE_OK, lichess: SOURCE_OK },
@@ -1257,6 +1258,44 @@ describe("recall view", () => {
 
       expect(backend.calls("loadPracticeQueue").at(-1)).toEqual([BULLET]);
       expect(view.getSnapshot().due).toEqual([]);
+    });
+
+    const inStudies = (key: string, ...ids: string[]): RecallGap => ({
+      ...gap(key),
+      studies: ids.map((id) => ({ id, name: id, url: id })),
+    });
+    const TWO_STUDIES = [study("s1"), study("s2")];
+
+    it("are counted per Study, a gap in two Studies counting in each and once in the total", async () => {
+      backend.on("loadRecallView").answer(recallView({ studies: TWO_STUDIES }));
+      backend
+        .on("loadPracticeQueue")
+        .answer([inStudies("a", "s1", "s2"), inStudies("b", "s1")]);
+      await open();
+
+      expect(view.getSnapshot().dueByStudy).toEqual({ s1: 2, s2: 1 });
+      expect(view.getSnapshot().dueTotal).toBe(2);
+    });
+
+    it("under a Study filter are fetched across every Study, and narrowed to it", async () => {
+      backend.on("loadRecallView").answer(recallView({ studies: TWO_STUDIES }));
+      backend
+        .on("loadPracticeQueue")
+        .answer([inStudies("a", "s1", "s2"), inStudies("b", "s1")]);
+      await open();
+      const callsBefore = backend.count("loadPracticeQueue");
+
+      view.setFilters({ ...DEFAULTS, studies: ["s2"] });
+      await settle();
+
+      // Only the Study filter changed: the queue across every Study still holds
+      expect(backend.count("loadPracticeQueue")).toBe(callsBefore);
+      expect(view.getSnapshot().due).toEqual(["a"]);
+      expect(view.getSnapshot().dueByStudy).toEqual({ s1: 2, s2: 1 });
+
+      view.setFilters({ ...BULLET, studies: ["s2"] });
+      await settle();
+      expect(backend.calls("loadPracticeQueue").at(-1)).toEqual([BULLET]);
     });
 
     it("are fetched again when practice ends, since Drill Attempts change them", async () => {

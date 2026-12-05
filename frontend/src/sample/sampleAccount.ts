@@ -817,6 +817,7 @@ export function createSampleAccount({
       return {
         running: true,
         progress: "Fetching games… 2025-12 (14/36)",
+        month_progress: { month: "2025-12", number: 14, total: 36 },
         sources: { chess_com: never, lichess: never },
         last_synced_at: null,
         runs: 0,
@@ -853,6 +854,7 @@ export function createSampleAccount({
     return {
       running: false,
       progress: null,
+      month_progress: null,
       sources: { chess_com: chessCom, lichess },
       last_synced_at: lastSync.last_success_at,
       runs,

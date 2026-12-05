@@ -104,7 +104,7 @@ describe("the status strip", () => {
     let drill = play(startDrill(GAP), "e4");
     drill = play(playOpponent(drill), "Nf3");
     drill = play(playOpponent(drill), "Bc4");
-    expect(strip(drill)).toEqual({
+    expect(strip(drill, { saveState: "saved" })).toEqual({
       tone: "pass",
       title: "✓ Pass · Bc4 is Book",
       detail: "Pass recorded · not Due again before tomorrow",
@@ -116,7 +116,7 @@ describe("the status strip", () => {
     let drill = play(startDrill(GAP), "e4");
     drill = play(playOpponent(drill), "Nf3");
     drill = play(playOpponent(drill), "Nc3");
-    expect(strip(drill)).toEqual({
+    expect(strip(drill, { saveState: "saved" })).toEqual({
       tone: "fail",
       title: "✗ Not a Book move",
       detail:
@@ -129,7 +129,7 @@ describe("the status strip", () => {
     let drill = play(play(startDrill(GAP), "e3"), "e4");
     drill = play(playOpponent(drill), "Nf3");
     drill = play(playOpponent(drill), "Bb5");
-    expect(strip(drill)).toEqual({
+    expect(strip(drill, { saveState: "saved" })).toEqual({
       tone: "fail",
       title: "✗ Attempt failed at move 1",
       detail: "Bb5 is Book at the gap · Fail recorded · Due again now",
@@ -142,9 +142,22 @@ describe("the status strip", () => {
     drill = play(drill, "e4");
     drill = play(playOpponent(drill), "Nf3");
     drill = play(playOpponent(drill), "Nc3");
-    expect(strip(drill, CLOSED).detail).toBe(
+    expect(strip(drill, { gap: CLOSED, saveState: "saved" }).detail).toBe(
       "You played Nc3 · Book: Bb5 / Bc4 · Fail recorded · the gap stays Closed",
     );
+  });
+
+  it("says nothing is recorded until the attempt is saved", () => {
+    let drill = play(startDrill(GAP), "e4");
+    drill = play(playOpponent(drill), "Nf3");
+    const failed = play(playOpponent(drill), "Nc3");
+    const passed = play(playOpponent(drill), "Bc4");
+    for (const saveState of ["saving", "failed"] as const) {
+      expect(strip(failed, { saveState }).detail).toBe(
+        "You played Nc3 · Book: Bb5 / Bc4",
+      );
+      expect(strip(passed, { saveState }).detail).toBeUndefined();
+    }
   });
 });
 

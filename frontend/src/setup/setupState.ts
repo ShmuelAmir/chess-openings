@@ -1,4 +1,8 @@
-import type { OwnedStudy, SyncState } from "../backend/backend";
+import type {
+  OwnedStudy,
+  SyncMonthProgress,
+  SyncState,
+} from "../backend/backend";
 
 const inRepertoire = (owned: readonly OwnedStudy[]) =>
   owned.filter((study) => !study.excluded).length;
@@ -10,17 +14,23 @@ export function studiesFound(owned: readonly OwnedStudy[]): string {
   return `${count} ${count === 1 ? "Study" : "Studies"}`;
 }
 
+/** The Lichess Studies the user owns, as far as they have loaded. */
+export type OwnedStudies =
+  | { status: "loading" }
+  | { status: "failed" }
+  | { status: "loaded"; studies: readonly OwnedStudy[] };
+
 /**
  * Why the Repertoire is empty, which picks the empty card's action: the
  * user owns no Study, or marked every one "not repertoire". Unknown while the
  * Studies load, if they fail to, or if some do count (a Sync will bring them).
  */
 export function emptyRepertoireCause(
-  owned: readonly OwnedStudy[] | null,
+  owned: OwnedStudies,
 ): "none-owned" | "all-not-repertoire" | "unknown" {
-  if (owned === null) return "unknown";
-  if (owned.length === 0) return "none-owned";
-  return inRepertoire(owned) === 0 ? "all-not-repertoire" : "unknown";
+  if (owned.status !== "loaded") return "unknown";
+  if (owned.studies.length === 0) return "none-owned";
+  return inRepertoire(owned.studies) === 0 ? "all-not-repertoire" : "unknown";
 }
 
 /**
@@ -45,33 +55,20 @@ export type SyncProgressReading = {
   /** The games cached so far. */
   games: number;
 } & (
-  | {
+  | ({
       /** Fetching Chess.com games, one month at a time. */
       kind: "months";
-      /** "YYYY-MM". */
-      month: string;
-      /** The month's place among the months this Sync fetches, from 1. */
-      number: number;
-      total: number;
+    } & SyncMonthProgress)
+  | {
+      /** Any other step, in the server's words. */
+      kind: "step";
+      text: string;
     }
-  /** Any other step, in the server's words. */
-  | { kind: "step"; text: string }
 );
-
-// The server's "Fetching games… 2025-12 (14/36)"
-const MONTH_PROGRESS = /(\d{4}-\d{2}) \((\d+)\/(\d+)\)/;
 
 export function readSyncProgress(status: SyncState): SyncProgressReading {
   const games = status.cached_games;
-  const text = status.progress ?? "Starting the Sync…";
-  const match = MONTH_PROGRESS.exec(text);
-  if (!match) return { kind: "step", text, games };
-  const [, month = "", number, total] = match;
-  return {
-    kind: "months",
-    month,
-    number: Number(number),
-    total: Number(total),
-    games,
-  };
+  if (status.month_progress)
+    return { kind: "months", ...status.month_progress, games };
+  return { kind: "step", text: status.progress ?? "Starting the Sync…", games };
 }

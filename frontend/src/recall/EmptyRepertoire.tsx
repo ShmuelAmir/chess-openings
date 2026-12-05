@@ -19,6 +19,7 @@ export function EmptyRepertoire() {
   const { lichessBackend } = useLinked();
   const owned = useOwnedStudies(lichessBackend);
   const cause = emptyRepertoireCause(owned);
+  const ownedCount = owned.status === "loaded" ? owned.studies.length : 0;
 
   const create = (
     <a
@@ -69,9 +70,9 @@ export function EmptyRepertoire() {
         </>
       ) : cause === "all-not-repertoire" ? (
         <>
-          {owned?.length === 1
+          {ownedCount === 1
             ? "Your one Lichess Study is"
-            : `All ${owned?.length} of your Lichess Studies are`}{" "}
+            : `All ${ownedCount} of your Lichess Studies are`}{" "}
           marked “not repertoire”, so none of them count.
         </>
       ) : (

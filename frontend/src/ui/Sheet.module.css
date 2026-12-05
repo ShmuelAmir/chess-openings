@@ -25,31 +25,13 @@
 }
 
 .body {
+  composes: rise from "./motion.module.css";
   max-height: 85%;
   overflow: auto;
   padding: var(--space-16) var(--space-16) var(--space-24);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--color-surface);
   box-shadow: var(--shadow-sheet);
-  animation: rise var(--motion-base);
-}
-
-@keyframes rise {
-  from {
-    transform: translateY(100%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .body {
-    animation-name: fade;
-  }
-
-  @keyframes fade {
-    from {
-      opacity: 0;
-    }
-  }
 }
 
 .head {

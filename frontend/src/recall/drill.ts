@@ -166,6 +166,8 @@ export function readTypedMove(
 
   if (squares) {
     const [, from, to, promotion] = squares;
+    // SQUARES only matches a1–h8 and q/r/b/n, so these are a Square and a
+    // PieceSymbol
     const move = movesFrom(drill, from as Square).find((m) => m.to === to);
     if (!move) return "illegal";
     return promotion ? { ...move, promotion: promotion as PieceSymbol } : move;

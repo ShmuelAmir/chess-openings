@@ -60,6 +60,8 @@ export function MissDepthChart({
             {...tooltipStyle}
             separator=": "
             labelFormatter={(_label, payload) => {
+              // Recharts types a bar's payload loosely; it is the row of
+              // `data` the bar was drawn from, so a MissDepthBar
               const move = (payload[0]?.payload as MissDepthBar | undefined)
                 ?.move;
               return move === "10+"

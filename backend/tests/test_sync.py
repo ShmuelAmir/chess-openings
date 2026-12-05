@@ -410,7 +410,8 @@ class Watched(FakeChessCom):
         self.progress = []
 
     async def get_all_games_for_month(self, username, year, month):
-        self.progress.append(self.sync.status("magnus")["progress"])
+        status = self.sync.status("magnus")
+        self.progress.append((status["progress"], status["month_progress"]))
         return await super().get_all_games_for_month(username, year, month)
 
 
@@ -426,10 +427,17 @@ def test_progress_names_the_month_being_fetched_of_how_many(tmp_path):
     asyncio.run(started())
 
     assert account.progress == [
-        "Fetching games… 2023-04 (1/2)",
-        "Fetching games… 2023-05 (2/2)",
+        (
+            "Fetching games… 2023-04 (1/2)",
+            {"month": "2023-04", "number": 1, "total": 2},
+        ),
+        (
+            "Fetching games… 2023-05 (2/2)",
+            {"month": "2023-05", "number": 2, "total": 2},
+        ),
     ]
     assert sync.status("magnus")["progress"] is None
+    assert sync.status("magnus")["month_progress"] is None
     assert sync.status("magnus")["running"] is False
 
 

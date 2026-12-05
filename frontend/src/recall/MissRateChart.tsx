@@ -74,10 +74,13 @@ export function MissRateChart({
             {...tooltipStyle}
             separator=": "
             cursor={{ stroke: chartTheme.grid }}
+            // Recharts types a point's payload loosely; it is the row of
+            // `data` the point was drawn from, so a MissRatePoint
             labelFormatter={(_label, payload) =>
               (payload[0]?.payload as MissRatePoint | undefined)?.name ?? ""
             }
             formatter={(value, _name, item) => {
+              // The row of `data` again, as above
               const { games } = item.payload as MissRatePoint;
               return [
                 `${String(value)}% of ${games} ${games === 1 ? "game" : "games"}`,

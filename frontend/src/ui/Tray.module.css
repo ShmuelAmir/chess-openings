@@ -8,6 +8,7 @@
 }
 
 .tray {
+  composes: rise from "./motion.module.css";
   position: fixed;
   inset: auto 0 0;
   z-index: var(--z-sticky);
@@ -20,7 +21,6 @@
   box-shadow: var(--shadow-dock);
   background: var(--color-surface);
   color: var(--color-ink);
-  animation: rise var(--motion-base);
 }
 
 .pass {
@@ -29,22 +29,4 @@
 
 .fail {
   background: var(--color-fail-tint);
-}
-
-@keyframes rise {
-  from {
-    transform: translateY(100%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tray {
-    animation: fade var(--motion-fast);
-  }
-
-  @keyframes fade {
-    from {
-      opacity: 0;
-    }
-  }
 }

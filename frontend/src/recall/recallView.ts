@@ -57,6 +57,8 @@ export type ShownSession =
 
 export type ShownPractice = SingleDrill | ShownSession;
 
+type DueGap = { positionKey: string; studies: string[] };
+
 /** How the last Sync changed a gap, against the view it replaced. */
 export type GapTag = "new" | "reopened" | "closed";
 
@@ -77,8 +79,14 @@ type RecallViewState = {
   dismissedResult: SyncResult | null;
   /** By position key: the gaps the last Sync that changed something added, reopened or closed. */
   tags: Record<string, GapTag>;
-  /** The Due gaps' position keys under the filters, in queue order; null while unknown. */
-  due: string[] | null;
+  /**
+   * The practice queue under every Game Filter but the Study filter, in queue
+   * order, so each Study's Due count is known whichever Study is picked; null
+   * while unknown.
+   */
+  dueQueue: DueGap[] | null;
+  /** The filters `dueQueue` was loaded under, its Study filter cleared. */
+  dueFilters: GameFilters | null;
   /** The filters the view on screen was loaded under. */
   viewFilters: GameFilters | null;
   /** What a Sync that finished during practice changed, for the results page. */
@@ -95,10 +103,27 @@ export type RecallViewSnapshot = {
   sinceSync: SyncResult | null;
   /** Only while `sinceSync` is shown. */
   tags: Record<string, GapTag>;
-} & Omit<
-  RecallViewState,
-  "selectedKey" | "practice" | "dismissedResult" | "viewFilters" | "tags"
->;
+} & DueCounts &
+  Omit<
+    RecallViewState,
+    | "selectedKey"
+    | "practice"
+    | "dismissedResult"
+    | "viewFilters"
+    | "tags"
+    | "dueQueue"
+    | "dueFilters"
+  >;
+
+/** What is Due; each null while unknown. */
+export type DueCounts = {
+  /** The Due gaps' position keys under the filters, in queue order. */
+  due: string[] | null;
+  /** By Study id, under every Game Filter but the Study filter; a Study with none is absent. */
+  dueByStudy: Record<string, number> | null;
+  /** Across every Study, a gap in two Studies counted once. */
+  dueTotal: number | null;
+};
 
 export type RecallViewStore = {
   getSnapshot: () => RecallViewSnapshot;
@@ -169,7 +194,8 @@ export function createRecallView({
     syncResult: syncClient.getSnapshot().result,
     dismissedResult: null,
     tags: {},
-    due: null,
+    dueQueue: null,
+    dueFilters: null,
     viewFilters: null,
     syncedDuringPractice: null,
   };
@@ -198,14 +224,22 @@ export function createRecallView({
 
   async function loadDue() {
     const request = ++latestDueLoad;
-    const filters = state.filters;
-    setState({ due: null });
+    const filters = allStudies(state.filters);
+    setState({ dueQueue: null, dueFilters: filters });
     try {
       const queue = await backend.loadPracticeQueue(filters);
       if (request === latestDueLoad && !disposed)
-        setState({ due: queue.map((gap) => gap.position_key) });
+        setState({
+          dueQueue: queue.map((gap) => ({
+            positionKey: gap.position_key,
+            studies: gap.studies.map((study) => study.id),
+          })),
+        });
     } catch {
-      // Unknown: the Practise slot does without the count
+      // Unknown: the Practise slot and the badges do without the counts. The
+      // next filter change, a Study pick included, tries again
+      if (request === latestDueLoad && !disposed)
+        setState({ dueFilters: null });
     }
   }
 
@@ -216,6 +250,17 @@ export function createRecallView({
     tagOwed = false;
     setState({ loading: true, error: null });
     void loadDue();
+    await loadView(request, filters, tag);
+  }
+
+  // Picking another Study keeps the Due gaps: they are across every Study
+  async function loadStudyPick() {
+    const request = ++latestLoad;
+    setState({ loading: true, error: null });
+    await loadView(request, state.filters, false);
+  }
+
+  async function loadView(request: number, filters: GameFilters, tag: boolean) {
     try {
       const view = await backend.loadRecallView(filters);
       if (request !== latestLoad) return;
@@ -246,9 +291,11 @@ export function createRecallView({
   function changeFilters(filters: GameFilters) {
     if (disposed) return;
     saveFilters(filters);
+    const studyPick =
+      !tagOwed && sameFilters(state.dueFilters, allStudies(filters));
     // The load publishes the new filters with its own snapshot
     state = { ...state, filters };
-    void load();
+    void (studyPick ? loadStudyPick() : load());
   }
 
   // Only called during practice: the drill on the board moves on
@@ -406,7 +453,7 @@ export function createRecallView({
       startPractice({
         kind: "drill",
         gap: selected,
-        offSchedule: !isDue(selected, state.due),
+        offSchedule: !isDue(selected, snapshot.due),
         attempt: null,
         finished: false,
       });
@@ -505,6 +552,42 @@ function shownSession(session: PracticeSessionState): ShownSession {
     : { ...session, gap: undefined };
 }
 
+function allStudies(filters: GameFilters): GameFilters {
+  return { ...filters, studies: [] };
+}
+
+// Recomputed only when the queue or the Study filter changes, so `due` keeps
+// its identity across other changes
+let lastDue: {
+  queue: DueGap[] | null;
+  studies: string[];
+  counts: DueCounts;
+} | null = null;
+
+function dueCounts(queue: DueGap[] | null, studies: string[]): DueCounts {
+  if (lastDue?.queue === queue && lastDue.studies === studies)
+    return lastDue.counts;
+  let counts: DueCounts = { due: null, dueByStudy: null, dueTotal: null };
+  if (queue) {
+    const dueByStudy: Record<string, number> = {};
+    for (const gap of queue)
+      for (const id of gap.studies) dueByStudy[id] = (dueByStudy[id] ?? 0) + 1;
+    const picked = new Set(studies);
+    counts = {
+      due: queue
+        .filter(
+          (gap) =>
+            picked.size === 0 || gap.studies.some((id) => picked.has(id)),
+        )
+        .map((gap) => gap.positionKey),
+      dueByStudy,
+      dueTotal: queue.length,
+    };
+  }
+  lastDue = { queue, studies, counts };
+  return counts;
+}
+
 function sameFilters(a: GameFilters | null, b: GameFilters): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -533,6 +616,8 @@ function derive({
   dismissedResult,
   viewFilters: _viewFilters,
   tags,
+  dueQueue,
+  dueFilters: _dueFilters,
   ...state
 }: RecallViewState): RecallViewSnapshot {
   const sinceSync =
@@ -545,6 +630,7 @@ function derive({
   );
   return {
     ...state,
+    ...dueCounts(dueQueue, state.filters.studies),
     practice: practice?.kind === "session" ? shownSession(practice) : practice,
     shownGaps,
     closedCount: gaps.filter((gap) => gap.status === "closed").length,

@@ -44,10 +44,21 @@ export type SyncResult = {
   reopened_gaps: number;
 };
 
+export type SyncMonthProgress = {
+  /** "YYYY-MM". */
+  month: string;
+  /** The month's place among the months this Sync fetches, from 1. */
+  number: number;
+  /** How many months this Sync fetches. */
+  total: number;
+};
+
 export type SyncState = {
   running: boolean;
-  /** "Fetching games… 2023-04 (14/36)", "Syncing studies…", or "Waiting for another Sync…"; null when not running. */
+  /** "Fetching games… 2023-04 (14/36)", "Syncing studies…", or "Waiting for another Sync…"; null when not running. For display only: read the month from `month_progress`. */
   progress: string | null;
+  /** The Chess.com month being fetched; null at any other step and when not running. */
+  month_progress: SyncMonthProgress | null;
   sources: { chess_com: SyncSourceStatus; lichess: SyncSourceStatus };
   /** The older source's last success; null if either never synced. */
   last_synced_at: UnixTime | null;

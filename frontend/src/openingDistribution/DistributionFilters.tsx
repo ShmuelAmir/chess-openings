@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import type { ColorFilter, TimeClass } from "../backend/backend";
 import { Button } from "../ui/Button";
@@ -40,10 +40,12 @@ export function DistributionFilters({
   phone,
 }: DistributionFiltersProps) {
   const [open, setOpen] = useState(false);
+  const [row, setRow] = useState<HTMLDivElement | null>(null);
+  useHiddenWrappedRules(row);
 
   if (!phone) {
     return (
-      <div className={styles.row}>
+      <div ref={setRow} className={styles.row}>
         <FilterControls filters={filters} onChange={onChange} stacked={false} />
       </div>
     );
@@ -205,7 +207,38 @@ function Group({
   return (
     <>
       {pills}
-      {!last && <span className={styles.rule} aria-hidden="true" />}
+      {!last && <span className={styles.rule} data-rule aria-hidden="true" />}
     </>
   );
+}
+
+/**
+ * Hides each rule between groups that a narrow row (mid-width) leaves at a
+ * line's end or start: a rule only shows between two groups on one line.
+ * Hidden, not removed, so hiding one never moves where the row wraps.
+ */
+function useHiddenWrappedRules(row: HTMLElement | null) {
+  useLayoutEffect(() => {
+    if (!row) return;
+    const check = () => {
+      for (const rule of row.querySelectorAll<HTMLElement>("[data-rule]")) {
+        const before = rule.previousElementSibling;
+        const after = rule.nextElementSibling;
+        // On one line the next group sits right of the last; a wrapped one
+        // starts back at the left edge
+        const oneLine =
+          before !== null &&
+          after !== null &&
+          after.getBoundingClientRect().left >=
+            before.getBoundingClientRect().right;
+        rule.style.visibility = oneLine ? "" : "hidden";
+      }
+    };
+    check();
+    // The groups too: the custom months widen one without resizing the row
+    const observer = new ResizeObserver(check);
+    observer.observe(row);
+    for (const child of row.children) observer.observe(child);
+    return () => observer.disconnect();
+  }, [row]);
 }

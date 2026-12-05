@@ -234,6 +234,9 @@ class Sync:
 
         self.lichess = SourceStatus()
         self.progress: Optional[str] = None
+        # The Chess.com month being fetched, while one is: {"month": "YYYY-MM",
+        # "number": its place among this Sync's months from 1, "total"}
+        self.month_progress: Optional[dict] = None
         self._running_account: Optional[str] = None
         self._next_account: Optional[str] = None
         self._accounts: dict[str, _AccountSyncs] = {}  # by lowercased account
@@ -263,7 +266,7 @@ class Sync:
                     await self.run(self._running_account)
                 except Exception as e:
                     logger.exception(f"Sync of {self._running_account} failed: {e}")
-                    self.progress = None
+                    self._set_progress(None)
                 self._running_account, self._next_account = self._next_account, None
         finally:
             self._running_account = self._next_account = None
@@ -279,9 +282,7 @@ class Sync:
         try:
             games = await self.games.sync(
                 chess_com_username,
-                lambda year, month, number, total: self._set_progress(
-                    f"Fetching games… {year}-{month:02d} ({number}/{total})"
-                ),
+                self._set_month_progress,
             )
             new_games = games.new_games
             games_changed = new_games > 0
@@ -325,7 +326,7 @@ class Sync:
         self._accounts[account] = _AccountSyncs(
             chess_com, result, (previous.runs if previous else 0) + 1
         )
-        self.progress = None
+        self._set_progress(None)
         return result
 
     async def _gap_statuses_after(
@@ -338,8 +339,14 @@ class Sync:
             logger.warning(f"Analysis for the Sync's changes failed: {e}")
             return None
 
-    def _set_progress(self, message: str):
+    def _set_progress(self, message: Optional[str]):
         self.progress = message
+        self.month_progress = None
+
+    def _set_month_progress(self, year: int, month: int, number: int, total: int):
+        name = f"{year}-{month:02d}"
+        self.progress = f"Fetching games… {name} ({number}/{total})"
+        self.month_progress = {"month": name, "number": number, "total": total}
 
     def status(self, chess_com_username: str) -> dict:
         account = chess_com_username.lower()
@@ -349,15 +356,15 @@ class Sync:
             and self._running_account
             and self._running_account.lower() == account
         ):
-            running, progress = True, self.progress
+            running, progress, month_progress = True, self.progress, self.month_progress
         elif (
             self.running
             and self._next_account
             and self._next_account.lower() == account
         ):
-            running, progress = True, "Waiting for another Sync…"
+            running, progress, month_progress = True, "Waiting for another Sync…", None
         else:
-            running, progress = False, None
+            running, progress, month_progress = False, None, None
 
         chess_com = {
             **(last.chess_com if last else SourceStatus()).as_dict(),
@@ -371,6 +378,7 @@ class Sync:
         return {
             "running": running,
             "progress": progress,
+            "month_progress": month_progress,
             "sources": {
                 "chess_com": chess_com,
                 "lichess": lichess,

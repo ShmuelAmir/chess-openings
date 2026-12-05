@@ -18,6 +18,7 @@ function snapshot(
     status: {
       running: false,
       progress: null,
+      month_progress: null,
       sources: { chess_com: OK, lichess: OK, ...sources },
       last_synced_at: 1,
       runs: 1,

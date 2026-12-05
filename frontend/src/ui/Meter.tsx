@@ -39,6 +39,8 @@ export function Meter({ segments, label, className }: MeterProps) {
           <span
             key={i}
             className={styles.segment}
+            // CSSProperties has no custom properties; these two are read by
+            // Meter.module.css
             style={
               {
                 "--meter-share": `${(s.value / total) * 100}%`,

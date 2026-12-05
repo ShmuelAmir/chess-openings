@@ -3,14 +3,7 @@ import { useNavigate, useLocation } from "@tanstack/react-router";
 import type { Study } from "../backend/backend";
 import { DueBadge } from "./DueBadge";
 import { useRecallView, useRecallViewSnapshot } from "./RecallViewContext";
-import {
-  isPicked,
-  pickStudy,
-  studyBadge,
-  studyGroups,
-  studyLabel,
-  totalBadge,
-} from "./studyPicks";
+import { isPicked, pickStudy, studyGroups, studyLabel } from "./studyPicks";
 import styles from "./StudiesNav.module.css";
 
 export type StudiesNavProps = {
@@ -79,7 +72,7 @@ export function StudiesNav({ onPicked, touch = false }: StudiesNavProps) {
       className={[styles.list, touch && styles.touch].filter(Boolean).join(" ")}
       aria-label="Studies"
     >
-      <li>{row(null, "All Studies", totalBadge(studies))}</li>
+      <li>{row(null, "All Studies", snapshot?.dueTotal ?? 0)}</li>
       {studyGroups(studies).map((group) => (
         <li key={group.color} className={styles.group}>
           <span className={styles.groupLabel} id={`${id}-${group.color}`}>
@@ -88,7 +81,11 @@ export function StudiesNav({ onPicked, touch = false }: StudiesNavProps) {
           <ul className={styles.list} aria-labelledby={`${id}-${group.color}`}>
             {group.studies.map((study: Study) => (
               <li key={study.id}>
-                {row(study.id, studyLabel(study), studyBadge(study))}
+                {row(
+                  study.id,
+                  studyLabel(study),
+                  snapshot?.dueByStudy?.[study.id] ?? 0,
+                )}
               </li>
             ))}
           </ul>

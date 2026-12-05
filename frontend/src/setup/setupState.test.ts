@@ -6,6 +6,7 @@ import {
   firstSyncEnded,
   readSyncProgress,
   studiesFound,
+  type OwnedStudies,
 } from "./setupState";
 
 const study = (id: string, excluded = false): OwnedStudy => ({
@@ -25,6 +26,7 @@ function syncState(changes: Partial<SyncState> = {}): SyncState {
   return {
     running: false,
     progress: null,
+    month_progress: null,
     sources: { chess_com: NEVER, lichess: NEVER },
     last_synced_at: null,
     runs: 0,
@@ -42,6 +44,7 @@ describe("firstSyncEnded", () => {
         syncState({
           running: true,
           progress: "Fetching games… 2025-12 (14/36)",
+          month_progress: { month: "2025-12", number: 14, total: 36 },
           cached_games: 412,
         }),
       ),
@@ -95,6 +98,7 @@ describe("readSyncProgress", () => {
         syncState({
           running: true,
           progress: "Fetching games… 2025-12 (14/36)",
+          month_progress: { month: "2025-12", number: 14, total: 36 },
           cached_games: 412,
         }),
       ),
@@ -105,6 +109,18 @@ describe("readSyncProgress", () => {
       total: 36,
       games: 412,
     });
+  });
+
+  it("reads the month from the server's fields, never from its words", () => {
+    expect(
+      readSyncProgress(
+        syncState({
+          running: true,
+          progress: "Fetching games… 2025-12 (14/36)",
+          month_progress: null,
+        }),
+      ).kind,
+    ).toBe("step");
   });
 
   it("passes on any other step in words, with the games so far", () => {
@@ -143,17 +159,26 @@ describe("studiesFound", () => {
 });
 
 describe("emptyRepertoireCause", () => {
+  const loaded = (studies: OwnedStudy[]): OwnedStudies => ({
+    status: "loaded",
+    studies,
+  });
+
   it("is none-owned when the user owns no Study", () => {
-    expect(emptyRepertoireCause([])).toBe("none-owned");
+    expect(emptyRepertoireCause(loaded([]))).toBe("none-owned");
   });
 
   it("is all-not-repertoire when every Study owned is marked not repertoire", () => {
-    expect(emptyRepertoireCause([study("a", true), study("b", true)])).toBe(
-      "all-not-repertoire",
-    );
+    expect(
+      emptyRepertoireCause(loaded([study("a", true), study("b", true)])),
+    ).toBe("all-not-repertoire");
   });
 
-  it("is unknown while the Studies are loading or failed to load", () => {
-    expect(emptyRepertoireCause(null)).toBe("unknown");
+  it("is unknown while the Studies are loading", () => {
+    expect(emptyRepertoireCause({ status: "loading" })).toBe("unknown");
+  });
+
+  it("is unknown when the Studies failed to load", () => {
+    expect(emptyRepertoireCause({ status: "failed" })).toBe("unknown");
   });
 });

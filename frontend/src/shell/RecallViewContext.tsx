@@ -2,14 +2,21 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import type { RecallViewSnapshot, RecallViewStore } from "../recall/recallView";
 
 /**
- * The one recall view, made by the shell: the Studies list in the navigation
+ * The shell's hold on the one recall view: the Studies list in the navigation
  * reads its Studies and sets its Study filter, and the Recall page shows it.
- * Null until it is made.
+ * `store` is null until the shell has made it (`useDisposable`), which is a
+ * different thing from no provider at all.
  */
-export const RecallViewContext = createContext<RecallViewStore | null>(null);
+export type RecallViewHold = { store: RecallViewStore | null };
 
+export const RecallViewContext = createContext<RecallViewHold | null>(null);
+
+/** The recall view; null until the shell has made it. Throws outside the shell. */
 export function useRecallView(): RecallViewStore | null {
-  return useContext(RecallViewContext);
+  const hold = useContext(RecallViewContext);
+  if (!hold)
+    throw new Error("useRecallView must be used within a RecallViewContext");
+  return hold.store;
 }
 
 const NO_SNAPSHOT = () => null;

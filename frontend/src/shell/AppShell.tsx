@@ -1,6 +1,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -44,9 +45,14 @@ export function AppShell() {
   // The main pane's bottom padding makes room for the dock and the tabs
   useHeightProperty(bottom, shell, "--shell-bottom");
   const practising = usePractising(recallView, shell);
+  const recallHold = useMemo(() => ({ store: recallView }), [recallView]);
+  const dockHold = useMemo(
+    () => ({ slot: phone ? dockSlot : null }),
+    [phone, dockSlot],
+  );
 
   return (
-    <RecallViewContext.Provider value={recallView}>
+    <RecallViewContext.Provider value={recallHold}>
       {practising && recallView && <SessionScreen recallView={recallView} />}
       <div
         ref={setShell}
@@ -57,7 +63,7 @@ export function AppShell() {
           <div
             className={`${styles.pane} ${WIDE_PAGES.has(pathname) ? styles.wide : ""}`}
           >
-            <PhoneDockSlotContext.Provider value={phone ? dockSlot : null}>
+            <PhoneDockSlotContext.Provider value={dockHold}>
               <Outlet />
             </PhoneDockSlotContext.Provider>
           </div>

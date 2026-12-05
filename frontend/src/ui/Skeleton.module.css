@@ -1,7 +1,7 @@
 .skeleton {
   display: block;
   background: var(--color-skeleton);
-  animation: pulse 1.4s ease-in-out infinite;
+  animation: pulse var(--motion-pulse);
 }
 
 /* A gap row's height: the padding, a title line and a moves line */

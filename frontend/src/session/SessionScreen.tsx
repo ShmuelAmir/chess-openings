@@ -264,8 +264,8 @@ function Drill({
   const { drill, fen, squareStyles, arrows, play, typeMove, yourTurn } =
     useDrill(gap, recallView.finishDrill);
   const reducedMotion = useMediaQuery(REDUCED_MOTION);
-  const strip = stripFor(drill, gap);
   const { saveState } = practice;
+  const strip = stripFor(drill, { gap, saveState });
   const name = gapName(gap);
   const heading = useRef<HTMLHeadingElement>(null);
   const next = useRef<HTMLButtonElement>(null);

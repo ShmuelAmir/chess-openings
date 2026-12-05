@@ -1,6 +1,7 @@
 import type { DrillAttempt, RecallGap } from "../backend/backend";
 import { formatLine } from "../components/recall/format";
 import { drillPassed, type DrillState } from "../recall/drill";
+import type { SaveState } from "../recall/recallView";
 
 /** What the status strip (on phone the prompt row and the tray) says. */
 export type Strip = {
@@ -39,8 +40,15 @@ function colorName(drill: DrillState): string {
   return first % 2 === 0 ? "White" : "Black";
 }
 
-/** The status strip at this moment of the Drill Attempt. */
-export function strip(drill: DrillState, gap?: RecallGap): Strip {
+/**
+ * The status strip at this moment of the Drill Attempt. "Pass recorded" or
+ * "Fail recorded" (and when the gap is Due again) only once `saveState` is
+ * "saved"; until then the strip shows "Saving…" or the save's failure below.
+ */
+export function strip(
+  drill: DrillState,
+  { gap, saveState = null }: { gap?: RecallGap; saveState?: SaveState } = {},
+): Strip {
   const closed = gap?.status === "closed";
   const book = (moves: readonly string[]) => moves.join(" / ");
 
@@ -50,12 +58,18 @@ export function strip(drill: DrillState, gap?: RecallGap): Strip {
       : drillPassed(drill)
         ? NOT_DUE_YET
         : DUE_NOW;
+    const saved = saveState === "saved";
+    const recorded = (verdict: string) => `${verdict} recorded · ${after}`;
+    const withFail = (detail: string) =>
+      saved ? `${detail} · ${recorded("Fail")}` : detail;
     const gapTurn = drill.turnsByPly[drill.gapPly];
     if (drill.wrongMove && gapTurn) {
       return {
         tone: "fail",
         title: "✗ Not a Book move",
-        detail: `You played ${drill.wrongMove} · Book: ${book(gapTurn.book_moves)} · Fail recorded · ${after}`,
+        detail: withFail(
+          `You played ${drill.wrongMove} · Book: ${book(gapTurn.book_moves)}`,
+        ),
         announce: `Fail. You played ${drill.wrongMove}; Book ${gapTurn.book_moves.length === 1 ? "move is" : "moves are"} ${gapTurn.book_moves.join(" or ")}.`,
       };
     }
@@ -69,14 +83,14 @@ export function strip(drill: DrillState, gap?: RecallGap): Strip {
       return {
         tone: "fail",
         title: `✗ Attempt failed at move ${at}`,
-        detail: `${drill.finalMove} is Book at the gap · Fail recorded · ${after}`,
+        detail: withFail(`${drill.finalMove} is Book at the gap`),
         announce: `Fail at move ${at}. ${drill.finalMove} is Book at the gap.`,
       };
     }
     return {
       tone: "pass",
       title: `✓ Pass · ${drill.finalMove} is Book`,
-      detail: `Pass recorded · ${after}`,
+      ...(saved && { detail: recorded("Pass") }),
       announce: "Pass",
     };
   }
