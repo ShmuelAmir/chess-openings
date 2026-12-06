@@ -1,0 +1,15 @@
+.track {
+  display: flex;
+  width: 100%;
+  height: var(--size-meter);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+}
+
+.segment {
+  flex: none;
+  width: var(--meter-share);
+  height: 100%;
+  background: var(--meter-color);
+}

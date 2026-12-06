@@ -25,6 +25,7 @@ A component goes here only when two or more features use it. They are split by b
 | Popover | anchored, Esc closes, returns focus | Studies flyout, account menu |
 | Tooltip | on hover and focus | Rail labels, last Sync time |
 | Table | header, rows, row hover, horizontal scroll on phone | "Every opening" |
+| ChartData | a chart's numbers as a table for assistive tech only | Miss Rate, Miss Depth, Top 5 over time |
 | Board | wraps react-chessboard: reads `boardTheme`, draws outlined arrows, highlights, the isolate state | Every board |
 | Icon | wraps `lucide-react`: 1.5px stroke, 16 · 20 · 24, `currentColor`, `aria-hidden` unless it's the only label | About 15 icons |
 

@@ -83,7 +83,7 @@ _Avoid_: exercise, puzzle, quiz
 Whether a Recall Gap should be drilled now. A gap with no Drill Attempts is Due. Successive passes hold it back for 1 day, then 3, then 7, and it stays at 7. A fail makes it Due at once and restarts that count, and so does a real-game occurrence newer than the last Drill Attempt (in any game, whatever the Game Filters).
 
 **Practice session**:
-Drills the Due Open gaps that the Game Filters show, one after another in ranking order, until nothing is Due or the user stops. Closed gaps are left out, though the user can still drill one on demand.
+One pass through the queue: the Due Open gaps that the Game Filters show when it starts, drilled one after another in ranking order, one Drill Attempt each. A gap failed in the session stays Due but is not drilled again in it. It ends on the results page after the last gap, or when the user stops after at least one attempt (stopping before any skips the results page). Closed gaps are left out, though the user can still drill one on demand.
 
 **Recall view**:
 The user's ranked Recall Gaps, totals and Miss Rate under the Game Filters, together with the list of Studies for the Study filter, each with its name, color and number of Recall Gaps. The Studies list is part of the Recall view, not a separate screen.

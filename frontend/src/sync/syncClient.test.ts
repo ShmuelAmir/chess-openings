@@ -26,6 +26,7 @@ function syncState(overrides: Partial<SyncState> = {}): SyncState {
     running: false,
     runs: 0,
     progress: null,
+    month_progress: null,
     last_synced_at: NOW_SECONDS - MINUTE,
     cached_games: 120,
     sources: { chess_com: SOURCE_OK, lichess: SOURCE_OK },

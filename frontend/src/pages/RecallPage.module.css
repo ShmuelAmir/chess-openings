@@ -1,0 +1,10 @@
+.page {
+  color: var(--color-ink);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  text-align: left;
+}
+
+.banner {
+  margin-bottom: var(--gap-section);
+}

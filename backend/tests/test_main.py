@@ -14,7 +14,7 @@ from game_cache import GameCache
 from games import Game
 from pipeline import GameSource, RepertoireAnalysisPipeline, RepertoireSource
 from repertoire import RepertoireBuilder
-from sync import ChessComSync, RepertoireSyncLog
+from sync import ChessComSync, GamesSyncResult, RepertoireSyncLog
 
 
 class ItalianSource(RepertoireSource):
@@ -312,6 +312,42 @@ def test_each_linked_account_is_reported_by_the_users_one_sync(monkeypatch, tmp_
     assert (other["runs"], other["result"]) == (0, None)
     assert mine["sources"]["lichess"] == other["sources"]["lichess"]
     assert other["sources"]["lichess"]["status"] == "ok"
+
+
+def test_a_running_sync_is_served_with_the_month_it_is_fetching(monkeypatch, tmp_path):
+    # The setup page's progress bar reads these fields (frontend SyncState)
+    monkeypatch.setattr(users, "_users", {})
+    monkeypatch.setattr(
+        users,
+        "RepertoireSyncLog",
+        lambda user: RepertoireSyncLog(tmp_path / "app.db", user),
+    )
+    sign_in("my-token", ItalianSource(), tmp_path)
+    sync = asyncio.run(users.user_for("my-token")).sync
+    seen = {}
+
+    async def at_month_14_of_36(username, on_month):
+        on_month(2025, 12, 14, 36)
+        seen.update(get_sync("my-token", username))
+        return GamesSyncResult(new_games=0, failed_months=[])
+
+    monkeypatch.setattr(sync.games, "sync", at_month_14_of_36)
+
+    async def started():
+        sync.start("me")
+        while sync.running:
+            await asyncio.sleep(0)
+
+    asyncio.run(started())
+
+    assert seen["running"] is True
+    assert seen["progress"] == "Fetching games… 2025-12 (14/36)"
+    assert seen["month_progress"] == {
+        "month": "2025-12",
+        "number": 14,
+        "total": 36,
+    }
+    assert get_sync("my-token", "me")["month_progress"] is None
 
 
 class LichessAccounts:

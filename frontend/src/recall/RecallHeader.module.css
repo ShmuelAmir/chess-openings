@@ -1,0 +1,118 @@
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--gap-section);
+  margin-bottom: var(--gap-section);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-page-title-size);
+  font-weight: var(--text-page-title-weight);
+  letter-spacing: var(--text-page-title-tracking);
+  line-height: var(--text-page-title-leading);
+}
+
+.title:focus {
+  outline: none;
+}
+
+/* Phone: no page title on screen, but the flyout's focus target stays */
+.hiddenTitle {
+  position: absolute;
+  width: var(--border-hairline);
+  height: var(--border-hairline);
+  margin: calc(-1 * var(--border-hairline));
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.missRate {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-8);
+  margin: 0 calc(-1 * var(--space-8));
+  padding: var(--space-4) var(--space-8);
+  border: none;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-body-size);
+  text-align: left;
+}
+
+.missRate:hover:not(:disabled) {
+  background: var(--color-accent-tint);
+}
+
+.missRate:disabled {
+  cursor: default;
+}
+
+.rate {
+  color: var(--color-accent);
+  font-size: var(--text-title-size);
+  font-weight: var(--weight-heavy);
+}
+
+.better,
+.worse {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+
+.better {
+  color: var(--color-pass-text);
+}
+
+.worse {
+  color: var(--color-warning-text);
+}
+
+.muted {
+  color: var(--color-ink-muted);
+}
+
+/* Partial Sync: the Miss Rate leaves out the months it couldn't fetch */
+.missing {
+  color: var(--color-warning-text);
+}
+
+.tabs {
+  align-self: flex-start;
+}
+
+@media (max-width: 899.98px) {
+  .header {
+    gap: var(--space-12);
+  }
+
+  .missRate,
+  .missRate:hover,
+  .missRate:disabled {
+    min-height: var(--size-touch);
+  }
+}

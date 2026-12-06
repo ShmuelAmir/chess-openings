@@ -1,0 +1,17 @@
+/* Beside the rail, level with its Recall button */
+.flyout {
+  top: calc(var(--space-48) + var(--space-16));
+  left: calc(100% + var(--space-8));
+  width: var(--size-flyout);
+  max-height: calc(100vh - var(--space-48) - var(--space-32));
+  overflow-y: auto;
+}
+
+.heading {
+  margin: 0 var(--space-10) var(--space-6);
+  color: var(--color-ink-muted);
+  font-size: var(--text-eyebrow-size);
+  font-weight: var(--text-eyebrow-weight);
+  letter-spacing: var(--text-eyebrow-tracking);
+  text-transform: uppercase;
+}

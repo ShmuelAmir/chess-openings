@@ -1,0 +1,47 @@
+.board {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-board);
+  box-shadow: var(--shadow-board);
+  aspect-ratio: 1;
+}
+
+.squares {
+  width: 100%;
+}
+
+.arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The thin outline stays thin whatever the board's size */
+.arrow {
+  stroke: var(--color-board-arrow-outline);
+  stroke-width: var(--border-control);
+  stroke-linejoin: round;
+  paint-order: stroke;
+  vector-effect: non-scaling-stroke;
+  transition: opacity var(--motion-fast);
+}
+
+.wrong {
+  fill: var(--color-board-arrow-wrong);
+}
+
+.book {
+  fill: var(--color-board-arrow-book);
+}
+
+.hidden {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
+}

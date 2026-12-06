@@ -89,16 +89,20 @@ export function playUserMove(
     return null;
   }
 
+  const atGap = drill.ply === drill.gapPly;
   if (!turn.book_moves.includes(san)) {
+    // Before the gap the user plays a Book move to go on; at the gap the
+    // attempt ends on the wrong move, with no second try
     return {
       ...drill,
       firstMiss: drill.firstMiss ?? turn.position_key,
       wrongMove: san,
       alsoBook: null,
+      finalMove: atGap ? san : null,
+      done: atGap,
     };
   }
 
-  const atGap = drill.ply === drill.gapPly;
   return {
     ...drill,
     // At the gap the drill ends on the move played; before it, the line goes on
@@ -140,4 +144,39 @@ export function movesFrom(drill: DrillState, square: Square): BoardMove[] {
     }
   }
   return [...byTarget.values()];
+}
+
+const SAN =
+  /^(?:[NBRQK]?[a-h]?[1-8]?x?[a-h][1-8](?:=?[NBRQ])?|O-O(?:-O)?)[+#]?[!?]*$/;
+const SQUARES = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
+
+/**
+ * A move typed in the "Type a move" field: SAN (`Nf3`) or from-to squares
+ * (`g1f3`). "illegal" when it can't be played now, the opponent's turn
+ * included; "unreadable" when it is neither.
+ */
+export function readTypedMove(
+  drill: DrillState,
+  text: string,
+): BoardMove | "illegal" | "unreadable" {
+  const typed = text.trim();
+  const squares = SQUARES.exec(typed.toLowerCase());
+  if (!squares && !SAN.test(typed.replace(/0/g, "O"))) return "unreadable";
+  if (!userTurn(drill)) return "illegal";
+
+  if (squares) {
+    const [, from, to, promotion] = squares;
+    // SQUARES only matches a1–h8 and q/r/b/n, so these are a Square and a
+    // PieceSymbol
+    const move = movesFrom(drill, from as Square).find((m) => m.to === to);
+    if (!move) return "illegal";
+    return promotion ? { ...move, promotion: promotion as PieceSymbol } : move;
+  }
+  const chess = new Chess(drillFen(drill));
+  try {
+    const { from, to, promotion } = chess.move(typed.replace(/0/g, "O"));
+    return promotion ? { from, to, promotion } : { from, to };
+  } catch {
+    return "illegal";
+  }
 }

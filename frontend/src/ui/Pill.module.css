@@ -1,0 +1,85 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  white-space: nowrap;
+}
+
+.sm {
+  padding: var(--space-2) var(--space-8);
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-caption-weight);
+}
+
+.md {
+  padding: var(--space-4) var(--space-10);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.neutral {
+  background: var(--color-surface-inset);
+  color: var(--color-ink-muted);
+}
+
+.accent {
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.due {
+  background: var(--color-due-fill);
+  color: var(--color-due-on);
+}
+
+.pass {
+  background: var(--color-pass-tint);
+  color: var(--color-pass-text);
+}
+
+.fail {
+  background: var(--color-fail-tint);
+  color: var(--color-fail-text);
+}
+
+.book {
+  background: var(--color-book-tint);
+  color: var(--color-book-text);
+}
+
+.wrong {
+  background: var(--color-wrong-tint);
+  color: var(--color-wrong-text);
+}
+
+/* Row tags after a Sync: New is news, Reopened a warning, Closed a pass */
+.new {
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.reopened {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+}
+
+.closed {
+  background: var(--color-pass-tint);
+  color: var(--color-pass-text);
+}
+
+.resultWin {
+  background: var(--color-result-win-tint);
+  color: var(--color-result-win-text);
+}
+
+.resultLoss {
+  background: var(--color-result-loss-tint);
+  color: var(--color-result-loss-text);
+}

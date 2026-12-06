@@ -47,12 +47,14 @@ dev-sample:
 build:
 	cd frontend && npm run build
 
-# A PNG of the sample-mode frontend, the Recall page unless PAGE names another:
-#   make screenshot OUT=/abs/path/recall.png [PAGE=/openings]
+# A PNG of the sample-mode frontend, the Recall page unless PAGE names another,
+# WIDTH pixels wide (default 1440; 390 is phone, 1000 mid-width):
+#   make screenshot OUT=/abs/path/recall.png [PAGE=/openings] [WIDTH=390]
+# PAGE may pick a sample state: PAGE='/?sample=no-gaps' (docs/agents/environment.md)
 screenshot:
-	@test -n "$(OUT)" || { echo "Say where to save it: make screenshot OUT=path/to/shot.png [PAGE=/openings]" >&2; exit 1; }
+	@test -n "$(OUT)" || { echo "Say where to save it: make screenshot OUT=path/to/shot.png [PAGE=/openings] [WIDTH=390]" >&2; exit 1; }
 	$(ensure-node-modules)
-	scripts/screenshot.sh "$(OUT)" "$(or $(PAGE),/)"
+	scripts/screenshot.sh "$(OUT)" "$(or $(PAGE),/)" "$(or $(WIDTH),1440)"
 
 # Outside the main checkout, link ./node_modules to the main checkout's copy:
 # Node finds it by walking up from frontend/, and a later `npm ci` in

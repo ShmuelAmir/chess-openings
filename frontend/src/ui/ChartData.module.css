@@ -1,0 +1,4 @@
+/* Read by assistive tech, never drawn */
+.box {
+  composes: hidden from "./VisuallyHidden.module.css";
+}

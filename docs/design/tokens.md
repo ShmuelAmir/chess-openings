@@ -77,7 +77,7 @@ Custom properties can't go in `@media`, so breakpoints aren't tokens:
 | `--color-chart-bar-hot` | `#ff6b4a` (earliest misses, named in a legend) |
 | `--color-series-1` … `-8` | `#4f46e5` indigo, `#ff6b4a` coral, `#0f9e74` mint, `#f5a524` amber, `#a855f7` violet, `#0ea5e9` sky, `#94a3b8` slate, `#e879f9` pink |
 
-JS-only numbers, such as the Miss Rate stroke width (3.5px), are custom properties too (ADR-0005).
+JS-only numbers, such as the Miss Rate stroke width (3.5px, `--size-chart-line-stroke`) and the other lines in Top 5 over time (2.25px, `--size-chart-series-stroke`), are custom properties too (ADR-0005). The Miss Rate spark's line is `--size-spark-stroke` (2px).
 
 ## Type
 
@@ -142,7 +142,10 @@ Phone sizes override the property in a `PHONE_QUERY` block, not with `clamp()`, 
 
 - `--motion-fast` 150ms ease: switch, hover, the 55% loading dim.
 - `--motion-base` 220ms cubic-bezier(.2,.8,.2,1): tray slide, expand in place, flyout.
-- Under `prefers-reduced-motion`, `--motion-base` becomes a 150ms fade and the board's piece animation is off. Charts never animate.
+- `--motion-spin` 1s linear infinite: the Sync icon's turn while a Sync runs. `--motion-pulse` 1.4s ease-in-out infinite: the skeleton's pulse.
+- Under `prefers-reduced-motion`, `--motion-base` becomes a 150ms fade, the spin and the pulse stop, and the board's piece animation is off. Charts never animate.
+- The shared animations (the spin, and the rise of a Tray or Sheet with its reduced-motion fade) live once, in `ui/motion.module.css`; a module takes one with `composes`.
+- `--opacity-loading` 0.55 (the loading dim), `--opacity-disabled` 0.6 (disabled chips and segments), `--opacity-isolate-dim` 0.35 (what isolating a move dims in the expanded gap).
 - `--z-sticky` 10 (phone dock), `--z-popover` 20 (flyout, menu, tooltip), `--z-toast` 30 (reserved; no approved screen uses a toast). Sheets are native `<dialog>` in the top layer and need none.
 
 ## Size
@@ -156,13 +159,17 @@ Phone sizes override the property in a `PHONE_QUERY` block, not with `clamp()`, 
 | `--size-pane-wide` | 1180px (Opening Distribution, Settings) |
 | `--size-board-detail` | 320px (expanded gap; 240px at mid-width) |
 | `--size-board-session` | min(520px, 46vw) (mid-width up to 560px; phone full width, tablet capped at 600px) |
+| `--size-occurrence-list` | 220px (the expanded gap's occurrences list, phone) |
 | `--size-queue` | 220px |
 | `--size-session-side` | 300px (mid-width 280px) |
 | `--size-results` | 640px |
+| `--size-settings-side` | 320px (Settings' right column, at least) |
 | `--size-empty-card` | 620px |
+| `--size-setup-copy` | 480px (the setup page's copy and steps column, at most) |
 | `--size-touch` | 44px minimum tap height on phone; the big dock button is 52px |
 | `--size-avatar` | 32px |
 | `--size-switch` | 38×22px, knob 16px |
 | `--size-dot` | 12px |
 | `--size-pip` | 22×8px |
 | `--size-meter` | 10px |
+| `--size-donut` | 200px (phone 150px): the Opening families donut |

@@ -1,0 +1,47 @@
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.phone {
+  flex-direction: column;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--pad-main);
+}
+
+.main:focus {
+  outline: none;
+}
+
+.phone .main {
+  /* Room for the fixed bottom bar: the tabs, and a page's dock above them */
+  padding-bottom: calc(
+    var(--shell-bottom, var(--size-touch-big)) + var(--pad-main)
+  );
+}
+
+.bottom {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-sticky);
+}
+
+.pane {
+  max-width: var(--size-main-max);
+}
+
+.wide {
+  max-width: var(--size-pane-wide);
+}
+
+/* Kept mounted under the full-screen Practice session, so the Recall view
+   comes back as it was */
+.shell.away {
+  display: none;
+}
