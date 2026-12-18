@@ -15,6 +15,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import Scope
 
 from chess_com import ChessComAccountNotFoundError, ChessComClient
 from game_cache import get_game_cache
@@ -362,9 +364,23 @@ async def clear_cache(username: str):
     return {"message": f"Cache cleared for {username}"}
 
 
+class FrontendFiles(StaticFiles):
+    """The built frontend. A path that is no file is one of the frontend's
+    routes (/callback, /openings, …), so it gets index.html and the router in
+    the browser takes it; an unknown /api path stays a 404."""
+
+    async def get_response(self, path: str, scope: Scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as e:
+            if e.status_code != 404 or path.split("/")[0] == "api":
+                raise
+            return await super().get_response("index.html", scope)
+
+
 # The built frontend, in production
 if os.path.exists("static"):
-    app.mount("/", StaticFiles(directory="static", html=True), name="static")
+    app.mount("/", FrontendFiles(directory="static", html=True), name="static")
 
 
 if __name__ == "__main__":

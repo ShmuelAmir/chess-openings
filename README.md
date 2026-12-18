@@ -108,21 +108,26 @@ The backend reads these; local development needs none of them.
 | `ALLOWED_LICHESS_USERS` | The only Lichess accounts let in, comma-separated, case-insensitive (e.g. `alice,Bob`). Any other account gets a 403, "This app is private.", and is signed out | unset: every account is let in   |
 | `DB_PATH`               | The SQLite file that holds everything stored (cached games, exclusions, Drill Attempts, sync times), e.g. a file on the host's persistent volume. Its folder must exist | `backend/chess_games.db`         |
 
-## Deployment to Render
+## Deployment to Railway
 
-1. Push this repo to GitHub
-2. Create a new Web Service on [render.com](https://render.com)
-3. Connect your GitHub repo
-4. Set the `REDIRECT_URI` environment variable to your Render URL + `/callback`
-   (e.g., `https://chess-opening-analyzer.onrender.com/callback`)
-5. Deploy!
+The app runs as one Railway service built from the `Dockerfile`: the frontend is built into `backend/static`, and uvicorn serves it and the API on Railway's `PORT`, in one process. Paths that are no file (`/callback`, `/openings`, …) get `index.html`, so the frontend's router takes them.
+
+1. Create a service from this GitHub repo. Railway finds the `Dockerfile` on its own.
+2. Attach a volume, e.g. at `/data`.
+3. Set the variables:
+   - `DB_PATH`: a file inside the volume, e.g. `/data/chess_games.db`
+   - `REDIRECT_URI`: the service's URL + `/callback`, e.g. `https://<service>.up.railway.app/callback`
+   - `ALLOWED_LICHESS_USERS`: your Lichess username. Unset, anyone with a Lichess account can sign in.
+4. Deploy.
+
+To try the image locally: `docker build -t chess-openings . && docker run -p 8000:8000 chess-openings`, then open http://localhost:8000. Signing in there needs `-e REDIRECT_URI=http://localhost:8000/callback`.
 
 ## Tech Stack
 
 - **Backend:** FastAPI, python-chess, httpx
 - **Frontend:** React, Vite
 - **APIs:** Lichess API, Chess.com Public API
-- **Hosting:** Render (free tier)
+- **Hosting:** Railway (Free plan), SQLite on a Railway volume
 
 ## License
 

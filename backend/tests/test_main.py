@@ -500,3 +500,27 @@ def test_asking_whose_a_refused_token_is_is_a_401_not_a_403(lichess_accounts):
 
     assert response.status_code == 401
     assert response.json() == {"detail": "Invalid Lichess token"}
+
+
+def built_frontend(tmp_path):
+    """An app serving a built frontend of an index.html and one asset."""
+    (tmp_path / "index.html").write_text("<div id=root></div>")
+    (tmp_path / "manifest.webmanifest").write_text("{}")
+    app = main.FastAPI()
+    app.mount("/", main.FrontendFiles(directory=tmp_path, html=True))
+    return TestClient(app)
+
+
+def test_an_app_route_is_served_the_frontend_so_its_router_takes_it(tmp_path):
+    """Lichess sends the browser back to /callback, which is no file."""
+    client = built_frontend(tmp_path)
+
+    for path in ("/", "/callback?code=c&state=s", "/openings"):
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert response.text == "<div id=root></div>", path
+    assert client.get("/manifest.webmanifest").text == "{}"
+
+
+def test_an_unknown_api_path_is_a_404_not_the_frontend(tmp_path):
+    assert built_frontend(tmp_path).get("/api/nothing").status_code == 404
