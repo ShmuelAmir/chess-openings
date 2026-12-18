@@ -106,6 +106,7 @@ The backend reads these; local development needs none of them.
 | `REDIRECT_URI`          | Where Lichess sends the browser back after sign-in: the app's URL + `/callback`                                                                                         | `http://localhost:5173/callback` |
 | `LICHESS_CLIENT_ID`     | The OAuth client id shown to Lichess                                                                                                                                    | `chess-opening-analyzer`         |
 | `ALLOWED_LICHESS_USERS` | The only Lichess accounts let in, comma-separated, case-insensitive (e.g. `alice,Bob`). Any other account gets a 403, "This app is private.", and is signed out | unset: every account is let in   |
+| `DB_PATH`               | The SQLite file that holds everything stored (cached games, exclusions, Drill Attempts, sync times), e.g. a file on the host's persistent volume. Its folder must exist | `backend/chess_games.db`         |
 
 ## Deployment to Render
 

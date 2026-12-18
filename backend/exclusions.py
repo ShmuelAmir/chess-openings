@@ -1,8 +1,9 @@
 """One Lichess account's "not repertoire" study ids, in SQLite next to the game cache."""
 
 import sqlite3
-from pathlib import Path
 from typing import Iterable, Optional
+
+import database
 
 
 class ExclusionStore:
@@ -12,7 +13,7 @@ class ExclusionStore:
         had accounts.
         """
         if db_path is None:
-            db_path = Path(__file__).parent / "chess_games.db"
+            db_path = database.db_path()
         self.db_path = str(db_path)
         self.account = account
         with sqlite3.connect(self.db_path) as conn:
