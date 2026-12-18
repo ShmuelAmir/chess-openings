@@ -1,0 +1,13 @@
+{
+  "name": "Chess Opening Analyzer",
+  "short_name": "Openings",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f5fb",
+  "theme_color": "#f4f5fb",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/chess.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
