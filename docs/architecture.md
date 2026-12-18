@@ -41,6 +41,7 @@ The system is organized in horizontal layers from request → response:
    - **`games.py`:** `Game`, one of the user's games as it crosses the game seam: URL, date, archive month, time class, rated, Chess.com's opening label, moves, and the user's color and result
    - **`opening_distribution.py`:** The pure Opening Distribution: filters the user's `Game`s by its own Game Filters (`DistributionFilters`: time controls, rated, color, archive-month and timestamp bounds), then counts openings by games played, the user's wins, draws and losses in each (by the result rule the recall view uses), first-move categories and the monthly trend, in UTC months, of the five most played openings
    - **`game_result.py`:** The pure result rule (`player_result`): the user's win, loss or draw from White's Chess.com result code, applied once by `CacheGameSource`, so the recall view and the Opening Distribution read the same result
+   - **`database.py`:** Where the one SQLite file every store below shares lives: `DB_PATH`, or `backend/chess_games.db` when it is unset
    - **`game_cache.py`:** SQLite game storage; it returns a user's cached games and filters none
    - **`sync.py`:** The Sync service: Chess.com months into the game cache, the Lichess Repertoire refresh, each source's status
    - **`exclusions.py`:** A Lichess account's persisted "not repertoire" exclusion list (SQLite, next to the game cache)

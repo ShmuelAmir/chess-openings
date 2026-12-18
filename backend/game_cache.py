@@ -3,14 +3,15 @@
 import json
 import sqlite3
 import time
-from pathlib import Path
 from typing import Optional
+
+import database
 
 
 class GameCache:
     def __init__(self, db_path: Optional[str] = None):
         if db_path is None:
-            db_path = Path(__file__).parent / "chess_games.db"
+            db_path = database.db_path()
         self.db_path = str(db_path)
         self._init_db()
 

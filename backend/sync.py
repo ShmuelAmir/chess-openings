@@ -5,9 +5,9 @@ import logging
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import Path
 from typing import Callable, Literal, Optional
 
+import database
 from game_cache import GameCache
 from games import UnixTime
 from pipeline import RepertoireAnalysisPipeline
@@ -125,7 +125,7 @@ class RepertoireSyncLog:
 
     def __init__(self, db_path: Optional[str] = None, user: str = ""):
         if db_path is None:
-            db_path = Path(__file__).parent / "chess_games.db"
+            db_path = database.db_path()
         self.db_path = str(db_path)
         self.user = user
         with sqlite3.connect(self.db_path) as conn:
