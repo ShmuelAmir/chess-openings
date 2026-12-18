@@ -462,3 +462,41 @@ def test_recording_a_drill_attempt_with_a_refused_token_is_a_401(lichess_account
 
     assert response.status_code == 401
     assert response.json() == {"detail": "Invalid Lichess token"}
+
+
+def get_lichess_me(token):
+    return TestClient(main.app).get(
+        "/api/lichess/me", headers={"Authorization": f"Bearer {token}"}
+    )
+
+
+def test_an_account_not_in_allowed_lichess_users_is_refused_with_a_403(
+    lichess_accounts, monkeypatch
+):
+    monkeypatch.setenv("ALLOWED_LICHESS_USERS", "someone, ME")
+
+    mine, theirs = get_lichess_me("my-token"), get_lichess_me("their-token")
+
+    assert mine.status_code == 200
+    assert mine.json()["username"] == "Me"
+    assert theirs.status_code == 403
+    assert theirs.json() == {"detail": "This app is private."}
+    assert post_drill_attempt("my-token").status_code == 201
+    assert post_drill_attempt("their-token").status_code == 403
+
+
+def test_with_allowed_lichess_users_empty_every_account_is_let_in(
+    lichess_accounts, monkeypatch
+):
+    monkeypatch.setenv("ALLOWED_LICHESS_USERS", " ")
+
+    assert get_lichess_me("their-token").status_code == 200
+    assert post_drill_attempt("their-token").status_code == 201
+
+
+def test_asking_whose_a_refused_token_is_is_a_401_not_a_403(lichess_accounts):
+    """A 403 only ever means the account isn't let in."""
+    response = get_lichess_me("revoked-token")
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Invalid Lichess token"}

@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TokenRefused, type SyncState } from "../backend/backend";
+import {
+  AccountNotAllowed,
+  TokenRefused,
+  type SyncState,
+} from "../backend/backend";
 import {
   createMemoryBackend,
   createMemoryLichessBackend,
@@ -177,6 +181,19 @@ describe("the User", () => {
       expect(state()).toEqual({
         status: "signedOut",
         reason: REFUSED,
+        signingIn: false,
+      });
+      expect(storage.entries()).toEqual({ chess_com_username: "alice64" });
+    });
+
+    it("signs out with the server's reason when it won't let the account in (403)", async () => {
+      lichess.on("me").fail(new AccountNotAllowed("This app is private."));
+      open();
+      await settle();
+
+      expect(state()).toEqual({
+        status: "signedOut",
+        reason: "This app is private.",
         signingIn: false,
       });
       expect(storage.entries()).toEqual({ chess_com_username: "alice64" });

@@ -5,6 +5,7 @@
 import { failedResponseMessage, type FailureWording } from "../apiError";
 import { backendJson, hasStrings } from "../json";
 import {
+  AccountNotAllowed,
   TokenRefused,
   type Backend,
   type ChessComAccount,
@@ -47,9 +48,10 @@ function requester(lichessToken: string | null) {
     });
     if (!response.ok) {
       const message = await failedResponseMessage(response, wording);
-      throw response.status === 401
-        ? new TokenRefused(message)
-        : new Error(message);
+      if (response.status === 401) throw new TokenRefused(message);
+      // The server's own 403: it mirrors Lichess refusing a token as a 401
+      if (response.status === 403) throw new AccountNotAllowed(message);
+      throw new Error(message);
     }
     return backendJson<T>(response);
   };

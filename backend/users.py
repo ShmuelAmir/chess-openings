@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import os
 import time
 from functools import cached_property
 
@@ -28,8 +29,8 @@ _studies_locks: dict[str, asyncio.Lock] = {}
 
 
 async def _list_studies_into_cache(token: str) -> list[dict]:
+    account = await lichess_account(token)
     async with LichessClient(token=token) as client:
-        account = await client.get_account()
         studies = await client.get_user_studies(account["username"])
 
     _studies_cache[token_key(token)] = (time.monotonic(), studies)
@@ -89,18 +90,45 @@ class User:
 
 
 _users: dict[str, User] = {}
-# Asked of Lichess once per token key
-_accounts: dict[str, str] = {}
+# Lichess's account JSON, asked of Lichess once per token key
+_accounts: dict[str, dict] = {}
 
 
-async def account_for(token: str) -> str:
-    """Lowercase. Lichess refusing the token raises its HTTPStatusError."""
+class AccountNotAllowed(Exception):
+    """The token's Lichess account is not one `ALLOWED_LICHESS_USERS` names."""
+
+
+def _allowed_accounts() -> set[str] | None:
+    """Lowercase. None, when the variable is unset or empty, allows every account."""
+    names = {
+        name.strip().lower()
+        for name in os.getenv("ALLOWED_LICHESS_USERS", "").split(",")
+        if name.strip()
+    }
+    return names or None
+
+
+async def lichess_account(token: str) -> dict:
+    """
+    Lichess's JSON for the token's account. Every request that learns whose a
+    token is comes here, so an account `ALLOWED_LICHESS_USERS` doesn't name
+    raises AccountNotAllowed. Lichess refusing the token raises its
+    HTTPStatusError.
+    """
     key = token_key(token)
     if key not in _accounts:
         async with LichessClient(token=token) as client:
-            account = await client.get_account()
-        _accounts[key] = account["username"].lower()
-    return _accounts[key]
+            _accounts[key] = await client.get_account()
+    account = _accounts[key]
+    allowed = _allowed_accounts()
+    if allowed is not None and account["username"].lower() not in allowed:
+        raise AccountNotAllowed()
+    return account
+
+
+async def account_for(token: str) -> str:
+    """Lowercase. See `lichess_account` for what it raises."""
+    return (await lichess_account(token))["username"].lower()
 
 
 async def user_for(token: str) -> User:

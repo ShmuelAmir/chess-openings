@@ -23,7 +23,14 @@ from opening_distribution import DistributionFilters, opening_distribution
 from opening_normalizer import OpeningNormalizer
 from recall_gaps import RecallFilters
 from sources import CacheGameSource
-from users import User, fetch_studies_cached, invalidate_analyses, user_for
+from users import (
+    AccountNotAllowed,
+    User,
+    fetch_studies_cached,
+    invalidate_analyses,
+    lichess_account,
+    user_for,
+)
 
 app = FastAPI(title="Chess Opening Analyzer")
 
@@ -38,6 +45,9 @@ app.add_middleware(
 
 LICHESS_CLIENT_ID = os.getenv("LICHESS_CLIENT_ID", "chess-opening-analyzer")
 REDIRECT_URI = os.getenv("REDIRECT_URI", "http://localhost:5173/callback")
+# ALLOWED_LICHESS_USERS (comma-separated, case-insensitive) names the only
+# Lichess accounts let in; any other gets a 403. Unset or empty lets everyone
+# in. Read on each request, in users.lichess_account.
 
 # PKCE code verifiers by OAuth state. In memory, so a restart or a second
 # worker loses the sign-ins in flight.
@@ -51,6 +61,12 @@ async def lichess_rate_limit_handler(request: Request, exc: LichessRateLimitErro
         content={"detail": str(exc)},
         headers={"Retry-After": str(exc.retry_after)},
     )
+
+
+@app.exception_handler(AccountNotAllowed)
+async def account_not_allowed_handler(request: Request, exc: AccountNotAllowed):
+    """A 403, not a 401: the token is good, its account isn't let in."""
+    return JSONResponse(status_code=403, content={"detail": "This app is private."})
 
 
 @app.exception_handler(httpx.HTTPStatusError)
@@ -121,8 +137,8 @@ async def lichess_callback(code: str = Query(...), state: str = Query(...)):
 @app.get("/api/lichess/me")
 async def get_lichess_user(authorization: str = Header(...)):
     token = authorization.replace("Bearer ", "")
-    async with LichessClient(token=token) as client:
-        return await client.get_account()
+    with invalid_token_is_401():
+        return await lichess_account(token)
 
 
 @contextmanager
