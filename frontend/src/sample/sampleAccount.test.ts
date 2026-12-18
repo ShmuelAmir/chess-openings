@@ -348,6 +348,18 @@ describe("sample account's states", () => {
       user.signOut();
     });
 
+    it("opens signed out with the server's reason when it won't let the account in", async () => {
+      const user = createUser(
+        createSampleAccount({ state: "not-allowed" }).userDeps,
+      );
+      await settle();
+      expect(user.getSnapshot()).toEqual({
+        status: "signedOut",
+        reason: "This app is private.",
+        signingIn: false,
+      });
+    });
+
     it("opens signed in with no Chess.com account linked", async () => {
       const user = createUser(
         createSampleAccount({ state: "unlinked" }).userDeps,

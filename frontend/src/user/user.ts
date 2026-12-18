@@ -1,4 +1,5 @@
 import {
+  AccountNotAllowed,
   BACKEND_CALLS,
   LICHESS_BACKEND_CALLS,
   TokenRefused,
@@ -115,7 +116,8 @@ function watchRefusals<
 /**
  * Who is signed in: the Lichess token, the Lichess account it names, and the
  * linked Chess.com account. Only a `TokenRefused` signs the User out, from
- * any call of an adapter it hands out; every other failure keeps the token.
+ * any call of an adapter it hands out, and an `AccountNotAllowed` when
+ * checking the token; every other failure keeps the token.
  */
 export function createUser(deps: UserDeps): User {
   const { storage, sessionStorage, signIn } = deps;
@@ -223,6 +225,11 @@ export function createUser(deps: UserDeps): User {
         (err: unknown) => {
           // A refusal has already signed the User out
           if (!own.current() || err instanceof TokenRefused) return;
+          // No retry lets this account in, so the token is no use here
+          if (err instanceof AccountNotAllowed) {
+            signOutWith(err.message);
+            return;
+          }
           setState({ status: "checking", error: errorMessage(err), retry });
         },
       );

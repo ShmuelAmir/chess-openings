@@ -19,7 +19,7 @@ The system is organized in horizontal layers from request → response:
    - Defines FastAPI endpoints (e.g. `/api/recall-view`)
    - Parses query parameters into domain objects
    - Delegates to orchestration layer: each handler asks `users.py` for the User (by Lichess token) and uses their pipeline or Sync
-   - **`users.py`:** the per-User registry. A token's first request asks Lichess for its account (remembered for that token; a refusal is a 401). Each User holds their Lichess account, that account's exclusion list and Drill Attempts, their pipeline and their one Sync between requests; `main.py` keeps no per-User state
+   - **`users.py`:** the per-User registry. A token's first request asks Lichess for its account (remembered for that token; a refusal is a 401). Every request that needs the account, `/api/lichess/me` and the Study listing included, goes through `lichess_account`, which is where `ALLOWED_LICHESS_USERS`, when set, turns any other account away with a 403 ("This app is private."). The frontend signs that user out with the reason. Each User holds their Lichess account, that account's exclusion list and Drill Attempts, their pipeline and their one Sync between requests; `main.py` keeps no per-User state
    - Returns JSON responses; the recall view is serialised as the pipeline returns it
 
 2. **Orchestration Layer** (`pipeline.py`)

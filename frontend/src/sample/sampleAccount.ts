@@ -1,4 +1,5 @@
 import { Chess } from "chess.js";
+import { AccountNotAllowed } from "../backend/backend";
 import type {
   Backend,
   Color,
@@ -62,6 +63,11 @@ export type SampleAccount = {
 export const SAMPLE_STATES = [
   /** The setup page's first step: no Lichess token. */
   "signed-out",
+  /**
+   * The setup page's first step, with the reason: the server lets only some
+   * Lichess accounts in, and not this one. Signing in again is refused again.
+   */
+  "not-allowed",
   /** The setup page's second step: signed in, no Chess.com account linked. */
   "unlinked",
   /** The setup page's third step: linked, the first Sync running and never ending. */
@@ -913,7 +919,11 @@ export function createSampleAccount({
       excluded: excluded.has(study.id),
     }));
   const lichessBackend = createMemoryLichessBackend();
-  lichessBackend.on("me").answer(lichessUser);
+  if (state === "not-allowed") {
+    lichessBackend.on("me").fail(new AccountNotAllowed("This app is private."));
+  } else {
+    lichessBackend.on("me").answer(lichessUser);
+  }
   lichessBackend.on("notRepertoire").reply(notRepertoire);
   // As the backend: only the user's own Studies can be marked
   lichessBackend.on("setNotRepertoire").reply((ids) => {

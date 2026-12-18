@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TokenRefused, type OpeningDistributionFilters } from "./backend";
+import {
+  AccountNotAllowed,
+  TokenRefused,
+  type OpeningDistributionFilters,
+} from "./backend";
 import {
   createHttpBackend,
   createHttpLichessBackend,
@@ -78,6 +82,16 @@ describe("the HTTP LichessBackend", () => {
 
     await expect(refused).rejects.toBeInstanceOf(TokenRefused);
     await expect(refused).rejects.toThrow("Invalid Lichess token");
+  });
+
+  it("rejects with AccountNotAllowed, not TokenRefused, when the server won't let the account in (403)", async () => {
+    answer = json(403, { detail: "This app is private." });
+
+    const notAllowed = lichess.me();
+
+    await expect(notAllowed).rejects.toBeInstanceOf(AccountNotAllowed);
+    await expect(notAllowed).rejects.not.toBeInstanceOf(TokenRefused);
+    await expect(notAllowed).rejects.toThrow("This app is private.");
   });
 
   it("asks the user to wait when Lichess rate-limited a call (429)", async () => {

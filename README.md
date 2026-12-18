@@ -97,6 +97,16 @@ GitHub Actions (`.github/workflows/ci.yml`) runs `make test` and `make lint` on 
 4. For each opponent move, enter your one correct response
 5. Save and make sure you're logged in when using this app
 
+## Environment variables
+
+The backend reads these; local development needs none of them.
+
+| Variable                | What it is                                                                                                                                                             | Default                          |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `REDIRECT_URI`          | Where Lichess sends the browser back after sign-in: the app's URL + `/callback`                                                                                         | `http://localhost:5173/callback` |
+| `LICHESS_CLIENT_ID`     | The OAuth client id shown to Lichess                                                                                                                                    | `chess-opening-analyzer`         |
+| `ALLOWED_LICHESS_USERS` | The only Lichess accounts let in, comma-separated, case-insensitive (e.g. `alice,Bob`). Any other account gets a 403, "This app is private.", and is signed out | unset: every account is let in   |
+
 ## Deployment to Render
 
 1. Push this repo to GitHub

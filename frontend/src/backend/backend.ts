@@ -274,7 +274,7 @@ export type LichessToken = {
 /**
  * The calls that need only the Lichess token. Each rejects with an Error whose
  * message is fit to show the user, a `TokenRefused` when Lichess refused the
- * token.
+ * token, an `AccountNotAllowed` when the server won't let its account in.
  */
 export type LichessBackend = {
   me: () => Promise<LichessUser>;
@@ -336,4 +336,12 @@ export const SIGN_IN_CALLS = [
 /** Lichess refused the token: it has expired or been revoked. */
 export class TokenRefused extends Error {
   override name = "TokenRefused";
+}
+
+/**
+ * The token is good, but the server lets only some Lichess accounts in
+ * (`ALLOWED_LICHESS_USERS`), and not this one. The message says so.
+ */
+export class AccountNotAllowed extends Error {
+  override name = "AccountNotAllowed";
 }

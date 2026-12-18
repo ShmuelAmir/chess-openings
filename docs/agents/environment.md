@@ -46,6 +46,7 @@ make screenshot WIDTH=390 PAGE='/?sample=no-gaps' OUT=/abs/path/no-gaps-phone.pn
 | `?sample=`           | What the account is                                                                                 |
 | -------------------- | --------------------------------------------------------------------------------------------------- |
 | `signed-out`         | Setup page, step 1: no Lichess token. Signing in lands on step 2                                    |
+| `not-allowed`        | Setup page, step 1, with "This app is private.": the server won't let the account in (`ALLOWED_LICHESS_USERS`). Signing in is refused again |
 | `unlinked`           | Setup page, step 2: signed in, no Chess.com account linked. Linking any username lands on the app   |
 | `first-sync`         | Setup page, step 3: linked, never synced, the first Sync running ("Fetching games… 2025-12 (14/36)", 412 games) and never ending |
 | `empty-repertoire`   | No Studies in the Repertoire: the user owns no Lichess Study                                        |
