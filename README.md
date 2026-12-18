@@ -118,7 +118,8 @@ The app runs as one Railway service built from the `Dockerfile`: the frontend is
    - `DB_PATH`: a file inside the volume, e.g. `/data/chess_games.db`
    - `REDIRECT_URI`: the service's URL + `/callback`, e.g. `https://<service>.up.railway.app/callback`
    - `ALLOWED_LICHESS_USERS`: your Lichess username. Unset, anyone with a Lichess account can sign in.
-4. Deploy.
+4. In Settings → Source, keep auto-deploys from `main` on and turn on **Wait for CI**. A merge to `main` then deploys only after the CI workflow passes on that commit. Railway may hold the toggle as a staged change: apply it, or it stays off.
+5. Deploy.
 
 To try the image locally: `docker build -t chess-openings . && docker run -p 8000:8000 chess-openings`, then open http://localhost:8000. Signing in there needs `-e REDIRECT_URI=http://localhost:8000/callback`.
 
